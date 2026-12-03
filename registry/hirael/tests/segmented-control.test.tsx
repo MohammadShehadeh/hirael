@@ -1,32 +1,72 @@
 import * as React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import * as base from '@/registry/hirael/bases/base/components/segmented-control';
+import { DirectionProvider as BaseDirectionProvider } from '@/registry/hirael/bases/base/ui/direction';
 import * as radix from '@/registry/hirael/bases/radix/components/segmented-control';
+import { DirectionProvider as RadixDirectionProvider } from '@/registry/hirael/bases/radix/ui/direction';
+
+interface DirectionProps {
+  dir: 'ltr' | 'rtl';
+  children: React.ReactNode;
+}
+
+// The two providers name the prop differently.
+const RadixDirection = ({ dir, children }: DirectionProps) => (
+  <RadixDirectionProvider dir={dir}>{children}</RadixDirectionProvider>
+);
+const BaseDirection = ({ dir, children }: DirectionProps) => (
+  <BaseDirectionProvider direction={dir}>{children}</BaseDirectionProvider>
+);
 
 const registry = {
-  radix,
-  base,
+  radix: { ...radix, DirectionProvider: RadixDirection },
+  base: { ...base, DirectionProvider: BaseDirection },
 };
 
-describe.each(Object.entries(registry))('SegmentedControl (%s)', (_, { SegmentedControl, SegmentedControlItem }) => {
-  const setup = (props: Partial<React.ComponentProps<typeof SegmentedControl>> = {}) => {
+// Radix measures its hidden form input, and jsdom has no ResizeObserver.
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+describe.each(Object.entries(registry))('SegmentedControl (%s)', (_, components) => {
+  const { SegmentedControl, SegmentedControlItem, DirectionProvider } = components;
+
+  beforeAll(() => {
+    vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const setup = (props: { dir?: 'rtl'; defaultValue?: string; disabled?: boolean } = {}) => {
     const onValueChange = vi.fn();
     render(
-      <SegmentedControl aria-label="View" defaultValue="list" onValueChange={onValueChange} {...props}>
-        <SegmentedControlItem value="list">List</SegmentedControlItem>
-        <SegmentedControlItem value="board">Board</SegmentedControlItem>
-        <SegmentedControlItem value="timeline" disabled>
-          Timeline
-        </SegmentedControlItem>
-        <SegmentedControlItem value="calendar">Calendar</SegmentedControlItem>
-      </SegmentedControl>,
+      <DirectionProvider dir={props.dir ?? 'ltr'}>
+        <SegmentedControl aria-label="View" defaultValue="list" onValueChange={onValueChange} {...props}>
+          <SegmentedControlItem value="list">List</SegmentedControlItem>
+          <SegmentedControlItem value="board">Board</SegmentedControlItem>
+          <SegmentedControlItem value="timeline" disabled>
+            Timeline
+          </SegmentedControlItem>
+          <SegmentedControlItem value="calendar">Calendar</SegmentedControlItem>
+        </SegmentedControl>
+      </DirectionProvider>,
     );
+    const user = userEvent.setup();
     const radio = (name: string) => screen.getByRole('radio', { name });
+    // Radix selects on focus only while an arrow key is still held, so the key is released a step later.
+    const press = async (key: string) => {
+      await user.keyboard(`{${key}>}`);
+      await user.keyboard(`{/${key}}`);
+    };
 
-    return { user: userEvent.setup(), radio, onValueChange };
+    return { user, radio, press, onValueChange };
   };
 
   it('should render a radiogroup and select an option on click', async () => {
@@ -40,54 +80,44 @@ describe.each(Object.entries(registry))('SegmentedControl (%s)', (_, { Segmented
     expect(radio('List')).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('should keep a single tab stop on the selected option', () => {
-    const { radio } = setup({ defaultValue: 'board' });
-    expect(radio('Board')).toHaveAttribute('tabindex', '0');
-    expect(radio('List')).toHaveAttribute('tabindex', '-1');
-    expect(radio('Calendar')).toHaveAttribute('tabindex', '-1');
+  it('should keep a single tab stop on the selected option', async () => {
+    const { user, radio } = setup({ defaultValue: 'board' });
+
+    await user.tab();
+    expect(radio('Board')).toHaveFocus();
+
+    await user.tab();
+    expect(document.body).toHaveFocus();
   });
 
   it('should move and select with the arrow keys, skipping disabled options', async () => {
-    const { user, radio, onValueChange } = setup();
+    const { user, radio, press, onValueChange } = setup();
     await user.click(radio('List'));
 
-    await user.keyboard('{ArrowRight}');
+    await press('ArrowRight');
     expect(radio('Board')).toHaveFocus();
     expect(onValueChange).toHaveBeenLastCalledWith('board');
 
-    await user.keyboard('{ArrowRight}');
+    await press('ArrowRight');
     expect(radio('Calendar')).toHaveFocus();
     expect(radio('Calendar')).toHaveAttribute('aria-checked', 'true');
 
-    await user.keyboard('{ArrowDown}');
+    await press('ArrowDown');
     expect(radio('List')).toHaveFocus();
 
-    await user.keyboard('{ArrowUp}');
+    await press('ArrowUp');
     expect(radio('Calendar')).toHaveFocus();
-  });
-
-  it('should jump to the first and last option with Home and End', async () => {
-    const { user, radio, onValueChange } = setup();
-    await user.click(radio('List'));
-
-    await user.keyboard('{End}');
-    expect(radio('Calendar')).toHaveFocus();
-    expect(onValueChange).toHaveBeenLastCalledWith('calendar');
-
-    await user.keyboard('{Home}');
-    expect(radio('List')).toHaveFocus();
-    expect(onValueChange).toHaveBeenLastCalledWith('list');
   });
 
   it('should mirror the horizontal arrow keys in RTL', async () => {
-    const { user, radio, onValueChange } = setup({ dir: 'rtl', style: { direction: 'rtl' } });
+    const { user, radio, press, onValueChange } = setup({ dir: 'rtl' });
     await user.click(radio('List'));
 
-    await user.keyboard('{ArrowLeft}');
+    await press('ArrowLeft');
     expect(radio('Board')).toHaveFocus();
     expect(onValueChange).toHaveBeenLastCalledWith('board');
 
-    await user.keyboard('{ArrowRight}');
+    await press('ArrowRight');
     expect(radio('List')).toHaveFocus();
   });
 

@@ -160,6 +160,60 @@ describe.each(Object.entries(registry))(
       expect(onSubmit).toHaveReturnedWith('Lyon');
     });
 
+    it('should submit once on Enter when the form has a submit button', async () => {
+      const onSubmit = vi.fn((event: React.FormEvent<HTMLFormElement>) => event.preventDefault());
+      render(
+        <form onSubmit={onSubmit}>
+          <Autocomplete items={CITIES} name="city">
+            <AutocompleteInput aria-label="City" />
+            <AutocompleteContent />
+          </Autocomplete>
+          <button type="submit">Search</button>
+        </form>,
+      );
+      const user = userEvent.setup();
+      await user.type(screen.getByRole('combobox', { name: 'City' }), 'Lyon{Enter}');
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('should report a picked suggestion once', async () => {
+      const onOptionSelect = vi.fn();
+      const { user, input, onValueChange, onValueCommit } = setup({ onOptionSelect });
+      await user.type(input, 'os');
+      onValueChange.mockClear();
+      await user.keyboard('{ArrowDown}{Enter}');
+      expect(onOptionSelect).toHaveBeenCalledTimes(1);
+      expect(onOptionSelect).toHaveBeenCalledWith(CITIES[4]);
+      expect(onValueChange.mock.calls).toEqual([['Osaka']]);
+      expect(onValueCommit.mock.calls).toEqual([['Osaka']]);
+    });
+
+    it('should not pick a disabled suggestion', async () => {
+      const { user, input, onValueCommit } = setup({ items: [{ value: 'Oslo', disabled: true }] });
+      await user.type(input, 'os');
+      const option = screen.getByRole('option', { name: /Oslo/ });
+      expect(option).toHaveAttribute('aria-disabled', 'true');
+      await user.click(option);
+      expect(input).toHaveValue('os');
+      expect(onValueCommit).not.toHaveBeenCalled();
+    });
+
+    it('should close when focus leaves the input', async () => {
+      const { user, input } = setup();
+      await user.type(input, 'p');
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      await user.tab();
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    });
+
+    it('should show recent entries again once the text is cleared', async () => {
+      const { user, input } = setup({ recent: ['Lisbon'] });
+      await user.type(input, 'p');
+      expect(screen.queryByRole('group', { name: 'Recent' })).not.toBeInTheDocument();
+      await user.clear(input);
+      expect(screen.getByRole('group', { name: 'Recent' })).toBeInTheDocument();
+    });
+
     it('should load async suggestions after a loading state', async () => {
       const onSearch = vi.fn(async (query: string) => CITIES.filter((c) => c.value.toLowerCase().includes(query)));
       const { user, input } = setup({ items: undefined, onSearch, debounce: 0 });

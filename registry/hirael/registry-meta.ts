@@ -164,7 +164,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     category: 'inputs',
     files: [{ path: 'components/number-field.tsx' }],
     registryDependencies: ['input-group', 'compose-refs', 'use-controllable-state'],
-    dependencies: ['lucide-react'],
+    dependencies: ['@internationalized/number', 'lucide-react'],
   },
   {
     name: 'segmented-control',
@@ -174,6 +174,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     category: 'inputs',
     files: [{ path: 'components/segmented-control.tsx' }],
     registryDependencies: ['compose-refs', 'use-controllable-state'],
+    dependencies: ['radix-ui'],
   },
 
   {
@@ -183,8 +184,8 @@ export const REGISTRY: RegistryEntryMeta[] = [
       'A free-text input with suggestions from a local list or an async search, with optional inline completion, groups and recent entries. The value is whatever you type.',
     category: 'inputs',
     files: [{ path: 'components/autocomplete.tsx' }],
-    registryDependencies: ['input-group', 'popover', 'compose-refs', 'spinner', 'use-controllable-state'],
-    dependencies: [],
+    registryDependencies: ['input-group', 'combobox', 'compose-refs', 'spinner', 'use-controllable-state'],
+    dependencies: ['@base-ui/react'],
   },
   {
     name: 'checkbox-group',
@@ -1842,10 +1843,10 @@ export const REGISTRY: RegistryEntryMeta[] = [
     name: 'code-block',
     title: 'Code Block',
     description:
-      'Code display with built-in dependency-free syntax highlighting via theme tokens, line numbers, line highlights, diff gutters, copy button and collapsible max-height.',
+      "shadcn's Code Block driven by props: pass the code and a language and get Shiki highlighting, a filename header, line numbers, marked and diff lines by number, copy, and a max height with show more.",
     category: 'display',
     files: [{ path: 'components/code-block.tsx' }],
-    registryDependencies: ['badge', 'button', 'copy-button'],
+    registryDependencies: ['badge', 'button', '@shadcn/code-block', 'use-highlighted-code'],
     dependencies: ['lucide-react'],
   },
   {
@@ -5669,6 +5670,11 @@ export interface ExampleRef {
 }
 
 const EXAMPLE_OVERRIDES: Record<string, ExampleRef[]> = {
+  'code-block': [
+    { slug: 'code-block-demo', title: 'Example' },
+    { slug: 'code-block-streaming', title: 'Streaming code' },
+    { slug: 'code-block-install-tabs', title: 'Package manager tabs' },
+  ],
   'multi-select': [
     { slug: 'multi-select-demo', title: 'Example' },
     { slug: 'multi-select-disabled', title: 'Disabled and locked options' },

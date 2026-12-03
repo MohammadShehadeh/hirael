@@ -1,12 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
+import { Autocomplete as AutocompletePrimitive } from '@base-ui/react/autocomplete';
 
 import { cn } from '@/lib/utils';
 import { composeRefs } from '@/registry/hirael/lib/compose-refs';
+import {
+  ComboboxContent,
+  ComboboxGroup,
+  ComboboxItem,
+  ComboboxLabel,
+  ComboboxList,
+} from '@/registry/hirael/bases/base/ui/combobox';
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/registry/hirael/bases/base/ui/input-group';
-import { Popover } from '@/registry/hirael/bases/base/ui/popover';
 import { Spinner } from '@/registry/hirael/bases/base/ui/spinner';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
 
@@ -91,7 +97,6 @@ interface AutocompleteContextValue {
   options: AutocompleteOption[];
   groups: AutocompleteGroupData[];
   activeIndex: number;
-  setActiveIndex: (index: number) => void;
   visible: boolean;
   status: AutocompleteStatus;
   loading: boolean;
@@ -99,10 +104,9 @@ interface AutocompleteContextValue {
   inlineComplete: boolean;
   disabled?: boolean;
   name?: string;
-  anchorRef: React.RefObject<HTMLDivElement | null>;
   inputRef: React.RefObject<HTMLInputElement | null>;
   select: (option: AutocompleteOption) => void;
-  inputHandlers: Pick<React.ComponentProps<'input'>, 'onChange' | 'onKeyDown' | 'onFocus' | 'onBlur'>;
+  inputHandlers: Pick<React.ComponentProps<'input'>, 'onKeyDown' | 'onFocus' | 'onBlur'>;
 }
 
 const AutocompleteContext = React.createContext<AutocompleteContextValue | null>(null);
@@ -116,86 +120,11 @@ export const useAutocomplete = () => {
   return ctx;
 };
 
-export interface AutocompleteProps extends Omit<React.ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'onSelect'> {
-  /** The typed text. Any text is valid; suggestions only help fill it in. */
-  value?: string;
-  /** Initial text when uncontrolled. */
-  defaultValue?: string;
-  /** Called on every keystroke and when a suggestion is picked. */
-  onValueChange?: (value: string) => void;
-  /** Called with the final text when a suggestion is picked or Enter is pressed. */
-  onValueCommit?: (value: string) => void;
-  /** Called with the full suggestion when one is picked. */
-  onOptionSelect?: (option: AutocompleteOption) => void;
-  /** Local suggestions, filtered as you type. Ignored when `onSearch` is set. */
-  items?: AutocompleteOption[];
-  /** Loads suggestions for a query. The signal aborts when a newer query replaces it. */
-  onSearch?: (query: string, signal: AbortSignal) => Promise<AutocompleteOption[]>;
-  /** Replaces the default prefix-first filter for local `items`. */
-  filter?: (options: AutocompleteOption[], query: string) => AutocompleteOption[];
-  /** Milliseconds to wait after the last keystroke before calling `onSearch`. */
-  debounce?: number;
-  /** Characters needed before suggestions appear. */
-  minLength?: number;
-  /** Most local suggestions or recent entries to show. */
-  limit?: number;
-  /** Shows the rest of the top match as ghost text; Tab or the forward arrow key accepts it. */
-  inlineComplete?: boolean;
-  /** Earlier entries, shown when the input is empty. */
-  recent?: string[];
-  /** Heading above the recent entries. */
-  recentLabel?: string;
-  disabled?: boolean;
-  /** Submits the typed text with a form. */
-  name?: string;
-}
+type AutocompleteSearch = (query: string, signal: AbortSignal) => Promise<AutocompleteOption[]>;
 
-const NO_OPTIONS: AutocompleteOption[] = [];
-const NO_RECENT: string[] = [];
-
-type MoveStep = 1 | -1;
-
-const Autocomplete = ({
-  value: valueProp,
-  defaultValue,
-  onValueChange,
-  onValueCommit,
-  onOptionSelect,
-  items = NO_OPTIONS,
-  onSearch,
-  filter = filterAutocompleteOptions,
-  debounce = 250,
-  minLength = 1,
-  limit = 8,
-  inlineComplete = false,
-  recent = NO_RECENT,
-  recentLabel = 'Recent',
-  disabled,
-  name,
-  className,
-  children,
-  ...props
-}: AutocompleteProps) => {
-  const id = React.useId();
-  const listboxId = `${id}-listbox`;
-  const anchorRef = React.useRef<HTMLDivElement | null>(null);
-  const inputRef = React.useRef<HTMLInputElement | null>(null);
-
-  const [value, setValue] = useControllableState({
-    prop: valueProp,
-    defaultProp: defaultValue ?? '',
-    onChange: onValueChange,
-  });
-
-  const [open, setOpen] = React.useState(false);
-  const [activeIndex, setActiveIndex] = React.useState(-1);
+/** The latest settled search. A `null` query means nothing should be loading. */
+const useSearchResult = (onSearch: AutocompleteSearch | undefined, searchQuery: string | null, debounce: number) => {
   const [result, setResult] = React.useState<SearchResult | null>(null);
-
-  const query = value.trim();
-  const showRecent = query.length === 0 && recent.length > 0;
-  const searchable = query.length >= minLength;
-  const searchQuery = onSearch && open && !disabled && searchable ? query : null;
-  const loading = searchQuery !== null && result?.query !== searchQuery;
 
   const onSearchRef = React.useRef(onSearch);
   React.useEffect(() => {
@@ -222,6 +151,97 @@ const Autocomplete = ({
     };
   }, [searchQuery, debounce]);
 
+  return result;
+};
+
+export interface AutocompleteProps extends Omit<React.ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'onSelect'> {
+  /** The typed text. Any text is valid; suggestions only help fill it in. */
+  value?: string;
+  /** Initial text when uncontrolled. */
+  defaultValue?: string;
+  /** Called on every keystroke and when a suggestion is picked. */
+  onValueChange?: (value: string) => void;
+  /** Called with the final text when a suggestion is picked or Enter is pressed. */
+  onValueCommit?: (value: string) => void;
+  /** Called with the full suggestion when one is picked. */
+  onOptionSelect?: (option: AutocompleteOption) => void;
+  /** Local suggestions, filtered as you type. Ignored when `onSearch` is set. */
+  items?: AutocompleteOption[];
+  /** Loads suggestions for a query. The signal aborts when a newer query replaces it. */
+  onSearch?: AutocompleteSearch;
+  /** Replaces the default prefix-first filter for local `items`. */
+  filter?: (options: AutocompleteOption[], query: string) => AutocompleteOption[];
+  /** Milliseconds to wait after the last keystroke before calling `onSearch`. */
+  debounce?: number;
+  /** Characters needed before suggestions appear. */
+  minLength?: number;
+  /** Most local suggestions or recent entries to show. */
+  limit?: number;
+  /** Shows the rest of the top match as ghost text; Tab or the forward arrow key accepts it. */
+  inlineComplete?: boolean;
+  /** Earlier entries, shown when the input is empty. */
+  recent?: string[];
+  /** Heading above the recent entries. */
+  recentLabel?: string;
+  disabled?: boolean;
+  /** Submits the typed text with a form. */
+  name?: string;
+}
+
+const SUBMIT_BUTTON = 'button:not([type="button"], [type="reset"]), input[type="submit"], input[type="image"]';
+const TEXT_FIELD =
+  'input:not([aria-hidden="true"], [type="hidden"], [type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="button"], [type="reset"])';
+
+// Browsers submit a form that has no submit button on Enter only when it holds a single text field.
+// The primitive adds a hidden autofill input that counts as a second one, so that case is submitted here.
+const submitLoneField = (input: HTMLInputElement) => {
+  const form = input.form;
+  if (!form || form.querySelector(SUBMIT_BUTTON)) return;
+  if (form.querySelectorAll(TEXT_FIELD).length === 1) form.requestSubmit();
+};
+
+const NO_OPTIONS: AutocompleteOption[] = [];
+const NO_RECENT: string[] = [];
+
+const Autocomplete = ({
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  onValueCommit,
+  onOptionSelect,
+  items = NO_OPTIONS,
+  onSearch,
+  filter = filterAutocompleteOptions,
+  debounce = 250,
+  minLength = 1,
+  limit = 8,
+  inlineComplete = false,
+  recent = NO_RECENT,
+  recentLabel = 'Recent',
+  disabled,
+  name,
+  className,
+  children,
+  ...props
+}: AutocompleteProps) => {
+  const id = React.useId();
+  const inputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const [value, setValue] = useControllableState({
+    prop: valueProp,
+    defaultProp: defaultValue ?? '',
+    onChange: onValueChange,
+  });
+  const [open, setOpen] = React.useState(false);
+  const [highlighted, setHighlighted] = React.useState(-1);
+
+  const query = value.trim();
+  const showRecent = query.length === 0 && recent.length > 0;
+  const searchable = query.length >= minLength;
+  const searchQuery = onSearch && open && !disabled && searchable ? query : null;
+  const result = useSearchResult(onSearch, searchQuery, debounce);
+  const loading = searchQuery !== null && result?.query !== searchQuery;
+
   let options: AutocompleteOption[];
   if (showRecent) options = recent.slice(0, limit).map((entry) => ({ value: entry, group: recentLabel }));
   else if (!searchable) options = NO_OPTIONS;
@@ -240,13 +260,7 @@ const Autocomplete = ({
   }
 
   const visible = open && !disabled && (ordered.length > 0 || status !== 'idle');
-
-  const [lastQuery, setLastQuery] = React.useState(query);
-  if (lastQuery !== query) {
-    setLastQuery(query);
-    setActiveIndex(-1);
-  }
-  const active = visible && activeIndex < ordered.length ? activeIndex : -1;
+  const active = visible && highlighted < ordered.length ? highlighted : -1;
 
   const candidate = active >= 0 ? ordered[active] : ordered.find((option) => completionFor(option, value));
   const completion = inlineComplete && visible ? completionFor(candidate, value) : '';
@@ -259,97 +273,38 @@ const Autocomplete = ({
     onValueCommit?.(option.value);
   };
 
-  const close = () => setOpen(false);
-
-  const move = (step: MoveStep) => {
-    const count = ordered.length;
-    if (count === 0) return;
-    let next = active;
-    for (let i = 0; i < count; i++) {
-      next = next + step;
-      if (next >= count) next = 0;
-      if (next < 0) next = count - 1;
-      if (!ordered[next].disabled) {
-        setActiveIndex(next);
-
-        return;
-      }
-    }
-  };
-
+  // The primitive moves the highlight, picks it on Enter and closes or clears on Escape.
+  // What is left here is the free-text commit and accepting the ghost text.
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    // Enter confirming an IME composition must not pick a suggestion.
+    // Enter confirming an IME composition must not commit the text.
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     const input = event.currentTarget;
     const forward = getComputedStyle(input).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
     const caretAtEnd = input.selectionStart === input.selectionEnd && input.selectionEnd === input.value.length;
+    const acceptsCompletion = (event.key === 'Tab' && !event.shiftKey) || (event.key === forward && caretAtEnd);
 
-    switch (event.key) {
-      case 'ArrowDown':
-      case 'ArrowUp':
-        event.preventDefault();
-        if (!visible) setOpen(true);
-        else move(event.key === 'ArrowDown' ? 1 : -1);
-        break;
-      case 'Enter':
-        if (visible && active >= 0) {
-          event.preventDefault();
-          select(ordered[active]);
-        } else if (query) {
-          setOpen(false);
-          onValueCommit?.(value);
-        }
-        break;
-      case 'Escape':
-        if (visible) {
-          event.preventDefault();
-          setOpen(false);
-        } else if (value) {
-          event.preventDefault();
-          setValue('');
-        }
-        break;
-      case 'Tab':
-        if (completion && candidate && !event.shiftKey) {
-          event.preventDefault();
-          select(candidate);
-        }
-        break;
-      case 'ArrowLeft':
-      case 'ArrowRight':
-        if (event.key === forward && completion && candidate && caretAtEnd) {
-          event.preventDefault();
-          select(candidate);
-        }
-        break;
+    if (event.key === 'Enter' && active < 0) {
+      if (query) onValueCommit?.(value);
+      submitLoneField(input);
     }
-  };
+    if (!acceptsCompletion || !completion || !candidate) return;
 
-  const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setValue(event.target.value);
-    setOpen(true);
+    event.preventDefault();
+    select(candidate);
   };
 
   const onFocus = () => {
     if (!value) setOpen(true);
   };
 
-  const inputHandlers: AutocompleteContextValue['inputHandlers'] = { onChange, onKeyDown, onFocus, onBlur: close };
-
-  React.useEffect(() => {
-    if (active < 0) return;
-    document.getElementById(`${id}-option-${active}`)?.scrollIntoView?.({ block: 'nearest' });
-  }, [active, id]);
-
   const ctx: AutocompleteContextValue = {
     id,
-    listboxId,
+    listboxId: `${id}-listbox`,
     value,
     query,
     options: ordered,
     groups,
     activeIndex: active,
-    setActiveIndex,
     visible,
     status,
     loading,
@@ -357,29 +312,36 @@ const Autocomplete = ({
     inlineComplete,
     disabled,
     name,
-    anchorRef,
     inputRef,
     select,
-    inputHandlers,
+    inputHandlers: { onKeyDown, onFocus, onBlur: () => setOpen(false) },
   };
 
   return (
     <AutocompleteContext.Provider value={ctx}>
-      <Popover
+      <AutocompletePrimitive.Root<AutocompleteOption>
+        id={id}
+        name={name}
+        disabled={disabled}
+        value={value}
+        onValueChange={(next, details) => {
+          // A picked suggestion goes through `select`, which also reports it.
+          if (details.reason === 'item-press') return;
+          setValue(next);
+          if (details.reason === 'input-change') setOpen(true);
+        }}
         open={visible}
         onOpenChange={(next, details) => {
-          if (next) return;
-          // The input handles Escape itself (close, then clear), and pressing the input isn't outside.
-          if (details.reason === 'escape-key') return;
-          const target = details.event?.target;
-          if (target instanceof Node && anchorRef.current?.contains(target)) return;
-          setOpen(false);
+          // Clearing the text keeps the list up, so recent entries can show.
+          if (!next && details.reason === 'input-clear') return;
+          setOpen(next);
         }}
+        onItemHighlighted={(option, details) => setHighlighted(option === undefined ? -1 : details.index)}
       >
         <div data-slot="autocomplete" className={cn('w-full', className)} {...props}>
           {children}
         </div>
-      </Popover>
+      </AutocompletePrimitive.Root>
     </AutocompleteContext.Provider>
   );
 };
@@ -411,29 +373,13 @@ const AutocompleteInput = ({
   children,
   disabled,
   ref,
-  onChange,
   onKeyDown,
   onFocus,
   onBlur,
   ...props
 }: AutocompleteInputProps) => {
-  const {
-    id,
-    listboxId,
-    value,
-    visible,
-    activeIndex,
-    completion,
-    inlineComplete,
-    loading,
-    name,
-    anchorRef,
-    inputRef,
-    inputHandlers,
-    disabled: rootDisabled,
-  } = useAutocomplete();
+  const { value, completion, inlineComplete, loading, inputRef, inputHandlers } = useAutocomplete();
   const ghostRef = React.useRef<HTMLDivElement>(null);
-  const isDisabled = rootDisabled || disabled;
   const composedRef = composeRefs(inputRef, ref);
 
   // The ghost copies the input's measured box, so it lines up whatever padding the input group applies.
@@ -458,12 +404,7 @@ const AutocompleteInput = ({
   });
 
   return (
-    <InputGroup
-      ref={anchorRef}
-      data-slot="autocomplete-control"
-      data-disabled={isDisabled ? 'true' : undefined}
-      className={className}
-    >
+    <AutocompletePrimitive.InputGroup render={<InputGroup data-slot="autocomplete-control" className={className} />}>
       {children}
       {completion && (
         <div
@@ -477,22 +418,14 @@ const AutocompleteInput = ({
           {completion}
         </div>
       )}
-      <InputGroupInput
+      <AutocompletePrimitive.Input
         ref={composedRef}
-        role="combobox"
-        autoComplete="off"
+        render={<InputGroupInput className={inputClassName} />}
         aria-autocomplete={inlineComplete ? 'both' : 'list'}
-        aria-expanded={visible}
-        aria-controls={visible ? listboxId : undefined}
-        aria-activedescendant={activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined}
         // Ghost text only lines up when the input and overlay share the typed text's direction.
         dir={inlineComplete && value ? 'auto' : undefined}
-        name={name}
-        value={value}
-        disabled={isDisabled}
-        className={inputClassName}
+        disabled={disabled}
         {...props}
-        onChange={(event) => runHandlers(event, onChange, inputHandlers.onChange)}
         onKeyDown={(event) => runHandlers(event, onKeyDown, inputHandlers.onKeyDown)}
         onFocus={(event) => runHandlers(event, onFocus, inputHandlers.onFocus)}
         onBlur={(event) => runHandlers(event, onBlur, inputHandlers.onBlur)}
@@ -502,15 +435,11 @@ const AutocompleteInput = ({
           <Spinner aria-hidden />
         </InputGroupAddon>
       )}
-    </InputGroup>
+    </AutocompletePrimitive.InputGroup>
   );
 };
 
-interface AutocompleteContentProps
-  extends
-    Omit<PopoverPrimitive.Popup.Props, 'children' | 'className'>,
-    Pick<PopoverPrimitive.Positioner.Props, 'align' | 'alignOffset' | 'side' | 'sideOffset'> {
-  className?: string;
+interface AutocompleteContentProps extends Omit<React.ComponentProps<typeof ComboboxContent>, 'children'> {
   /** Accessible name for the suggestion list. */
   label?: string;
   /** Shown when nothing matches the typed text. */
@@ -523,7 +452,7 @@ interface AutocompleteContentProps
   renderOption?: (option: AutocompleteOption) => React.ReactNode;
 }
 
-interface AutocompleteItemProps extends Omit<React.ComponentProps<'div'>, 'children'> {
+interface AutocompleteItemProps extends Omit<React.ComponentProps<'div'>, 'children' | 'id'> {
   option: AutocompleteOption;
   /** Position in the rendered list, used for keyboard highlight. */
   index: number;
@@ -559,41 +488,22 @@ const AutocompleteHighlight = ({ text, query, className, ...props }: Autocomplet
   );
 };
 
-const AutocompleteItem = ({
-  option,
-  index,
-  className,
-  children,
-  onClick,
-  onMouseMove,
-  ...props
-}: AutocompleteItemProps) => {
+const AutocompleteItem = ({ option, index, className, children, onClick, ...props }: AutocompleteItemProps) => {
   const ctx = useAutocomplete();
-  const active = index === ctx.activeIndex;
 
   return (
-    <div
-      id={`${ctx.id}-option-${index}`}
-      role="option"
-      aria-selected={active}
-      aria-disabled={option.disabled || undefined}
+    <ComboboxItem
+      value={option}
+      index={index}
+      disabled={option.disabled}
+      // Nothing stays selected in a free-text field, so the highlight is what gets announced.
+      aria-selected={index === ctx.activeIndex}
       data-slot="autocomplete-item"
-      data-active={active || undefined}
-      data-disabled={option.disabled || undefined}
-      onMouseMove={(event) => {
-        onMouseMove?.(event);
-        if (!event.defaultPrevented && !active && !option.disabled) ctx.setActiveIndex(index);
-      }}
+      className={cn('flex-col items-start gap-0.5 pr-2', className)}
       onClick={(event) => {
         onClick?.(event);
         if (!event.defaultPrevented) ctx.select(option);
       }}
-      className={cn(
-        'flex cursor-default flex-col gap-0.5 rounded-sm px-2 py-1.5 text-sm outline-hidden select-none',
-        'data-[active]:bg-accent data-[active]:text-accent-foreground',
-        'data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-        className,
-      )}
       {...props}
     >
       {children ?? (
@@ -606,16 +516,12 @@ const AutocompleteItem = ({
           )}
         </>
       )}
-    </div>
+    </ComboboxItem>
   );
 };
 
 const AutocompleteContent = ({
   className,
-  align = 'start',
-  alignOffset = 0,
-  side = 'bottom',
-  sideOffset = 6,
   label = 'Suggestions',
   emptyMessage = 'No suggestions.',
   loadingMessage = 'Searching…',
@@ -633,71 +539,37 @@ const AutocompleteContent = ({
     ));
 
   return (
-    <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Positioner
-        anchor={ctx.anchorRef}
-        align={align}
-        alignOffset={alignOffset}
-        side={side}
-        sideOffset={sideOffset}
-        className="isolate z-50"
-      >
-        <PopoverPrimitive.Popup
-          role="presentation"
-          data-slot="autocomplete-content"
-          className={cn(
-            'z-50 flex w-(--anchor-width) min-w-48 origin-(--transform-origin) flex-col rounded-md bg-popover p-1 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
-            className,
-          )}
-          {...props}
-          // Focus never leaves the input: the list is driven through aria-activedescendant.
-          initialFocus={false}
-          finalFocus={false}
-          onMouseDown={(event) => event.preventDefault()}
+    <ComboboxContent
+      data-slot="autocomplete-content"
+      className={cn('min-w-48', className)}
+      {...props}
+      // A press on a heading or the scrollbar must not blur the input, which would close the list.
+      onMouseDown={(event) => event.preventDefault()}
+    >
+      <ComboboxList id={ctx.listboxId} aria-label={label} data-slot="autocomplete-list">
+        {ctx.groups.map((group, groupIndex) =>
+          group.label ? (
+            <ComboboxGroup key={`${groupIndex}-${group.label}`} data-slot="autocomplete-group">
+              <ComboboxLabel data-slot="autocomplete-group-label">{group.label}</ComboboxLabel>
+              {renderEntries(group.entries)}
+            </ComboboxGroup>
+          ) : (
+            renderEntries(group.entries)
+          ),
+        )}
+      </ComboboxList>
+      {ctx.options.length === 0 && message && (
+        <div
+          role="status"
+          data-slot="autocomplete-status"
+          data-status={ctx.status}
+          className="flex items-center justify-center gap-2 px-2 py-5 text-sm text-muted-foreground"
         >
-          <div
-            id={ctx.listboxId}
-            role="listbox"
-            aria-label={label}
-            data-slot="autocomplete-list"
-            className="max-h-72 scroll-py-1 overflow-y-auto"
-          >
-            {ctx.groups.map((group, groupIndex) =>
-              group.label ? (
-                <div
-                  key={`${groupIndex}-${group.label}`}
-                  role="group"
-                  aria-labelledby={`${ctx.id}-group-${groupIndex}`}
-                  data-slot="autocomplete-group"
-                >
-                  <div
-                    id={`${ctx.id}-group-${groupIndex}`}
-                    data-slot="autocomplete-group-label"
-                    className="px-2 py-1.5 text-xs font-medium text-muted-foreground"
-                  >
-                    {group.label}
-                  </div>
-                  {renderEntries(group.entries)}
-                </div>
-              ) : (
-                renderEntries(group.entries)
-              ),
-            )}
-          </div>
-          {ctx.options.length === 0 && message && (
-            <div
-              role="status"
-              data-slot="autocomplete-status"
-              data-status={ctx.status}
-              className="flex items-center justify-center gap-2 px-2 py-5 text-sm text-muted-foreground"
-            >
-              {ctx.status === 'loading' && <Spinner aria-hidden />}
-              {message}
-            </div>
-          )}
-        </PopoverPrimitive.Popup>
-      </PopoverPrimitive.Positioner>
-    </PopoverPrimitive.Portal>
+          {ctx.status === 'loading' && <Spinner aria-hidden />}
+          {message}
+        </div>
+      )}
+    </ComboboxContent>
   );
 };
 

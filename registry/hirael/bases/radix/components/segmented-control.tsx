@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { RadioGroup as RadioGroupPrimitive } from 'radix-ui';
 
 import { cn } from '@/lib/utils';
 import { composeRefs } from '@/registry/hirael/lib/compose-refs';
@@ -22,11 +23,8 @@ const THUMB_EDGE = 'rounded-md border border-transparent shadow-xs dark:border-i
 type SegmentedControlSize = 'sm' | 'default';
 
 interface SegmentedControlContextValue {
-  value: string | null;
-  select: (next: string) => void;
   size: SegmentedControlSize;
   fullWidth: boolean;
-  disabled?: boolean;
 }
 
 const SegmentedControlContext = React.createContext<SegmentedControlContextValue | null>(null);
@@ -73,7 +71,10 @@ const currentSlideRect = (slide: Slide): ThumbRect | null => {
   };
 };
 
-export interface SegmentedControlProps extends Omit<React.ComponentProps<'div'>, 'defaultValue' | 'onChange'> {
+export interface SegmentedControlProps extends Omit<
+  React.ComponentProps<typeof RadioGroupPrimitive.Root>,
+  'value' | 'defaultValue' | 'onValueChange'
+> {
   /** The selected option's value. */
   value?: string | null;
   /** Starting option when uncontrolled. */
@@ -100,11 +101,7 @@ const SegmentedControl = ({
   onValueChange,
   size = 'default',
   fullWidth = false,
-  disabled,
-  required,
-  name,
   className,
-  onKeyDown,
   ref,
   children,
   ...props
@@ -122,7 +119,6 @@ const SegmentedControl = ({
   const slideRef = React.useRef<Slide | null>(null);
 
   const select = (next: string) => {
-    if (disabled || next === value) return;
     const indicator = rootRef.current?.querySelector(INDICATOR_SELECTOR);
     fromRectRef.current =
       (slideRef.current && currentSlideRect(slideRef.current)) ??
@@ -190,63 +186,22 @@ const SegmentedControl = ({
     };
   }, [value]);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    onKeyDown?.(e);
-    if (e.defaultPrevented || disabled) return;
-    const items = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(ITEM_SELECTOR)).filter(
-      (item) => !item.disabled,
-    );
-    if (!items.length) return;
-    const current = items.findIndex((item) => item === document.activeElement);
-    const rtl = getComputedStyle(e.currentTarget).direction === 'rtl';
-    let index: number;
-    switch (e.key) {
-      case 'ArrowRight':
-        index = current + (rtl ? -1 : 1);
-        break;
-      case 'ArrowLeft':
-        index = current + (rtl ? 1 : -1);
-        break;
-      case 'ArrowDown':
-        index = current + 1;
-        break;
-      case 'ArrowUp':
-        index = current - 1;
-        break;
-      case 'Home':
-        index = 0;
-        break;
-      case 'End':
-        index = items.length - 1;
-        break;
-      default:
-        return;
-    }
-    e.preventDefault();
-    const target = items[(index + items.length) % items.length];
-    target.focus();
-    if (target.dataset.value !== undefined) select(target.dataset.value);
-  };
-
-  const ctx: SegmentedControlContextValue = { value, select, size, fullWidth, disabled };
+  const ctx: SegmentedControlContextValue = { size, fullWidth };
 
   return (
     <SegmentedControlContext.Provider value={ctx}>
-      <div
+      <RadioGroupPrimitive.Root
         ref={composedRef}
-        role="radiogroup"
-        aria-disabled={disabled || undefined}
-        aria-required={required || undefined}
+        value={value}
+        onValueChange={select}
         data-slot="segmented-control"
         data-size={size}
-        data-disabled={disabled || undefined}
         className={cn(
           'relative isolate items-center rounded-lg bg-muted p-[3px] text-muted-foreground',
           size === 'sm' ? 'h-8' : 'h-9',
           fullWidth ? 'flex w-full' : 'inline-flex w-fit',
           className,
         )}
-        onKeyDown={handleKeyDown}
         {...props}
       >
         {/* padding: inherit lines the slide box up with the items; overflow-clip stops the halves from
@@ -259,42 +214,26 @@ const SegmentedControl = ({
           </span>
         </span>
         {children}
-        {name && <input type="hidden" name={name} value={value ?? ''} disabled={disabled} />}
-      </div>
+      </RadioGroupPrimitive.Root>
     </SegmentedControlContext.Provider>
   );
 };
 
-export interface SegmentedControlItemProps extends Omit<React.ComponentProps<'button'>, 'value' | 'type'> {
+export interface SegmentedControlItemProps extends React.ComponentProps<typeof RadioGroupPrimitive.Item> {
   /** Identifies the option; reported through `onValueChange`. */
   value: string;
 }
 
-const SegmentedControlItem = ({
-  value,
-  disabled: disabledProp,
-  className,
-  children,
-  onClick,
-  ...props
-}: SegmentedControlItemProps) => {
+const SegmentedControlItem = ({ value, className, children, ...props }: SegmentedControlItemProps) => {
   const ctx = useSegmentedControl();
-  const checked = ctx.value === value;
-  const disabled = ctx.disabled || disabledProp;
 
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={checked}
-      tabIndex={checked || ctx.value === null ? 0 : -1}
-      disabled={disabled}
+    <RadioGroupPrimitive.Item
+      value={value}
       data-slot="segmented-control-item"
-      data-state={checked ? 'checked' : 'unchecked'}
-      data-disabled={disabled || undefined}
       data-value={value}
       className={cn(
-        'relative inline-flex h-full min-w-0 items-center justify-center rounded-md font-medium whitespace-nowrap text-foreground/60 transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none data-[state=checked]:text-foreground dark:text-muted-foreground dark:hover:text-foreground dark:data-[state=checked]:text-foreground',
+        'group/segmented-control-item relative inline-flex h-full min-w-0 items-center justify-center rounded-md font-medium whitespace-nowrap text-foreground/60 transition-colors outline-none hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 data-[state=checked]:text-foreground dark:text-muted-foreground dark:hover:text-foreground dark:data-[state=checked]:text-foreground data-disabled:pointer-events-none',
         '[&_svg]:pointer-events-none [&_svg]:shrink-0',
         ctx.size === 'sm'
           ? "px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5"
@@ -302,30 +241,23 @@ const SegmentedControlItem = ({
         ctx.fullWidth && 'flex-1',
         className,
       )}
-      onClick={(e) => {
-        onClick?.(e);
-        if (!e.defaultPrevented) ctx.select(value);
-      }}
       {...props}
     >
-      {checked && (
-        <span
-          aria-hidden
-          data-slot="segmented-control-indicator"
-          className={cn('absolute inset-0', THUMB_FILL, THUMB_EDGE)}
-        />
-      )}
+      <RadioGroupPrimitive.Indicator
+        aria-hidden
+        data-slot="segmented-control-indicator"
+        className={cn('absolute inset-0', THUMB_FILL, THUMB_EDGE)}
+      />
       <span
         data-slot="segmented-control-label"
         className={cn(
-          'relative z-10 inline-flex min-w-0 items-center',
+          'relative z-10 inline-flex min-w-0 items-center group-data-disabled/segmented-control-item:opacity-50',
           ctx.size === 'sm' ? 'gap-1' : 'gap-1.5',
-          disabled && 'opacity-50',
         )}
       >
         {children}
       </span>
-    </button>
+    </RadioGroupPrimitive.Item>
   );
 };
 

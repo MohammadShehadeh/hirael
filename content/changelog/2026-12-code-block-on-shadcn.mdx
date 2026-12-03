@@ -1,0 +1,53 @@
+---
+title: Code Block on shadcn's Code Block, and three inputs on primitives
+date: 2026-12-03
+description: "Code Block is now a layer over shadcn's Code Block. Autocomplete runs on the Base UI autocomplete, Segmented Control on the radio group primitive, and Number Field parses numbers with @internationalized/number."
+updated:
+  - code-block
+  - autocomplete
+  - segmented-control
+  - number-field
+---
+
+Changed:
+
+- **Code Block** is rebuilt on
+  [shadcn's Code Block](https://ui.shadcn.com/docs/components/radix/code-block),
+  which shipped in October. Ours keeps its props and adds what shadcn's leaves
+  to you: pass `code` and a `language` and it highlights, marks lines by number
+  (`highlightLines`, `addedLines`, `removedLines`), shows a filename header and
+  clips at `maxHeight` with a show more control. Highlighting now comes from
+  shadcn's `useHighlightedCode` on Shiki, so the colors are the GitHub themes
+  and the language list lives in your own `lib/highlighter.tsx`, with Python,
+  SQL, Markdown, YAML and diff added. SCSS, Less, XML and JSONC are not on that
+  list: add them there if you need them. Code is plain for a moment until the
+  grammar loads. Code that arrives in pieces is highlighted as it streams, and
+  there are two new examples: streaming code and package manager tabs. The
+  markup is shadcn's, so `data-token`, `data-highlighted` and `data-diff` are
+  gone: lines carry `data-variant` instead. The shadcn CLI installs
+  `code-block` and `use-highlighted-code` for you.
+- **Autocomplete** is built on the
+  [Base UI autocomplete](https://base-ui.com/react/components/autocomplete) in
+  both registries, and its list is your own `combobox` popup. The primitive now
+  moves the highlight, wires the listbox for screen readers, places the popup
+  and handles Enter and Escape. Filtering, recent entries, async search and the
+  ghost-text completion are the same. What you may notice: the arrow keys pass
+  through "nothing highlighted" at either end of the list, disabled suggestions
+  can be highlighted (still not picked), and items carry `data-highlighted`
+  instead of `data-active`. `useAutocomplete()` no longer returns
+  `setActiveIndex` or `anchorRef`, `AutocompleteContent` takes the props of
+  `ComboboxContent`, and `AutocompleteItem` no longer takes an `id`. The shadcn
+  CLI installs `combobox` for you.
+- **Segmented Control** is built on the Radix radio group (the Base UI radio
+  group in the Base UI registry) instead of its own keyboard handling. Arrow
+  keys still move and select, and the thumb slides the same way. Home and End no
+  longer jump to the first and last option, which matches a native radio group.
+  For right-to-left arrow keys the control now reads the direction from your
+  `DirectionProvider`, like the other shadcn primitives.
+- **Number Field** parses and formats with
+  [@internationalized/number](https://www.npmjs.com/package/@internationalized/number)
+  instead of its own parser. Props and parts are the same. Digits from other
+  numbering systems are now read in any locale, so `٤٢` typed into an English
+  field gives 42. A minus sign can only be typed when `min` allows a negative
+  number, and a decimal separator only when the format has decimals. The shadcn
+  CLI installs the package for you.

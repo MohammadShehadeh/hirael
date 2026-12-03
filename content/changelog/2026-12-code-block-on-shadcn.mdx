@@ -5,6 +5,7 @@ date: 2026-12-03
 description: "Code Block is now a layer over shadcn's Code Block. Autocomplete runs on the Base UI autocomplete, Segmented Control on the radio group primitive, and Number Field parses numbers with @internationalized/number."
 updated:
   - code-block
+  - yaml-editor
   - autocomplete
   - segmented-control
   - number-field
@@ -27,6 +28,11 @@ Changed:
   markup is shadcn's, so `data-token`, `data-highlighted` and `data-diff` are
   gone: lines carry `data-variant` instead. The shadcn CLI installs
   `code-block` and `use-highlighted-code` for you.
+- **YAML Editor** highlights with the same `useHighlightedCode` instead of its
+  own tokenizer, so block scalars, anchors, tags and flow collections are now
+  read properly. Colors follow the GitHub themes instead of the `success`,
+  `warning` and `info` tokens, and the text is plain for a moment until the
+  grammar loads. Props are the same.
 - **Autocomplete** is built on the
   [Base UI autocomplete](https://base-ui.com/react/components/autocomplete) in
   both registries, and its list is your own `combobox` popup. The primitive now

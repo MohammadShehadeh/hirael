@@ -4,106 +4,12 @@ import * as React from 'react';
 
 import { cn } from '@/lib/utils';
 import { composeRefs } from '@/registry/hirael/lib/compose-refs';
+import { useHighlightedCode } from '@/registry/hirael/hooks/use-highlighted-code';
 
 // The textarea sits over the highlighted <pre>, so both must render the same
 // font or the selection drifts. Preflight gives <pre> its own mono stack.
 const layerClass =
   'absolute inset-0 whitespace-pre p-3 [font:inherit] [font-feature-settings:inherit] [font-variation-settings:inherit] [tab-size:inherit] [text-rendering:inherit]';
-
-const tokenClass = {
-  comment: 'text-muted-foreground italic',
-  key: 'text-info',
-  string: 'text-success',
-  literal: 'text-warning',
-  punctuation: 'text-muted-foreground',
-  scalar: 'text-foreground',
-} as const;
-
-interface Token {
-  className: string;
-  text: string;
-}
-
-const LITERAL = /^(true|false|null|yes|no|on|off|~)$/i;
-const NUMBER = /^-?\d+(\.\d+)?$/;
-
-const classifyValue = (raw: string): Token[] => {
-  const tokens: Token[] = [];
-  const hashAt = raw.indexOf(' #');
-  let value = raw;
-  let comment = '';
-  if (hashAt !== -1) {
-    value = raw.slice(0, hashAt);
-    comment = raw.slice(hashAt);
-  }
-  const trimmed = value.trim();
-  if (trimmed) {
-    let className: string = tokenClass.scalar;
-    if ((trimmed.startsWith('"') && trimmed.endsWith('"')) || (trimmed.startsWith("'") && trimmed.endsWith("'"))) {
-      className = tokenClass.string;
-    } else if (NUMBER.test(trimmed) || LITERAL.test(trimmed)) {
-      className = tokenClass.literal;
-    }
-    tokens.push({ className, text: value });
-  }
-  if (comment) tokens.push({ className: tokenClass.comment, text: comment });
-
-  return tokens;
-};
-
-const tokenizeLine = (line: string): Token[] => {
-  const indentMatch = line.match(/^(\s*)/);
-  const indent = indentMatch ? indentMatch[1] : '';
-  let rest = line.slice(indent.length);
-  const tokens: Token[] = [];
-  if (indent) tokens.push({ className: '', text: indent });
-
-  if (rest.startsWith('#')) {
-    tokens.push({ className: tokenClass.comment, text: rest });
-
-    return tokens;
-  }
-
-  const listMatch = rest.match(/^(-\s+|-$)/);
-  if (listMatch) {
-    tokens.push({ className: tokenClass.punctuation, text: listMatch[0] });
-    rest = rest.slice(listMatch[0].length);
-  }
-
-  const keyMatch = rest.match(/^([^\s:#][^:]*?):(\s|$)/);
-  if (keyMatch) {
-    tokens.push({ className: tokenClass.key, text: keyMatch[1] });
-    tokens.push({ className: tokenClass.punctuation, text: ':' });
-    const after = rest.slice(keyMatch[1].length + 1);
-    tokens.push(...classifyValue(after));
-
-    return tokens;
-  }
-
-  if (rest) tokens.push(...classifyValue(rest));
-
-  return tokens;
-};
-
-interface HighlightLineProps {
-  line: string;
-}
-
-const HighlightLine = function HighlightLine({ line }: HighlightLineProps) {
-  const tokens = tokenizeLine(line);
-
-  return (
-    <span className="block min-h-[1.25rem] w-max min-w-full">
-      {tokens.length === 0
-        ? '​'
-        : tokens.map((token, i) => (
-            <span key={i} className={token.className}>
-              {token.text}
-            </span>
-          ))}
-    </span>
-  );
-};
 
 interface YamlEditorProps extends Omit<React.ComponentProps<'div'>, 'onChange' | 'defaultValue'> {
   value?: string;
@@ -157,7 +63,9 @@ const YamlEditor = ({
     return () => observer.disconnect();
   }, []);
 
-  const lines = text.split('\n');
+  const lineCount = text.split('\n').length;
+  // Plain lines until the YAML grammar has loaded.
+  const highlightedLines = useHighlightedCode(text, 'yaml');
 
   const syncScroll = (event: React.UIEvent<HTMLTextAreaElement>) => {
     const el = event.currentTarget;
@@ -220,7 +128,7 @@ const YamlEditor = ({
         className="shrink-0 overflow-hidden border-e border-border bg-muted/40 py-3 text-end text-muted-foreground select-none"
         style={{ paddingBottom: `calc(0.75rem + ${scrollbar.height}px)` }}
       >
-        {lines.map((_, i) => (
+        {Array.from({ length: lineCount }, (_, i) => (
           <div key={i} className="px-2.5">
             {i + 1}
           </div>
@@ -238,8 +146,10 @@ const YamlEditor = ({
             paddingBottom: `calc(0.75rem + ${scrollbar.height}px)`,
           }}
         >
-          {lines.map((line, i) => (
-            <HighlightLine key={i} line={line} />
+          {highlightedLines.map((line, i) => (
+            <span key={i} data-slot="yaml-editor-line" className="block min-h-[1.25rem] w-max min-w-full">
+              {line}
+            </span>
           ))}
         </pre>
         <textarea

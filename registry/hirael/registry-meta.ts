@@ -4067,12 +4067,11 @@ export const REGISTRY: RegistryEntryMeta[] = [
     name: 'yaml-editor',
     title: 'YAML Editor',
     description:
-      'Editable code field with dependency-free YAML syntax highlighting, a line-number gutter and tab-to-indent. Controlled or uncontrolled.',
+      "Editable code field with YAML syntax highlighting from shadcn's useHighlightedCode, a line-number gutter and tab-to-indent. Controlled or uncontrolled.",
     category: 'inputs',
     files: [{ path: 'components/yaml-editor.tsx' }],
-    registryDependencies: ['compose-refs'],
+    registryDependencies: ['compose-refs', 'use-highlighted-code'],
     dependencies: [],
-    cssVars: STATUS_CSS_VARS,
   },
   {
     name: 'server-card',

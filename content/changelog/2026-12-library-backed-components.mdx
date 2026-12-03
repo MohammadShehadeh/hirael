@@ -1,0 +1,39 @@
+---
+title: Tour, Morphing Dialog and Credit Card Input on community libraries
+date: 2026-12-03
+description: 'Tour runs on React Joyride, Morphing Dialog on the Radix and Base UI dialog, and Credit Card Input reads card brands from card-validator.'
+updated:
+  - tour
+  - morphing-dialog
+  - credit-card-input
+---
+
+Changed:
+
+- **Tour** runs on [React Joyride](https://github.com/gilbarbara/react-joyride).
+  The card is still built from your own `Button` and theme tokens, and the props
+  are the same. Joyride now places the card, keeps it on screen, draws the
+  spotlight, scrolls the target into view and traps focus. One thing behaves
+  differently: the page scrolls to each target smoothly instead of jumping. The
+  shadcn CLI installs `react-joyride` for you.
+- **Morphing Dialog** is built on the Radix dialog (the Base UI dialog in the
+  Base UI registry) instead of its own focus trap, scroll lock and Escape
+  handling. The parts and the morph are the same. The page behind the dialog is
+  now hidden from screen readers while it is open, and focus starts on the first
+  control inside the dialog. A fresh install of the Radix version adds
+  `@radix-ui/react-dialog`.
+- **Credit Card Input** reads card brands from
+  [card-validator](https://github.com/braintree/card-validator) instead of its
+  own list. It now also recognises UnionPay, Maestro, Elo, Mir, Hiper and
+  Hipercard, and the number and expiry checks come from the same library. A
+  number from a brand the library does not know is still accepted when its
+  checksum passes. The brand shows once the digits fit one brand only, so a lone
+  `4` no longer reads as Visa until the next digit. The `CARD_BRANDS` list and
+  `getCardBrandSpec` are gone: use `detectCardSpec` for a number's brand,
+  lengths and grouping, and `formatCardNumber` takes the number only. The shadcn
+  CLI installs `card-validator` for you.
+
+Fixed:
+
+- **Credit Card Input** keeps its brand badge clear of the digits in
+  right-to-left layouts.

@@ -1,81 +1,62 @@
 'use client';
 
 import * as React from 'react';
+import cardValidator from 'card-validator';
 import { CreditCard } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Input } from '@/registry/hirael/bases/base/ui/input';
 import { composeRefs } from '@/registry/hirael/lib/compose-refs';
 
-export type CardBrand = 'visa' | 'mastercard' | 'amex' | 'discover' | 'diners' | 'jcb' | 'unknown';
+export type CardBrand =
+  | 'visa'
+  | 'mastercard'
+  | 'amex'
+  | 'discover'
+  | 'diners'
+  | 'jcb'
+  | 'unionpay'
+  | 'maestro'
+  | 'elo'
+  | 'mir'
+  | 'hiper'
+  | 'hipercard'
+  | 'unknown';
 
 export interface CardBrandSpec {
   brand: CardBrand;
   label: string;
-  pattern: RegExp;
   lengths: number[];
-  /** Digit group sizes used when formatting, e.g. [4, 6, 5] for Amex. */
-  groups: number[];
+  /** Digit counts after which a space is printed, e.g. [4, 10] for Amex. */
+  gaps: number[];
   cvcLength: number;
 }
 
-export const CARD_BRANDS: readonly CardBrandSpec[] = [
-  {
-    brand: 'visa',
-    label: 'Visa',
-    pattern: /^4/,
-    lengths: [13, 16, 19],
-    groups: [4, 4, 4, 4, 3],
-    cvcLength: 3,
-  },
-  {
-    brand: 'mastercard',
-    label: 'Mastercard',
-    pattern: /^(5[1-5]|222[1-9]|22[3-9]|2[3-6]|27[01]|2720)/,
-    lengths: [16],
-    groups: [4, 4, 4, 4],
-    cvcLength: 3,
-  },
-  {
-    brand: 'amex',
-    label: 'Amex',
-    pattern: /^3[47]/,
-    lengths: [15],
-    groups: [4, 6, 5],
-    cvcLength: 4,
-  },
-  {
-    brand: 'discover',
-    label: 'Discover',
-    pattern: /^(6011|65|64[4-9]|622)/,
-    lengths: [16, 19],
-    groups: [4, 4, 4, 4, 3],
-    cvcLength: 3,
-  },
-  {
-    brand: 'diners',
-    label: 'Diners',
-    pattern: /^3(0[0-5]|[68])/,
-    lengths: [14, 16, 19],
-    groups: [4, 6, 4, 5],
-    cvcLength: 3,
-  },
-  {
-    brand: 'jcb',
-    label: 'JCB',
-    pattern: /^35/,
-    lengths: [16, 19],
-    groups: [4, 4, 4, 4, 3],
-    cvcLength: 3,
-  },
-];
+type CardBrandName = Pick<CardBrandSpec, 'brand' | 'label'>;
 
+// card-validator's name for each brand, next to the name this component reports and a label short
+// enough for the badge.
+const BRAND_NAMES: Record<string, CardBrandName | undefined> = {
+  visa: { brand: 'visa', label: 'Visa' },
+  mastercard: { brand: 'mastercard', label: 'Mastercard' },
+  'american-express': { brand: 'amex', label: 'Amex' },
+  'diners-club': { brand: 'diners', label: 'Diners' },
+  discover: { brand: 'discover', label: 'Discover' },
+  jcb: { brand: 'jcb', label: 'JCB' },
+  unionpay: { brand: 'unionpay', label: 'UnionPay' },
+  maestro: { brand: 'maestro', label: 'Maestro' },
+  elo: { brand: 'elo', label: 'Elo' },
+  mir: { brand: 'mir', label: 'Mir' },
+  hiper: { brand: 'hiper', label: 'Hiper' },
+  hipercard: { brand: 'hipercard', label: 'Hipercard' },
+};
+
+// What a number is held to while its first digits still fit several brands, or none that is known.
 const UNKNOWN_BRAND: CardBrandSpec = {
   brand: 'unknown',
   label: 'Card',
-  pattern: /^/,
   lengths: [13, 14, 15, 16, 17, 18, 19],
-  groups: [4, 4, 4, 4, 3],
+  gaps: [4, 8, 12, 16],
   cvcLength: 3,
 };
 
@@ -83,16 +64,17 @@ const digitsOnly = (input: string): string => {
   return input.replace(/\D/g, '');
 };
 
-export const getCardBrandSpec = (brand: CardBrand): CardBrandSpec => {
-  return CARD_BRANDS.find((b) => b.brand === brand) ?? UNKNOWN_BRAND;
+/** Read the brand, and how it prints and validates, from the leading digits. Non-digits are ignored. */
+export const detectCardSpec = (number: string): CardBrandSpec => {
+  const { card } = cardValidator.number(digitsOnly(number));
+  const name = card ? BRAND_NAMES[card.type] : undefined;
+  if (!card || !name) return UNKNOWN_BRAND;
+
+  return { ...name, lengths: card.lengths, gaps: card.gaps, cvcLength: card.code.size };
 };
 
-/** Detect the card brand from the leading digits. Non-digits are ignored. */
 export const detectCardBrand = (number: string): CardBrand => {
-  const digits = digitsOnly(number);
-  if (!digits) return 'unknown';
-
-  return CARD_BRANDS.find((b) => b.pattern.test(digits))?.brand ?? 'unknown';
+  return detectCardSpec(number).brand;
 };
 
 /** Luhn checksum. Returns false for anything shorter than 12 digits. */
@@ -114,21 +96,12 @@ export const luhnCheck = (number: string): boolean => {
   return sum % 10 === 0;
 };
 
-/** Insert spaces per the brand's digit groups. Trims to the longest length. */
-export const formatCardNumber = (number: string, brand?: CardBrand): string => {
-  const spec = getCardBrandSpec(brand ?? detectCardBrand(number));
-  const maxLength = Math.max(...spec.lengths);
-  const digits = digitsOnly(number).slice(0, maxLength);
-  const parts: string[] = [];
-  let i = 0;
-  for (const size of spec.groups) {
-    if (i >= digits.length) break;
-    parts.push(digits.slice(i, i + size));
-    i += size;
-  }
-  if (i < digits.length) parts.push(digits.slice(i));
+/** Insert spaces where the brand prints them. Trims to the brand's longest length. */
+export const formatCardNumber = (number: string): string => {
+  const spec = detectCardSpec(number);
+  const digits = digitsOnly(number).slice(0, Math.max(...spec.lengths));
 
-  return parts.join(' ');
+  return [...digits].map((digit, index) => (spec.gaps.includes(index) ? ` ${digit}` : digit)).join('');
 };
 
 /** Digits in `formatted` before index `position`. */
@@ -157,19 +130,8 @@ export const formatCardExpiry = (expiry: string): string => {
   return `${digits.slice(0, 2)}/${digits.slice(2)}`;
 };
 
-const isExpiryValid = (expiry: string, now: Date): boolean => {
-  const digits = digitsOnly(expiry);
-  if (digits.length !== 4) return false;
-  const month = Number(digits.slice(0, 2));
-  const year = 2000 + Number(digits.slice(2));
-  if (month < 1 || month > 12) return false;
-  const nowYear = now.getFullYear();
-  const nowMonth = now.getMonth() + 1;
-  if (year < nowYear) return false;
-  if (year === nowYear && month < nowMonth) return false;
-
-  return year - nowYear <= 20;
-};
+// A card is rarely issued for longer than this, so a year further out is a typo.
+const MAX_YEARS_AHEAD = 20;
 
 export type CreditCardField = 'number' | 'expiry' | 'cvc';
 
@@ -227,11 +189,17 @@ export interface CreditCardInputProps extends Omit<React.ComponentProps<'div'>, 
   disabled?: boolean;
 }
 
-const computeErrors = (value: CreditCardValue, spec: CardBrandSpec, now: Date): CreditCardField[] => {
+const isNumberValid = (number: string, spec: CardBrandSpec): boolean => {
+  // card-validator only vouches for the brands it knows; any other number gets the plain checksum.
+  if (spec.brand === 'unknown') return spec.lengths.includes(number.length) && luhnCheck(number);
+
+  return cardValidator.number(number).isValid;
+};
+
+const computeErrors = (value: CreditCardValue, spec: CardBrandSpec): CreditCardField[] => {
   const errors: CreditCardField[] = [];
-  const numberOk = spec.lengths.includes(value.number.length) && luhnCheck(value.number);
-  if (!numberOk) errors.push('number');
-  if (!isExpiryValid(value.expiry, now)) errors.push('expiry');
+  if (!isNumberValid(value.number, spec)) errors.push('number');
+  if (!cardValidator.expirationDate(value.expiry, MAX_YEARS_AHEAD).isValid) errors.push('expiry');
   if (digitsOnly(value.cvc).length !== spec.cvcLength) errors.push('cvc');
 
   return errors;
@@ -258,9 +226,9 @@ const CreditCardInput = ({
     cvc: false,
   });
 
-  const brand = detectCardBrand(value.number);
-  const spec = getCardBrandSpec(brand);
-  const errors = computeErrors(value, spec, new Date());
+  const spec = detectCardSpec(value.number);
+  const { brand } = spec;
+  const errors = computeErrors(value, spec);
 
   const focusField = (field: CreditCardField) => {
     const el = document.getElementById(`${rootId}-${field}`);
@@ -274,17 +242,16 @@ const CreditCardInput = ({
     if (field === 'number') next.number = digitsOnly(raw);
     else if (field === 'expiry') next.expiry = formatCardExpiry(raw);
     else next.cvc = digitsOnly(raw);
-    // Brand patterns match on the prefix only, so detecting before truncation is safe.
-    const nextBrand = detectCardBrand(next.number);
-    const nextSpec = getCardBrandSpec(nextBrand);
+    // A brand is read from the leading digits only, so detecting before truncation is safe.
+    const nextSpec = detectCardSpec(next.number);
     next.number = next.number.slice(0, Math.max(...nextSpec.lengths));
     // A brand switch (Amex 4 -> Visa 3) shortens the CVC in state, not just on screen.
     next.cvc = next.cvc.slice(0, nextSpec.cvcLength);
     if (valueProp === undefined) setInternal(next);
-    const nextErrors = computeErrors(next, nextSpec, new Date());
+    const nextErrors = computeErrors(next, nextSpec);
     onValueChange?.({
       ...next,
-      brand: nextBrand,
+      brand: nextSpec.brand,
       valid: nextErrors.length === 0,
       errors: nextErrors,
     });
@@ -467,7 +434,7 @@ const CreditCardInputNumber = ({
       onKeyDown?.(e);
     },
   });
-  const formatted = formatCardNumber(ctx.value.number, ctx.brand);
+  const formatted = formatCardNumber(ctx.value.number);
 
   React.useLayoutEffect(() => {
     const el = inputRef.current;
@@ -490,7 +457,7 @@ const CreditCardInputNumber = ({
         value={formatted}
         aria-label="Card number"
         data-slot="credit-card-input-number-field"
-        className={cn('pe-16 tracking-[0.06em] tabular-nums', ctx.variant === 'row' && ROW_INPUT, className)}
+        className={cn('pr-16 tracking-[0.06em] tabular-nums', ctx.variant === 'row' && ROW_INPUT, className)}
         onChange={(e) => {
           const { value } = e.target;
           const caret = digitsBefore(value, e.target.selectionStart ?? value.length);
@@ -505,7 +472,8 @@ const CreditCardInputNumber = ({
         {...props}
         ref={composeRefs(inputRef, props.ref)}
       />
-      <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2">
+      {/* The field always reads left to right, so its padding and the badge keep to the physical right. */}
+      <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2">
         {children ?? <CreditCardInputBrand />}
       </span>
     </div>

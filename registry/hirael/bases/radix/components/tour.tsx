@@ -1,9 +1,16 @@
 'use client';
 
 import * as React from 'react';
-import { createPortal } from 'react-dom';
+import {
+  ACTIONS,
+  EVENTS,
+  LIFECYCLE,
+  useJoyride,
+  type EventData,
+  type Step,
+  type TooltipRenderProps,
+} from 'react-joyride';
 
-import { cn } from '@/lib/utils';
 import { Button } from '@/registry/hirael/bases/radix/ui/button';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
 
@@ -30,9 +37,17 @@ interface TourContextValue {
   back: () => void;
 }
 
-const NEVER_CHANGES = () => () => {};
-
 const TourContext = React.createContext<TourContextValue | null>(null);
+
+interface TourCardContextValue {
+  steps: TourStep[];
+  labels?: TourLabels;
+}
+
+const TourCardContext = React.createContext<TourCardContextValue>({ steps: [] });
+
+const resolveTarget = (target: TourStep['target']): HTMLElement | null =>
+  typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target.current;
 
 const useTour = () => {
   const ctx = React.useContext(TourContext);
@@ -43,13 +58,194 @@ const useTour = () => {
   return ctx;
 };
 
-const resolveTarget = (target: TourStep['target'] | undefined): HTMLElement | null => {
-  if (!target) return null;
-  if (typeof target === 'string') {
-    return document.querySelector<HTMLElement>(target);
-  }
+const TourCard = ({ index, step, primaryProps }: TooltipRenderProps) => {
+  const { next, back, stop } = useTour();
+  const { steps, labels } = React.useContext(TourCardContext);
+  const titleId = React.useId();
+  const descriptionId = React.useId();
 
-  return target.current;
+  // Steps whose target is not on the page are passed over, so the counter and the buttons leave them out.
+  const available = steps.flatMap((item, i) => (resolveTarget(item.target) ? [i] : []));
+  const position = available.indexOf(index);
+  const isFirst = !available.some((i) => i < index);
+  const isLast = !available.some((i) => i > index);
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={titleId}
+      aria-describedby={step.content ? descriptionId : undefined}
+      data-slot="tour-card"
+      className="w-72 max-w-[calc(100vw-2rem)] rounded-md border border-border bg-popover p-4 text-popover-foreground shadow-lg"
+    >
+      <p data-slot="tour-counter" className="text-xs text-muted-foreground uppercase tabular-nums">
+        {(position === -1 ? 0 : position) + 1} / {Math.max(available.length, 1)}
+      </p>
+      <h2 id={titleId} data-slot="tour-title" className="mt-1.5 text-sm leading-tight font-semibold">
+        {step.title}
+      </h2>
+      {step.content && (
+        <p
+          id={descriptionId}
+          data-slot="tour-description"
+          className="mt-1 text-xs leading-relaxed text-muted-foreground"
+        >
+          {step.content}
+        </p>
+      )}
+      <div data-slot="tour-controls" className="mt-4 flex items-center justify-between gap-2">
+        <Button data-slot="tour-skip" variant="ghost" size="sm" onClick={stop}>
+          {labels?.skip ?? 'Skip'}
+        </Button>
+        <div className="flex items-center gap-2">
+          <Button data-slot="tour-back" variant="outline" size="sm" onClick={back} disabled={isFirst}>
+            {labels?.back ?? 'Back'}
+          </Button>
+          {/* Joyride moves focus to the element marked data-action="primary" when a step opens. */}
+          <Button data-slot="tour-next" data-action={primaryProps['data-action']} size="sm" onClick={next}>
+            {isLast ? (labels?.finish ?? 'Finish') : (labels?.next ?? 'Next')}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+type TourDestination = number | 'finish' | 'close';
+
+/** Where the tour goes once Joyride reports that a step ended or that its target is missing. */
+const resolveDestination = (
+  { action, index }: EventData,
+  stepCount: number,
+  shownStep: number | null,
+): TourDestination => {
+  if (action === ACTIONS.CLOSE) return 'close';
+
+  // A step whose target is not on the page is passed over in the direction of travel.
+  const target = index + (action === ACTIONS.PREV ? -1 : 1);
+  if (target >= 0 && target < stepCount) return target;
+
+  // A tour that never showed a card has nothing to finish and nowhere to return to.
+  if (shownStep === null) return 'close';
+  // Going back with no earlier target on the page returns to the step that was showing.
+  if (target < 0) return shownStep;
+
+  return 'finish';
+};
+
+const buildJoyrideStep = (item: TourStep): Step => ({
+  target: item.target,
+  title: item.title,
+  content: item.description,
+  placement: item.side ?? 'bottom',
+});
+
+const BEHAVIOR_OPTIONS = {
+  skipBeacon: true,
+  spotlightRadius: 8,
+  offset: 12,
+  blockTargetInteraction: true,
+  overlayClickAction: false,
+  targetWaitTimeout: 0,
+  zIndex: 50,
+} as const;
+
+// The card brings its own border and shadow, so Joyride's arrow and drop shadow are turned off.
+const FLOATING_OPTIONS = { hideArrow: true, shiftOptions: { padding: 16 } };
+const OVERLAY_STYLES = {
+  floater: { filter: 'none' },
+  spotlight: { stroke: 'var(--ring)', strokeOpacity: 0.6, strokeWidth: 2 },
+};
+
+interface TourOverlayParams {
+  steps: TourStep[];
+  open: boolean;
+  step: number;
+  scrollIntoView: boolean;
+  spotlightPadding: number;
+  onStepChange: (step: number) => void;
+  onStop: () => void;
+  onFinish?: () => void;
+}
+
+/** Runs Joyride with the step index kept by the caller, so `step` and `onStepChange` keep working. */
+const useTourOverlay = (params: TourOverlayParams) => {
+  const { steps, open, step, scrollIntoView, spotlightPadding } = params;
+  // The step whose card is on screen, or null while none has been shown since the tour opened.
+  const shownStepRef = React.useRef<number | null>(null);
+
+  const handleEvent = (event: EventData) => {
+    if (event.type === EVENTS.TOUR_START) shownStepRef.current = null;
+    if (event.type === EVENTS.TOOLTIP) shownStepRef.current = event.index;
+    if (event.type === EVENTS.TOUR_END) return params.onStop();
+    if (event.type !== EVENTS.STEP_AFTER && event.type !== EVENTS.TARGET_NOT_FOUND) return;
+
+    const destination = resolveDestination(event, steps.length, shownStepRef.current);
+    if (typeof destination === 'number') return params.onStepChange(destination);
+
+    if (destination === 'finish') params.onFinish?.();
+    params.onStop();
+  };
+
+  // Joyride compares function props by their source text and keeps the first one it saw, so the handler
+  // it holds reads the latest closure through this ref.
+  const handleEventRef = React.useRef(handleEvent);
+  React.useEffect(() => {
+    handleEventRef.current = handleEvent;
+  });
+
+  const { controls, Tour: overlay } = useJoyride({
+    steps: steps.map(buildJoyrideStep),
+    run: open,
+    stepIndex: step,
+    continuous: true,
+    scrollToFirstStep: scrollIntoView,
+    onEvent: (event) => handleEventRef.current(event),
+    tooltipComponent: TourCard,
+    loaderComponent: null,
+    floatingOptions: FLOATING_OPTIONS,
+    options: { ...BEHAVIOR_OPTIONS, skipScroll: !scrollIntoView, spotlightPadding },
+    styles: OVERLAY_STYLES,
+  });
+
+  // Joyride only reports a move made while a card is showing; one made mid-transition would strand the tour.
+  const isShowingCard = () => controls.info().lifecycle === LIFECYCLE.TOOLTIP;
+
+  const next = () => {
+    if (isShowingCard()) controls.next();
+  };
+
+  const back = () => {
+    if (step > 0 && isShowingCard()) controls.prev();
+  };
+
+  return { next, back, overlay };
+};
+
+/** Arrow keys move through the tour while it is open, mirrored when the page reads right to left. */
+const useArrowKeys = (open: boolean, next: () => void, back: () => void) => {
+  const moveRef = React.useRef({ next, back });
+  React.useEffect(() => {
+    moveRef.current = { next, back };
+  });
+
+  React.useEffect(() => {
+    if (!open) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+
+      event.preventDefault();
+      const isRtl = getComputedStyle(document.body).direction === 'rtl';
+      const isForward = (event.key === 'ArrowRight') !== isRtl;
+      if (isForward) moveRef.current.next();
+      if (!isForward) moveRef.current.back();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [open]);
 };
 
 export interface TourProps {
@@ -66,260 +262,6 @@ export interface TourProps {
   labels?: TourLabels;
   children?: React.ReactNode;
 }
-
-type StepDirection = 1 | -1;
-
-interface Rect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
-interface TourOverlayProps {
-  steps: TourStep[];
-  step: number;
-  stop: () => void;
-  next: () => void;
-  back: () => void;
-  scrollIntoView: boolean;
-  padding: number;
-  labels?: TourLabels;
-}
-
-interface CardPosition {
-  top: number;
-  left: number;
-}
-
-const padRect = (rect: Rect, padding: number): Rect => ({
-  top: rect.top - padding,
-  left: rect.left - padding,
-  width: rect.width + padding * 2,
-  height: rect.height + padding * 2,
-});
-
-const OPPOSITE_SIDE = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
-
-const TourOverlay = ({ steps, step, stop, next, back, scrollIntoView, padding, labels }: TourOverlayProps) => {
-  const current = steps[step];
-  const side = current?.side ?? 'bottom';
-  const target = current?.target;
-
-  const cardRef = React.useRef<HTMLDivElement>(null);
-  const [rect, setRect] = React.useState<Rect | null>(null);
-  const [viewport, setViewport] = React.useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
-  const [pos, setPos] = React.useState<CardPosition | null>(null);
-  const titleId = React.useId();
-  const descriptionId = React.useId();
-
-  const measure = React.useEffectEvent(() => {
-    const el = resolveTarget(target);
-    if (!el) {
-      setRect(null);
-
-      return;
-    }
-    const r = el.getBoundingClientRect();
-    setRect({ top: r.top, left: r.left, width: r.width, height: r.height });
-    setViewport({ w: window.innerWidth, h: window.innerHeight });
-  });
-
-  React.useLayoutEffect(() => {
-    const el = resolveTarget(target);
-    if (el && scrollIntoView) el.scrollIntoView({ block: 'center' });
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- the target's box is only readable from the DOM once it has scrolled into view
-    measure();
-  }, [target, scrollIntoView]);
-
-  React.useEffect(() => {
-    let raf = 0;
-    const schedule = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        measure();
-      });
-    };
-    window.addEventListener('resize', schedule, { passive: true });
-    window.addEventListener('scroll', schedule, { passive: true, capture: true });
-    const el = resolveTarget(target);
-    const observer = el && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
-    if (el) observer?.observe(el);
-
-    return () => {
-      observer?.disconnect();
-      if (raf) cancelAnimationFrame(raf);
-      window.removeEventListener('resize', schedule);
-      window.removeEventListener('scroll', schedule, { capture: true });
-    };
-  }, [target]);
-
-  React.useLayoutEffect(() => {
-    const card = cardRef.current;
-    if (!card || !rect) return;
-    const w = card.offsetWidth;
-    const h = card.offsetHeight;
-    const gap = 12;
-    const edge = 16;
-    const box = padRect(rect, padding);
-    const midTop = box.top + box.height / 2 - h / 2;
-    const midLeft = box.left + box.width / 2 - w / 2;
-    const coords = (s: NonNullable<TourStep['side']>) =>
-      ({
-        top: { top: box.top - gap - h, left: midLeft },
-        bottom: { top: box.top + box.height + gap, left: midLeft },
-        left: { top: midTop, left: box.left - gap - w },
-        right: { top: midTop, left: box.left + box.width + gap },
-      })[s];
-    const fits = (s: NonNullable<TourStep['side']>) => {
-      const c = coords(s);
-
-      return c.top >= edge && c.left >= edge && c.top + h <= viewport.h - edge && c.left + w <= viewport.w - edge;
-    };
-    const placed = !fits(side) && fits(OPPOSITE_SIDE[side]) ? OPPOSITE_SIDE[side] : side;
-    const c = coords(placed);
-    setPos({
-      top: Math.min(Math.max(c.top, edge), Math.max(edge, viewport.h - h - edge)),
-      left: Math.min(Math.max(c.left, edge), Math.max(edge, viewport.w - w - edge)),
-    });
-  }, [rect, viewport, side, padding, step]);
-
-  React.useEffect(() => {
-    cardRef.current?.focus();
-  }, [step]);
-
-  React.useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        stop();
-
-        return;
-      }
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      e.preventDefault();
-      const rtl = cardRef.current ? getComputedStyle(cardRef.current).direction === 'rtl' : false;
-      if ((e.key === 'ArrowRight') !== rtl) next();
-      else back();
-    };
-    document.addEventListener('keydown', onKeyDown);
-
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [stop, next, back]);
-
-  const handleCardKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key !== 'Tab') return;
-    const card = cardRef.current;
-    if (!card) return;
-    const focusables = card.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-    );
-    if (focusables.length === 0) {
-      e.preventDefault();
-
-      return;
-    }
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    const active = document.activeElement;
-    const outside = active === null || !Array.from(focusables).some((element) => element === active);
-    if (e.shiftKey && (active === first || outside)) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && (active === last || outside)) {
-      e.preventDefault();
-      first.focus();
-    }
-  };
-
-  const spotlight = rect ? padRect(rect, padding) : null;
-  const radius = spotlight ? Math.min(8, spotlight.width / 2, spotlight.height / 2) : 0;
-  const scrimPath = spotlight
-    ? `M0 0H${viewport.w}V${viewport.h}H0Z M${spotlight.left + radius} ${spotlight.top}h${spotlight.width - radius * 2}a${radius} ${radius} 0 0 1 ${radius} ${radius}v${spotlight.height - radius * 2}a${radius} ${radius} 0 0 1 ${-radius} ${radius}h${-(spotlight.width - radius * 2)}a${radius} ${radius} 0 0 1 ${-radius} ${-radius}v${-(spotlight.height - radius * 2)}a${radius} ${radius} 0 0 1 ${radius} ${-radius}Z`
-    : `M0 0H${viewport.w}V${viewport.h}H0Z`;
-
-  const available = steps.flatMap((s, i) => (resolveTarget(s.target) ? [i] : []));
-  const position = available.indexOf(step);
-  const isLast = !available.some((i) => i > step);
-  const isFirst = !available.some((i) => i < step);
-
-  return (
-    <div data-slot="tour" className="pointer-events-none fixed inset-0 z-50">
-      <svg
-        data-slot="tour-scrim"
-        aria-hidden
-        className="pointer-events-auto absolute inset-0 size-full animate-in duration-200 fade-in-0"
-        width={viewport.w}
-        height={viewport.h}
-      >
-        <path d={scrimPath} fillRule="evenodd" className="fill-black/50" />
-      </svg>
-      {spotlight && (
-        <div
-          data-slot="tour-spotlight"
-          aria-hidden
-          className="pointer-events-none absolute rounded-lg ring-2 ring-ring/60"
-          style={spotlight}
-        />
-      )}
-      <div
-        key={step}
-        ref={cardRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={current?.description ? descriptionId : undefined}
-        tabIndex={-1}
-        data-slot="tour-card"
-        onKeyDown={handleCardKeyDown}
-        className={cn(
-          'pointer-events-auto fixed w-72 max-w-[calc(100vw-2rem)] rounded-md border border-border bg-popover p-4 text-popover-foreground shadow-lg outline-none',
-          'animate-in duration-200 ease-out fade-in-0 zoom-in-95',
-          pos === null && 'invisible',
-        )}
-        style={{ top: pos?.top ?? 0, left: pos?.left ?? 0 }}
-      >
-        <p data-slot="tour-counter" className="text-xs text-muted-foreground uppercase tabular-nums">
-          {(position === -1 ? 0 : position) + 1} / {Math.max(available.length, 1)}
-        </p>
-        <h2 id={titleId} data-slot="tour-title" className="mt-1.5 text-sm leading-tight font-semibold">
-          {current?.title}
-        </h2>
-        {current?.description && (
-          <p
-            id={descriptionId}
-            data-slot="tour-description"
-            className="mt-1 text-xs leading-relaxed text-muted-foreground"
-          >
-            {current.description}
-          </p>
-        )}
-        <div data-slot="tour-controls" className="mt-4 flex items-center justify-between gap-2">
-          <Button data-slot="tour-skip" variant="ghost" size="sm" onClick={stop}>
-            {labels?.skip ?? 'Skip'}
-          </Button>
-          <div className="flex items-center gap-2">
-            <Button data-slot="tour-back" variant="outline" size="sm" onClick={back} disabled={isFirst}>
-              {labels?.back ?? 'Back'}
-            </Button>
-            <Button data-slot="tour-next" size="sm" onClick={next}>
-              {isLast ? (labels?.finish ?? 'Finish') : (labels?.next ?? 'Next')}
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const findResolvable = (steps: TourStep[], from: number, dir: StepDirection) => {
-  for (let i = from; i >= 0 && i < steps.length; i += dir) {
-    if (resolveTarget(steps[i]?.target)) return i;
-  }
-
-  return -1;
-};
 
 const Tour = ({
   steps,
@@ -340,7 +282,6 @@ const Tour = ({
     defaultProp: defaultOpen,
     onChange: onOpenChange,
   });
-
   const [step, setStep] = useControllableState({
     prop: stepProp,
     defaultProp: defaultStep,
@@ -348,76 +289,29 @@ const Tour = ({
   });
 
   const stop = () => setOpen(false);
-
-  const finish = () => {
-    onFinish?.();
-    setOpen(false);
-  };
-
   const start = (at?: number) => {
     setStep(at ?? 0);
     setOpen(true);
   };
 
-  const next = () => {
-    const idx = findResolvable(steps, step + 1, 1);
-    if (idx === -1) {
-      finish();
-    } else {
-      setStep(idx);
-    }
-  };
-
-  const back = () => {
-    const idx = findResolvable(steps, step - 1, -1);
-    if (idx !== -1) setStep(idx);
-  };
-
-  const restoreFocusRef = React.useRef<HTMLElement | null>(null);
-  React.useEffect(() => {
-    if (!open) return;
-    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-
-    return () => restoreFocusRef.current?.focus();
-  }, [open]);
-
-  React.useEffect(() => {
-    if (!open) return;
-    if (resolveTarget(steps[step]?.target)) return;
-    const idx = findResolvable(steps, step + 1, 1);
-    if (idx === -1) {
-      setOpen(false);
-    } else {
-      setStep(idx);
-    }
-  }, [open, step, steps, setOpen, setStep]);
-
-  const mounted = React.useSyncExternalStore(
-    NEVER_CHANGES,
-    () => true,
-    () => false,
-  );
+  const { next, back, overlay } = useTourOverlay({
+    steps,
+    open,
+    step,
+    scrollIntoView,
+    spotlightPadding,
+    onStepChange: setStep,
+    onStop: stop,
+    onFinish,
+  });
+  useArrowKeys(open, next, back);
 
   const ctx: TourContextValue = { open, step, start, stop, next, back };
 
   return (
     <TourContext.Provider value={ctx}>
       {children}
-      {mounted &&
-        open &&
-        createPortal(
-          <TourOverlay
-            steps={steps}
-            step={step}
-            stop={stop}
-            next={next}
-            back={back}
-            scrollIntoView={scrollIntoView}
-            padding={spotlightPadding}
-            labels={labels}
-          />,
-          document.body,
-        )}
+      <TourCardContext.Provider value={{ steps, labels }}>{overlay}</TourCardContext.Provider>
     </TourContext.Provider>
   );
 };

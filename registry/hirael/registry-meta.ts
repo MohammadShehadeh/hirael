@@ -1896,7 +1896,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     category: 'navigation',
     files: [{ path: 'components/tour.tsx' }],
     registryDependencies: ['button', 'use-controllable-state'],
-    dependencies: [],
+    dependencies: ['react-joyride'],
   },
   {
     name: 'activity-feed',
@@ -2029,8 +2029,8 @@ export const REGISTRY: RegistryEntryMeta[] = [
       'A trigger card that morphs into a centered dialog via shared-layout animation, with focus trapping, scroll lock, Esc to close and reduced-motion support.',
     category: 'animation',
     files: [{ path: 'components/morphing-dialog.tsx' }],
-    registryDependencies: ['button', 'compose-refs', 'use-controllable-state'],
-    dependencies: ['lucide-react', 'motion'],
+    registryDependencies: ['button', 'use-controllable-state'],
+    dependencies: ['@radix-ui/react-dialog', 'lucide-react', 'motion'],
   },
   {
     name: 'dock',
@@ -4353,7 +4353,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     category: 'inputs',
     files: [{ path: 'components/credit-card-input.tsx' }],
     registryDependencies: ['input', 'compose-refs'],
-    dependencies: ['lucide-react'],
+    dependencies: ['card-validator', 'lucide-react'],
   },
   {
     name: 'emoji-picker',

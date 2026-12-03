@@ -1,30 +1,19 @@
 'use client';
 
 import * as React from 'react';
-import { createPortal } from 'react-dom';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { AnimatePresence, type HTMLMotionProps, MotionConfig, motion } from 'motion/react';
 import { X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
-import { composeRefs } from '@/registry/hirael/lib/compose-refs';
 import { Button } from '@/registry/hirael/bases/base/ui/button';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
 
 interface MorphingDialogContextValue {
   isOpen: boolean;
-  open: () => void;
-  close: () => void;
-  uniqueId: string;
-  titleId: string;
-  descriptionId: string;
-  hasTitle: boolean;
-  hasDescription: boolean;
-  setHasTitle: React.Dispatch<React.SetStateAction<boolean>>;
-  setHasDescription: React.Dispatch<React.SetStateAction<boolean>>;
-  triggerRef: React.RefObject<HTMLDivElement | null>;
+  layoutId: string;
+  finishClosing: () => void;
 }
-
-const NEVER_CHANGES = () => () => {};
 
 const MorphingDialogContext = React.createContext<MorphingDialogContextValue | null>(null);
 
@@ -51,216 +40,102 @@ const MorphingDialog = ({ children, open: openProp, defaultOpen, onOpenChange }:
     onChange: onOpenChange,
   });
   const reactId = React.useId();
-  const triggerRef = React.useRef<HTMLDivElement | null>(null);
-  const [hasTitle, setHasTitle] = React.useState(false);
-  const [hasDescription, setHasDescription] = React.useState(false);
+  const actionsRef = React.useRef<DialogPrimitive.Root.Actions | null>(null);
+  const finishClosing = () => actionsRef.current?.unmount();
 
-  const open = () => setOpen(true);
-  const close = () => setOpen(false);
+  // What the dialog itself believes. It trails `isOpen` on the way out so every close, including one made
+  // by setting `open` from outside, goes through onOpenChange and can keep the popup for the closing morph.
+  const [isDialogOpen, setIsDialogOpen] = React.useState(isOpen);
+  if (isOpen && !isDialogOpen) setIsDialogOpen(true);
 
-  const value: MorphingDialogContextValue = {
-    isOpen,
-    open,
-    close,
-    uniqueId: reactId,
-    titleId: `${reactId}-title`,
-    descriptionId: `${reactId}-description`,
-    hasTitle,
-    hasDescription,
-    setHasTitle,
-    setHasDescription,
-    triggerRef,
-  };
+  React.useEffect(() => {
+    if (!isOpen && isDialogOpen) actionsRef.current?.close();
+  }, [isOpen, isDialogOpen]);
+
+  const value: MorphingDialogContextValue = { isOpen, layoutId: `morphing-dialog-${reactId}`, finishClosing };
 
   return (
     <MorphingDialogContext.Provider value={value}>
-      <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      <DialogPrimitive.Root
+        open={isDialogOpen}
+        actionsRef={actionsRef}
+        onOpenChange={(next, details) => {
+          // Motion plays the closing morph, so the dialog must not hide its popup the moment it closes.
+          if (!next) details.preventUnmountOnClose();
+
+          setIsDialogOpen(next);
+          if (next !== isOpen) setOpen(next);
+        }}
+      >
+        <MotionConfig reducedMotion="user">{children}</MotionConfig>
+      </DialogPrimitive.Root>
     </MorphingDialogContext.Provider>
   );
 };
 
 export type MorphingDialogTriggerProps = HTMLMotionProps<'div'>;
 
-const MorphingDialogTrigger = ({
-  className,
-  children,
-  style,
-  ref,
-  onClick,
-  onKeyDown,
-  ...props
-}: MorphingDialogTriggerProps) => {
-  const { open, isOpen, uniqueId, triggerRef } = useMorphingDialog();
-  const composedRef = composeRefs(triggerRef, ref);
+const MorphingDialogTrigger = ({ className, style, onClick, ...props }: MorphingDialogTriggerProps) => {
+  const { layoutId } = useMorphingDialog();
 
   return (
-    <motion.div
-      {...props}
-      ref={composedRef}
-      layoutId={`morphing-dialog-${uniqueId}`}
+    <DialogPrimitive.Trigger
+      nativeButton={false}
       data-slot="morphing-dialog-trigger"
-      role="button"
-      tabIndex={0}
-      aria-expanded={isOpen}
       onClick={(event) => {
-        onClick?.(event);
-        if (!event.defaultPrevented) open();
+        // The trigger renders a div, which Base UI's button-typed event does not describe.
+        onClick?.(event as unknown as React.MouseEvent<HTMLDivElement>);
+        // Base UI only skips its own handler when told to, so a prevented click leaves the dialog closed.
+        if (event.defaultPrevented) event.preventBaseUIHandler();
       }}
-      onKeyDown={(event) => {
-        onKeyDown?.(event);
-        if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')) return;
-        event.preventDefault();
-        open();
-      }}
-      style={{ borderRadius: 12, ...style }}
       className={cn(
         'cursor-pointer overflow-hidden border border-border bg-card text-card-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         className,
       )}
-    >
-      {children}
-    </motion.div>
-  );
-};
-
-const focusableWithin = (container: HTMLElement) => {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])',
-    ),
+      render={<motion.div {...props} layoutId={layoutId} style={{ borderRadius: 12, ...style }} />}
+    />
   );
 };
 
 export type MorphingDialogContentProps = HTMLMotionProps<'div'>;
 
-const MorphingDialogContent = ({ className, children, style, ref, ...props }: MorphingDialogContentProps) => {
-  const { isOpen, close, uniqueId, titleId, descriptionId, hasTitle, hasDescription, triggerRef } = useMorphingDialog();
-  const panelRef = React.useRef<HTMLDivElement>(null);
-  const composedRef = composeRefs(panelRef, ref);
-  const mounted = React.useSyncExternalStore(
-    NEVER_CHANGES,
-    () => true,
-    () => false,
-  );
-  // Latest close in a ref so an inline onOpenChange doesn't re-run the focus effect on every render.
-  const closeRef = React.useRef(close);
-  React.useEffect(() => {
-    closeRef.current = close;
-  }, [close]);
+const MorphingDialogContent = ({ className, style, ...props }: MorphingDialogContentProps) => {
+  const { isOpen, layoutId, finishClosing } = useMorphingDialog();
 
-  React.useEffect(() => {
-    if (!isOpen) return;
-    const panel = panelRef.current;
-    const trigger = triggerRef.current;
-    panel?.focus();
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeRef.current();
-
-        return;
-      }
-      if (event.key === 'Tab' && panel) {
-        const focusables = focusableWithin(panel);
-        if (!focusables.length) {
-          event.preventDefault();
-          panel.focus();
-
-          return;
-        }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-        if (event.shiftKey && (active === first || active === panel)) {
-          event.preventDefault();
-          last.focus();
-        } else if (!event.shiftKey && active === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-    const { body } = document;
-    const previousOverflow = body.style.overflow;
-    const previousPadding = body.style.paddingInlineEnd;
-    // Reserve the scrollbar's width so the page doesn't shift sideways while scrolling is locked.
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    if (scrollbarWidth > 0) {
-      const currentPadding = parseFloat(getComputedStyle(body).paddingInlineEnd) || 0;
-      body.style.paddingInlineEnd = `${currentPadding + scrollbarWidth}px`;
-    }
-    body.style.overflow = 'hidden';
-
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      body.style.overflow = previousOverflow;
-      body.style.paddingInlineEnd = previousPadding;
-      trigger?.focus();
-    };
-  }, [isOpen, triggerRef]);
-
-  if (!mounted) return null;
-
-  return createPortal(
-    <AnimatePresence>
+  return (
+    <AnimatePresence onExitComplete={finishClosing}>
       {isOpen && (
-        <div data-slot="morphing-dialog-portal">
-          <motion.div
-            aria-hidden
+        // Kept mounted so AnimatePresence, not the dialog, decides when the closing morph has finished.
+        <DialogPrimitive.Portal keepMounted data-slot="morphing-dialog-portal">
+          <DialogPrimitive.Backdrop
             data-slot="morphing-dialog-overlay"
             className="fixed inset-0 z-50 bg-background/70 backdrop-blur-sm"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={close}
+            render={<motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} />}
           />
           <div
             data-slot="morphing-dialog-positioner"
             className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4"
           >
-            <motion.div
-              {...props}
-              ref={composedRef}
-              layoutId={`morphing-dialog-${uniqueId}`}
+            <DialogPrimitive.Popup
               data-slot="morphing-dialog-content"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby={hasTitle ? titleId : undefined}
-              aria-describedby={hasDescription ? descriptionId : undefined}
-              tabIndex={-1}
-              style={{ borderRadius: 12, ...style }}
               className={cn(
                 'pointer-events-auto relative overflow-hidden border border-border bg-card text-card-foreground shadow-lg focus:outline-none',
                 className,
               )}
-            >
-              {children}
-            </motion.div>
+              render={<motion.div {...props} layoutId={layoutId} style={{ borderRadius: 12, ...style }} />}
+            />
           </div>
-        </div>
+        </DialogPrimitive.Portal>
       )}
-    </AnimatePresence>,
-    document.body,
+    </AnimatePresence>
   );
 };
 
 export type MorphingDialogTitleProps = React.ComponentProps<'h2'>;
 
 const MorphingDialogTitle = ({ className, ...props }: MorphingDialogTitleProps) => {
-  const { titleId, setHasTitle } = useMorphingDialog();
-
-  React.useEffect(() => {
-    setHasTitle(true);
-
-    return () => setHasTitle(false);
-  }, [setHasTitle]);
-
   return (
-    <h2
-      id={titleId}
+    <DialogPrimitive.Title
       data-slot="morphing-dialog-title"
       className={cn('text-lg font-semibold tracking-tight text-foreground', className)}
       {...props}
@@ -271,17 +146,8 @@ const MorphingDialogTitle = ({ className, ...props }: MorphingDialogTitleProps) 
 export type MorphingDialogDescriptionProps = React.ComponentProps<'p'>;
 
 const MorphingDialogDescription = ({ className, ...props }: MorphingDialogDescriptionProps) => {
-  const { descriptionId, setHasDescription } = useMorphingDialog();
-
-  React.useEffect(() => {
-    setHasDescription(true);
-
-    return () => setHasDescription(false);
-  }, [setHasDescription]);
-
   return (
-    <p
-      id={descriptionId}
+    <DialogPrimitive.Description
       data-slot="morphing-dialog-description"
       className={cn('text-sm text-muted-foreground', className)}
       {...props}
@@ -289,27 +155,29 @@ const MorphingDialogDescription = ({ className, ...props }: MorphingDialogDescri
   );
 };
 
-export type MorphingDialogCloseProps = React.ComponentProps<'button'>;
+export type MorphingDialogCloseProps = React.ComponentProps<typeof Button>;
 
 const MorphingDialogClose = ({ className, children, onClick, ...props }: MorphingDialogCloseProps) => {
-  const { close } = useMorphingDialog();
-
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      data-slot="morphing-dialog-close"
-      aria-label="Close"
-      className={cn('absolute end-3 top-3', className)}
-      {...props}
+    <DialogPrimitive.Close
       onClick={(event) => {
         onClick?.(event);
-        if (!event.defaultPrevented) close();
+        if (event.defaultPrevented) event.preventBaseUIHandler();
       }}
+      render={
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          data-slot="morphing-dialog-close"
+          aria-label="Close"
+          className={cn('absolute end-3 top-3', className)}
+          {...props}
+        />
+      }
     >
       {children ?? <X className="size-4" />}
-    </Button>
+    </DialogPrimitive.Close>
   );
 };
 

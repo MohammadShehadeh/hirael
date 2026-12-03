@@ -12,6 +12,9 @@ const TEST_CARDS = [
   ['discover', '6011111111111117', '6011 1111 1111 1117'],
   ['diners', '30569309025904', '3056 930902 5904'],
   ['jcb', '3530111333300000', '3530 1113 3330 0000'],
+  ['unionpay', '6200000000000005', '6200 0000 0000 0005'],
+  ['maestro', '6304000000000000', '6304 0000 0000 0000'],
+  ['mir', '2200000000000004', '2200 0000 0000 0004'],
 ] as const;
 
 describe.each([
@@ -30,6 +33,11 @@ describe.each([
     it('should return unknown for empty or unmatched input', () => {
       expect(detectCardBrand('')).toBe('unknown');
       expect(detectCardBrand('9999')).toBe('unknown');
+    });
+
+    it('should wait for the digits that tell two brands apart', () => {
+      expect(detectCardBrand('4')).toBe('unknown');
+      expect(detectCardBrand('42')).toBe('visa');
     });
 
     it.each([
@@ -68,10 +76,6 @@ describe.each([
 
     it('should drop digits past the longest valid length', () => {
       expect(formatCardNumber('3782822463100059999')).toBe('3782 822463 10005');
-    });
-
-    it('should use an explicit brand over the detected one', () => {
-      expect(formatCardNumber('4242424242424242', 'amex')).toBe('4242 424242 42424');
     });
   });
 

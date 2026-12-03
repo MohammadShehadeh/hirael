@@ -4353,7 +4353,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     category: 'inputs',
     files: [{ path: 'components/credit-card-input.tsx' }],
     registryDependencies: ['input', 'compose-refs'],
-    dependencies: ['lucide-react'],
+    dependencies: ['card-validator', 'lucide-react'],
   },
   {
     name: 'emoji-picker',

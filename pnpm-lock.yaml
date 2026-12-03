@@ -241,6 +241,9 @@ importers:
       '@tiptap/starter-kit':
         specifier: ^3.33.1
         version: 3.33.1
+      card-validator:
+        specifier: ^10.0.4
+        version: 10.0.4
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -3506,6 +3509,9 @@ packages:
   caniuse-lite@1.0.30001819:
     resolution: {integrity: sha512-LFUqIIAwpzsIuevnKnsR9qnStBcgzPShTX61lBwN9uFkkf8o8zLiebEjbW8AYtZiF+1YKDWfdt/pWDtMuG8Xwg==}
 
+  card-validator@10.0.4:
+    resolution: {integrity: sha512-1Q/tDCSvM5iL3psPo6j8KF/VoI63WA7Y4Zthy1E7l/H4Iul2e2X+1S0vp33n3OMRjLgGU2+gLaK2NsGtwArJkQ==}
+
   ccount@2.0.1:
     resolution: {integrity: sha512-eyrF0jiFpY+3drT6383f1qhkbGsLSifNAjA61IUjZjmLCWjItY6LB9ft9YhoDgwfmclB2zhu51Lc7+95b8NRAg==}
 
@@ -3597,6 +3603,9 @@ packages:
 
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
+
+  credit-card-type@10.3.1:
+    resolution: {integrity: sha512-mmHHMrNofu9WF/U1qlZTuzoEixmT7robK7s26ut8HgrjxXVPRWGlVb1l6K+fDNLJdShc4zv4ml+ZE5KwKHpZMA==}
 
   croner@11.0.1:
     resolution: {integrity: sha512-/fmHcoczPy5cMcmJ6ex7J7LAwb545V1dNmRrdDGP3hwStg/06IYP56YgBySCSdWGDz2PJYQyDukaR8b8R5o2HA==}
@@ -9258,6 +9267,10 @@ snapshots:
 
   caniuse-lite@1.0.30001819: {}
 
+  card-validator@10.0.4:
+    dependencies:
+      credit-card-type: 10.3.1
+
   ccount@2.0.1: {}
 
   chai@6.3.0: {}
@@ -9332,6 +9345,8 @@ snapshots:
       semver: 7.8.5
 
   convert-source-map@2.0.0: {}
+
+  credit-card-type@10.3.1: {}
 
   croner@11.0.1: {}
 

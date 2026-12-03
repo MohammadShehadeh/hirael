@@ -12,11 +12,9 @@ Changed:
 - **Tour** runs on [React Joyride](https://github.com/gilbarbara/react-joyride).
   The card is still built from your own `Button` and theme tokens, and the props
   are the same. Joyride now places the card, keeps it on screen, draws the
-  spotlight, scrolls the target into view and traps focus. Two things behave
-  differently: the page scrolls to each target smoothly instead of jumping, and
-  the counter shows the step's place in `steps` even when an earlier step was
-  passed over because its target is not on the page. The shadcn CLI installs
-  `react-joyride` for you.
+  spotlight, scrolls the target into view and traps focus. One thing behaves
+  differently: the page scrolls to each target smoothly instead of jumping. The
+  shadcn CLI installs `react-joyride` for you.
 - **Morphing Dialog** is built on the Radix dialog (the Base UI dialog in the
   Base UI registry) instead of its own focus trap, scroll lock and Escape
   handling. The parts and the morph are the same. The page behind the dialog is

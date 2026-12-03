@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -101,6 +101,83 @@ describe.each(Object.entries(registry))('Tour (%s)', (_, { Tour, TourTrigger }) 
 
     await user.keyboard('{ArrowLeft}');
     expect(await screen.findByRole('dialog', { name: 'First step' })).toBeInTheDocument();
+  });
+
+  it('should count only the steps on the page and finish on the last of them', async () => {
+    const { user, start, onFinish } = setup({
+      steps: [
+        { target: '#missing-before', title: 'Missing before' },
+        { target: '#first', title: 'First step' },
+        { target: '#last', title: 'Last step' },
+        { target: '#missing-after', title: 'Missing after' },
+      ],
+    });
+    await start();
+    const first = await screen.findByRole('dialog', { name: 'First step' });
+    expect(first).toHaveTextContent('1 / 2');
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Next' }));
+    const last = await screen.findByRole('dialog', { name: 'Last step' });
+    expect(last).toHaveTextContent('2 / 2');
+
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(onFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it('should close without finishing when no target is on the page', async () => {
+    const { start, onFinish, onOpenChange } = setup({
+      steps: [
+        { target: '#missing-one', title: 'Missing one' },
+        { target: '#missing-two', title: 'Missing two' },
+      ],
+    });
+    await start();
+
+    await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onFinish).not.toHaveBeenCalled();
+  });
+
+  it('should stay usable when the arrow key is pressed twice in a row', async () => {
+    const { user, start } = setup({
+      steps: [
+        { target: '#first', title: 'First step' },
+        { target: '#last', title: 'Second step' },
+        { target: '#first', title: 'Third step' },
+      ],
+    });
+    await start();
+    await screen.findByRole('dialog', { name: 'First step' });
+
+    // The second press may land while the next card is still opening; it must not strand the tour.
+    await user.keyboard('{ArrowRight}{ArrowRight}');
+    expect(await screen.findByRole('dialog', { name: /Second step|Third step/ })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('should call the latest onFinish', async () => {
+    const stale = vi.fn();
+    const latest = vi.fn();
+    const steps = [{ target: '#first', title: 'First step' }];
+    const tree = (onFinish: () => void) => (
+      <Tour steps={steps} scrollIntoView={false} onFinish={() => onFinish()}>
+        <TourTrigger>Start tour</TourTrigger>
+        <div id="first">First target</div>
+      </Tour>
+    );
+    const { rerender } = render(tree(stale));
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Start tour' }));
+    await screen.findByRole('dialog', { name: 'First step' });
+
+    rerender(tree(latest));
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(latest).toHaveBeenCalledTimes(1);
+    expect(stale).not.toHaveBeenCalled();
   });
 
   it('should use the given labels', async () => {

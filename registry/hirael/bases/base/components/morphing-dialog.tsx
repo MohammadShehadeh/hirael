@@ -42,17 +42,29 @@ const MorphingDialog = ({ children, open: openProp, defaultOpen, onOpenChange }:
   const reactId = React.useId();
   const actionsRef = React.useRef<DialogPrimitive.Root.Actions | null>(null);
   const finishClosing = () => actionsRef.current?.unmount();
+
+  // What the dialog itself believes. It trails `isOpen` on the way out so every close, including one made
+  // by setting `open` from outside, goes through onOpenChange and can keep the popup for the closing morph.
+  const [isDialogOpen, setIsDialogOpen] = React.useState(isOpen);
+  if (isOpen && !isDialogOpen) setIsDialogOpen(true);
+
+  React.useEffect(() => {
+    if (!isOpen && isDialogOpen) actionsRef.current?.close();
+  }, [isOpen, isDialogOpen]);
+
   const value: MorphingDialogContextValue = { isOpen, layoutId: `morphing-dialog-${reactId}`, finishClosing };
 
   return (
     <MorphingDialogContext.Provider value={value}>
       <DialogPrimitive.Root
-        open={isOpen}
+        open={isDialogOpen}
         actionsRef={actionsRef}
         onOpenChange={(next, details) => {
           // Motion plays the closing morph, so the dialog must not hide its popup the moment it closes.
           if (!next) details.preventUnmountOnClose();
-          setOpen(next);
+
+          setIsDialogOpen(next);
+          if (next !== isOpen) setOpen(next);
         }}
       >
         <MotionConfig reducedMotion="user">{children}</MotionConfig>
@@ -63,13 +75,19 @@ const MorphingDialog = ({ children, open: openProp, defaultOpen, onOpenChange }:
 
 export type MorphingDialogTriggerProps = HTMLMotionProps<'div'>;
 
-const MorphingDialogTrigger = ({ className, style, ...props }: MorphingDialogTriggerProps) => {
+const MorphingDialogTrigger = ({ className, style, onClick, ...props }: MorphingDialogTriggerProps) => {
   const { layoutId } = useMorphingDialog();
 
   return (
     <DialogPrimitive.Trigger
       nativeButton={false}
       data-slot="morphing-dialog-trigger"
+      onClick={(event) => {
+        // The trigger renders a div, which Base UI's button-typed event does not describe.
+        onClick?.(event as unknown as React.MouseEvent<HTMLDivElement>);
+        // Base UI only skips its own handler when told to, so a prevented click leaves the dialog closed.
+        if (event.defaultPrevented) event.preventBaseUIHandler();
+      }}
       className={cn(
         'cursor-pointer overflow-hidden border border-border bg-card text-card-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
         className,
@@ -139,9 +157,13 @@ const MorphingDialogDescription = ({ className, ...props }: MorphingDialogDescri
 
 export type MorphingDialogCloseProps = React.ComponentProps<typeof Button>;
 
-const MorphingDialogClose = ({ className, children, ...props }: MorphingDialogCloseProps) => {
+const MorphingDialogClose = ({ className, children, onClick, ...props }: MorphingDialogCloseProps) => {
   return (
     <DialogPrimitive.Close
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) event.preventBaseUIHandler();
+      }}
       render={
         <Button
           type="button"

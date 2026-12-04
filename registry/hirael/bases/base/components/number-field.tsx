@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { flushSync } from 'react-dom';
+import { NumberFormatter, NumberParser } from '@internationalized/number';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -43,69 +44,30 @@ const resolveFormatOptions = (
   step: number,
   largeStep: number,
 ): Intl.NumberFormatOptions => {
-  if (formatOptions) return formatOptions;
+  // Copied: the parser fills in fraction digits on the object it is given.
+  if (formatOptions) return { ...formatOptions };
   if (precision !== undefined) return { minimumFractionDigits: precision, maximumFractionDigits: precision };
 
   return { maximumFractionDigits: Math.max(3, countDecimals(step), countDecimals(largeStep)) };
 };
 
-interface NumberFormat {
-  format: (value: number | null) => string;
-  /** `null` for an empty string, `NaN` for text that is not a number. */
-  parse: (text: string) => number | null;
-  isPartial: (text: string) => boolean;
-  fractionDigits: number;
-}
+const formatNumber = (formatter: NumberFormatter, value: number | null) =>
+  value === null || Number.isNaN(value) ? '' : formatter.format(value);
 
-const createNumberFormat = (locale: string, options: Intl.NumberFormatOptions): NumberFormat => {
-  const formatter = new Intl.NumberFormat(locale, options);
+/** `null` for an emptied field, `NaN` for text that is not a number. */
+const parseDraft = (parser: NumberParser, text: string): number | null => {
+  const parsed = parser.parse(text);
+  if (!Number.isNaN(parsed)) return parsed;
+
+  // A lone "$" means the field was cleared. A minimum of 0 rejects a lone "-", so it reverts instead.
+  return parser.isValidPartialNumber(text, 0) ? null : parsed;
+};
+
+const maxFractionDigits = (formatter: NumberFormatter) => {
   const resolved = formatter.resolvedOptions();
-  const percent = resolved.style === 'percent';
-  const fractionDigits = (resolved.maximumFractionDigits ?? 3) + (percent ? 2 : 0);
 
-  const symbols = new Intl.NumberFormat(locale, { useGrouping: true }).formatToParts(-12345.6);
-  const group = symbols.find((p) => p.type === 'group')?.value ?? ',';
-  const decimal = symbols.find((p) => p.type === 'decimal')?.value ?? '.';
-  const minus = symbols.find((p) => p.type === 'minusSign')?.value ?? '-';
-  const digits = [...new Intl.NumberFormat(locale, { useGrouping: false }).format(9876543210)].reverse();
-
-  const affixes = new Set<string>();
-  for (const sample of [-12345.6, 1]) {
-    for (const part of formatter.formatToParts(sample)) {
-      if (['currency', 'percentSign', 'unit', 'literal'].includes(part.type) && part.value.trim()) {
-        affixes.add(part.value.trim());
-      }
-    }
-  }
-  const sortedAffixes = [...affixes].sort((a, b) => b.length - a.length);
-
-  const normalize = (text: string): string => {
-    let s = text;
-    for (const affix of sortedAffixes) s = s.split(affix).join('');
-    // Bidi marks come along when a formatted RTL-locale value is pasted back in.
-    s = s.replace(/[\s‎‏؜]/g, '');
-    s = [...s].map((ch) => (digits.includes(ch) ? String(digits.indexOf(ch)) : ch)).join('');
-    if (group.trim()) s = s.split(group).join('');
-    s = s.split(decimal).join('.');
-
-    return s.split(minus).join('-').replace(/−/g, '-');
-  };
-
-  const partialPattern = fractionDigits > 0 ? /^-?\d*\.?\d*$/ : /^-?\d*$/;
-
-  return {
-    format: (value) => (value === null || Number.isNaN(value) ? '' : formatter.format(value)),
-    parse: (text) => {
-      const s = normalize(text);
-      if (!s) return null;
-      if (!/^-?(\d+\.?\d*|\.\d+)$/.test(s)) return Number.NaN;
-      const n = Number(s);
-
-      return percent ? n / 100 : n;
-    },
-    isPartial: (text) => partialPattern.test(normalize(text)),
-    fractionDigits,
-  };
+  // A percent is stored as a fraction, so 12.5% needs three decimals.
+  return (resolved.maximumFractionDigits ?? 3) + (resolved.style === 'percent' ? 2 : 0);
 };
 
 type StepDirection = 1 | -1;
@@ -118,7 +80,10 @@ interface NumberFieldContextValue {
   value: number | null;
   inputValue: string;
   setInputValue: (next: string) => void;
-  format: NumberFormat;
+  /** The committed value as displayed, or an empty string. */
+  valueText: string;
+  isPartial: (text: string) => boolean;
+  fractionDigits: number;
   min?: number;
   max?: number;
   step: number;
@@ -220,26 +185,30 @@ const NumberField = ({
     onChange: onValueChange,
   });
 
-  const optionsKey = JSON.stringify(resolveFormatOptions(formatOptions, precision, step, largeStep));
-  const format = createNumberFormat(locale, JSON.parse(optionsKey));
+  const options = resolveFormatOptions(formatOptions, precision, step, largeStep);
+  const formatKey = `${locale}:${JSON.stringify(options)}`;
+  const formatter = new NumberFormatter(locale, options);
+  const parser = new NumberParser(locale, options);
+  const fractionDigits = maxFractionDigits(formatter);
+  const valueText = formatNumber(formatter, value);
 
-  const [inputValue, setInputValue] = React.useState(() => format.format(value));
+  const [inputValue, setInputValue] = React.useState(valueText);
 
   // Reformat on an outside value change or new format, but leave the user's draft alone otherwise.
-  const [synced, setSynced] = React.useState({ value, format });
-  if (!Object.is(synced.value, value) || synced.format !== format) {
-    setSynced({ value, format });
-    setInputValue(format.format(value));
+  const [synced, setSynced] = React.useState({ value, formatKey });
+  if (!Object.is(synced.value, value) || synced.formatKey !== formatKey) {
+    setSynced({ value, formatKey });
+    setInputValue(valueText);
   }
 
   const update = (next: number | null) => {
-    setInputValue(format.format(next));
+    setInputValue(formatNumber(formatter, next));
     if (Object.is(next, value)) return;
     setValue(next);
   };
 
   const clamp = (n: number) => {
-    const rounded = roundTo(n, format.fractionDigits);
+    const rounded = roundTo(n, fractionDigits);
     if (max !== undefined && rounded > max) return max;
     if (min !== undefined && rounded < min) return min;
 
@@ -247,9 +216,9 @@ const NumberField = ({
   };
 
   const commit = () => {
-    const parsed = format.parse(inputValue);
+    const parsed = parseDraft(parser, inputValue);
     if (parsed !== null && Number.isNaN(parsed)) {
-      setInputValue(format.format(value));
+      setInputValue(valueText);
 
       return;
     }
@@ -257,16 +226,15 @@ const NumberField = ({
   };
 
   const revert = () => {
-    const committed = format.format(value);
-    if (inputValue === committed) return false;
-    setInputValue(committed);
+    if (inputValue === valueText) return false;
+    setInputValue(valueText);
 
     return true;
   };
 
   const stepBy = (direction: StepDirection, amount = step, from?: number) => {
     if (disabled || readOnly) return null;
-    const draft = format.parse(inputValue);
+    const draft = parseDraft(parser, inputValue);
     const base = from ?? (draft === null || Number.isNaN(draft) ? value : draft);
     if (base === null) {
       const start = clamp(direction > 0 ? (min ?? 0) : (max ?? 0));
@@ -307,7 +275,9 @@ const NumberField = ({
     value,
     inputValue,
     setInputValue,
-    format,
+    valueText,
+    isPartial: (text) => parser.isValidPartialNumber(text, min, max),
+    fractionDigits,
     min,
     max,
     step,
@@ -409,7 +379,7 @@ const NumberFieldInput = ({
     if (handled) e.preventDefault();
   };
 
-  const fractions = ctx.format.fractionDigits > 0;
+  const fractions = ctx.fractionDigits > 0;
   // iOS numeric keypads have no minus key, so fall back to text when negatives are allowed.
   const resolvedInputMode =
     inputMode ?? (ctx.min !== undefined && ctx.min >= 0 ? (fractions ? 'decimal' : 'numeric') : 'text');
@@ -430,7 +400,7 @@ const NumberFieldInput = ({
       aria-valuenow={ctx.value ?? undefined}
       aria-valuemin={ctx.min}
       aria-valuemax={ctx.max}
-      aria-valuetext={ctx.value === null ? undefined : ctx.format.format(ctx.value)}
+      aria-valuetext={ctx.valueText || undefined}
       className={cn(
         'text-center tabular-nums group-has-[[data-slot=number-field-stepper]]/input-group:text-start',
         className,
@@ -438,7 +408,7 @@ const NumberFieldInput = ({
       onChange={(e) => {
         onChange?.(e);
         if (e.defaultPrevented) return;
-        if (ctx.format.isPartial(e.target.value)) ctx.setInputValue(e.target.value);
+        if (ctx.isPartial(e.target.value)) ctx.setInputValue(e.target.value);
       }}
       onBlur={(e) => {
         onBlur?.(e);

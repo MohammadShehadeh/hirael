@@ -107,6 +107,64 @@ describe.each(Object.entries(registry))(
       expect(input).toHaveValue('5,000');
     });
 
+    it("should read the locale's separators and digits from another numbering system", async () => {
+      const { user, input, onValueChange } = setup({ defaultValue: null, locale: 'de-DE' });
+
+      await user.type(input, '1.234,5');
+      await user.tab();
+      expect(onValueChange).toHaveBeenLastCalledWith(1234.5);
+      expect(input).toHaveValue('1.234,5');
+
+      await user.clear(input);
+      await user.type(input, '٤٢');
+      await user.tab();
+      expect(onValueChange).toHaveBeenLastCalledWith(42);
+      expect(input).toHaveValue('42');
+    });
+
+    it('should parse a percent as a fraction', async () => {
+      const { user, input, onValueChange } = setup({
+        defaultValue: 0.1,
+        formatOptions: { style: 'percent', maximumFractionDigits: 1 },
+      });
+      expect(input).toHaveValue('10%');
+
+      await user.clear(input);
+      await user.type(input, '12.5%');
+      await user.tab();
+      expect(onValueChange).toHaveBeenLastCalledWith(0.125);
+      expect(input).toHaveValue('12.5%');
+    });
+
+    it('should clear the value when only a symbol is left', async () => {
+      const { user, input, onValueChange } = setup({
+        defaultValue: 5,
+        formatOptions: { style: 'currency', currency: 'USD' },
+      });
+
+      await user.clear(input);
+      await user.type(input, '$');
+      await user.tab();
+      expect(onValueChange).toHaveBeenLastCalledWith(null);
+      expect(input).toHaveValue('');
+    });
+
+    it('should restore the value when only a minus sign is left', async () => {
+      const { user, input, onValueChange } = setup({ defaultValue: 5 });
+
+      await user.clear(input);
+      await user.type(input, '-');
+      await user.tab();
+      expect(onValueChange).not.toHaveBeenCalledWith(null);
+      expect(input).toHaveValue('5');
+    });
+
+    it('should only take a minus sign when negative values are allowed', async () => {
+      const { user, input } = setup({ defaultValue: null, min: 0 });
+      await user.type(input, '-7');
+      expect(input).toHaveValue('7');
+    });
+
     it('should revert the draft on Escape', async () => {
       const { user, input, onValueChange } = setup({ defaultValue: 4 });
 

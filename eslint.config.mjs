@@ -128,9 +128,10 @@ const eslintConfig = [
     },
   },
   {
-    // The React Compiler memoizes everything it compiles. ui/ mirrors shadcn verbatim, and 'use no memo' files opt out.
+    // The React Compiler memoizes everything it compiles. ui/ and the highlighter hook mirror shadcn verbatim, and
+    // 'use no memo' files opt out.
     files: ['**/*.{ts,tsx}'],
-    ignores: ['registry/hirael/bases/*/ui/**', ...NO_MEMO_FILES],
+    ignores: ['registry/hirael/bases/*/ui/**', 'registry/hirael/hooks/use-highlighted-code.ts', ...NO_MEMO_FILES],
     rules: {
       'no-restricted-syntax': [
         'error',

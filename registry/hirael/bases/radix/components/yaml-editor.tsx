@@ -65,7 +65,9 @@ const YamlEditor = ({
 
   const lineCount = text.split('\n').length;
   // Plain lines until the YAML grammar has loaded.
-  const highlightedLines = useHighlightedCode(text, 'yaml');
+  const highlighted = useHighlightedCode(text, 'yaml');
+  // The hook drops a trailing newline, but the textarea still draws that empty line.
+  const highlightedLines = text.endsWith('\n') ? [...highlighted, ''] : highlighted;
 
   const syncScroll = (event: React.UIEvent<HTMLTextAreaElement>) => {
     const el = event.currentTarget;

@@ -20,10 +20,11 @@ describe.each(Object.entries(registry))('YamlEditor (%s)', (_, { YamlEditor }) =
     expect(container.querySelector('[data-slot="yaml-editor-gutter"]')?.children).toHaveLength(4);
   });
 
-  it('should number the empty line a trailing newline opens', () => {
+  it('should number and draw the empty line a trailing newline opens', () => {
     const { container } = render(<YamlEditor value={'a: 1\n'} />);
 
     expect(container.querySelector('[data-slot="yaml-editor-gutter"]')?.children).toHaveLength(2);
+    expect(linesOf(container).map((line) => line.textContent)).toEqual(['a: 1', '']);
   });
 
   it('should color the text once the grammar has loaded, without changing it', async () => {

@@ -149,6 +149,16 @@ describe.each(Object.entries(registry))(
       expect(input).toHaveValue('');
     });
 
+    it('should restore the value when only a minus sign is left', async () => {
+      const { user, input, onValueChange } = setup({ defaultValue: 5 });
+
+      await user.clear(input);
+      await user.type(input, '-');
+      await user.tab();
+      expect(onValueChange).not.toHaveBeenCalledWith(null);
+      expect(input).toHaveValue('5');
+    });
+
     it('should only take a minus sign when negative values are allowed', async () => {
       const { user, input } = setup({ defaultValue: null, min: 0 });
       await user.type(input, '-7');

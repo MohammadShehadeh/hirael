@@ -59,8 +59,8 @@ const parseDraft = (parser: NumberParser, text: string): number | null => {
   const parsed = parser.parse(text);
   if (!Number.isNaN(parsed)) return parsed;
 
-  // Only symbols are left (a lone "$" or "-"), so the user cleared the number.
-  return parser.isValidPartialNumber(text) ? null : parsed;
+  // A lone "$" means the field was cleared. A minimum of 0 rejects a lone "-", so it reverts instead.
+  return parser.isValidPartialNumber(text, 0) ? null : parsed;
 };
 
 const maxFractionDigits = (formatter: NumberFormatter) => {

@@ -5,10 +5,10 @@ import { CodeBlock } from '@/registry/hirael/bases/base/components/code-block';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/registry/hirael/bases/base/ui/tabs';
 
 const INSTALL_COMMANDS = [
-  { manager: 'pnpm', command: 'pnpm dlx shadcn@latest add https://hirael.com/r/code-block.json' },
-  { manager: 'npm', command: 'npx shadcn@latest add https://hirael.com/r/code-block.json' },
-  { manager: 'yarn', command: 'yarn dlx shadcn@latest add https://hirael.com/r/code-block.json' },
-  { manager: 'bun', command: 'bunx --bun shadcn@latest add https://hirael.com/r/code-block.json' },
+  { manager: 'pnpm', command: 'pnpm dlx shadcn@latest add https://hirael.com/r/base/code-block.json' },
+  { manager: 'npm', command: 'npx shadcn@latest add https://hirael.com/r/base/code-block.json' },
+  { manager: 'yarn', command: 'yarn dlx shadcn@latest add https://hirael.com/r/base/code-block.json' },
+  { manager: 'bun', command: 'bunx --bun shadcn@latest add https://hirael.com/r/base/code-block.json' },
 ];
 
 const CodeBlockInstallTabs = () => {

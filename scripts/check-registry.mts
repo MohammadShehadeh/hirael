@@ -79,10 +79,14 @@ const collectImports = (base: RegistryBase, entry: RegistryEntry) => {
       }
       const hiraelItem = HIRAEL_IMPORT_PATTERN.exec(specifier)?.[1];
       if (hiraelItem) {
-        // An item that ships a primitive (accordion) imports its own file. One built on the shadcn primitive of
-        // its own name (code-block) declares it as `@shadcn/<name>`, since the bare name would resolve to itself.
-        if (hiraelItem !== entry.name) hiraelItems.add(hiraelItem);
-        else if (!shippedFiles.has(`ui/${hiraelItem}.tsx`)) hiraelItems.add(`@shadcn/${hiraelItem}`);
+        // An item may import its own file (accordion ships its primitive). One built on the shadcn primitive
+        // of the same name (code-block) declares `@shadcn/<name>`, since the bare name resolves to itself.
+        const isShadcnPrimitive = specifier.includes('/ui/') && !shippedFiles.has(`ui/${hiraelItem}.tsx`);
+        if (hiraelItem !== entry.name) {
+          hiraelItems.add(hiraelItem);
+        } else if (isShadcnPrimitive) {
+          hiraelItems.add(`@shadcn/${hiraelItem}`);
+        }
         continue;
       }
       if (/^(@\/|\.\.?\/)/.test(specifier)) continue;

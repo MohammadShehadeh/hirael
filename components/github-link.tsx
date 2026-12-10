@@ -38,7 +38,7 @@ export const GithubLink = ({ stars }: GithubLinkProps) => {
         <GithubIcon />
         <span className="hidden sm:inline">Star</span>
         {stars ? (
-          <span className="inline-flex items-center gap-1 border-s border-border ps-2 text-xs tabular-nums">
+          <span className="hidden items-center gap-1 border-s border-border ps-2 text-xs tabular-nums sm:inline-flex">
             <Star className="size-3 fill-primary text-primary" />
             {formatStars(stars)}
           </span>

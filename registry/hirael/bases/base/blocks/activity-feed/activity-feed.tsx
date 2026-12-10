@@ -98,7 +98,7 @@ const ActivityFeedBody = ({ className, ...props }: ActivityFeedBodyProps) => {
   return (
     <div
       data-slot="activity-feed-body"
-      className={cn('mt-1 rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground', className)}
+      className={cn('mt-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-card-foreground', className)}
       {...props}
     />
   );

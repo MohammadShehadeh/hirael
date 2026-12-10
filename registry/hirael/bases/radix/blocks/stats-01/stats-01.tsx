@@ -65,7 +65,7 @@ const StatsGrid = ({ className, ...props }: StatsGridProps) => {
   return (
     <div
       data-slot="stats-grid"
-      className={cn('grid grid-cols-2 border-y border-border md:grid-cols-4 lg:col-span-7', className)}
+      className={cn('grid grid-cols-2 border-y border-border lg:col-span-7', className)}
       {...props}
     />
   );
@@ -79,8 +79,8 @@ const StatsItem = ({ className, ...props }: StatsItemProps) => {
       data-slot="stats-item"
       className={cn(
         'flex flex-col gap-2 border-border px-4 py-6 sm:px-5 sm:py-8',
-        'md:border-s md:first:border-s-0',
-        'max-md:odd:border-e max-md:[&:nth-child(n+3)]:border-t',
+        // Two by two at every width: four serif figures in a row overflow beside the heading.
+        'odd:border-e [&:nth-child(n+3)]:border-t',
         className,
       )}
       {...props}

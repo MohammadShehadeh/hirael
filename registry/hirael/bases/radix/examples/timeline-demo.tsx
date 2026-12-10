@@ -56,13 +56,13 @@ const TimelineDemo = () => {
                 {t({
                   en: (
                     <>
-                      <span className="font-medium text-foreground">monica</span> merged{' '}
+                      <span className="font-medium text-foreground">Jane Doe</span> merged{' '}
                       <span className="font-mono">feat/billing-flow</span> into <span className="font-mono">main</span>.
                     </>
                   ),
                   ar: (
                     <>
-                      دمجت <span className="font-medium text-foreground">منى</span> الفرع{' '}
+                      دمجت <span className="font-medium text-foreground">جين دو</span> الفرع{' '}
                       <span className="font-mono">feat/billing-flow</span> في <span className="font-mono">main</span>.
                     </>
                   ),

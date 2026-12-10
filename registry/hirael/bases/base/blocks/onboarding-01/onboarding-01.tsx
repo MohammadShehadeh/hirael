@@ -515,7 +515,7 @@ const Onboarding01 = () => {
                             aria-invalid={invalid || undefined}
                             onChange={(e) => setInvites((list) => list.map((v, j) => (j === i ? e.target.value : v)))}
                             placeholder={
-                              ['lena@hirael.com', 'omar@hirael.com', 'priya@hirael.com'][i] ?? 'name@hirael.com'
+                              ['jane@hirael.com', 'richard@hirael.com', 'mary@hirael.com'][i] ?? 'name@hirael.com'
                             }
                             autoComplete="off"
                             autoFocus={i === 0}

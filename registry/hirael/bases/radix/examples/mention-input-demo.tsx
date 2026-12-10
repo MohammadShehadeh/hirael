@@ -11,10 +11,10 @@ const MentionInputDemo = () => {
   const TEAM: MentionItem[] = [
     {
       id: '1',
-      label: 'lena.park',
+      label: 'jane.doe',
       description: t({
-        en: 'Lena Park, Design lead',
-        ar: 'Lena Park، قائد التصميم',
+        en: 'Jane Doe, Design lead',
+        ar: 'Jane Doe، قائد التصميم',
       }),
     },
     {
@@ -27,23 +27,23 @@ const MentionInputDemo = () => {
     },
     {
       id: '3',
-      label: 'omar.farouk',
-      description: t({ en: 'Omar Farouk, Product', ar: 'Omar Farouk، المنتج' }),
+      label: 'richard.roe',
+      description: t({ en: 'Richard Roe, Product', ar: 'Richard Roe، المنتج' }),
     },
     {
       id: '4',
-      label: 'priya.nair',
+      label: 'mary.major',
       description: t({
-        en: 'Priya Nair, Backend',
-        ar: 'Priya Nair، واجهة خلفية',
+        en: 'Mary Major, Backend',
+        ar: 'Mary Major، واجهة خلفية',
       }),
     },
     {
       id: '5',
-      label: 'nadia.rahman',
+      label: 'erika.mustermann',
       description: t({
-        en: 'Nadia Rahman, QA',
-        ar: 'Nadia Rahman، ضمان الجودة',
+        en: 'Erika Mustermann, QA',
+        ar: 'Erika Mustermann، ضمان الجودة',
       }),
     },
   ];

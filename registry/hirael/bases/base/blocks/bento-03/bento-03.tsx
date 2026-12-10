@@ -472,10 +472,10 @@ interface Report extends View {
 }
 
 const INITIAL_REPORTS: readonly Report[] = [
-  { id: 'r1', name: 'Mobile, last 30 days', owner: 'Priya Nair', range: '30d', segment: 'mobile', pinned: true },
-  { id: 'r2', name: 'Search traffic this week', owner: 'Leo Brandt', range: '7d', segment: 'search', pinned: false },
+  { id: 'r1', name: 'Mobile, last 30 days', owner: 'Jane Doe', range: '30d', segment: 'mobile', pinned: true },
+  { id: 'r2', name: 'Search traffic this week', owner: 'Richard Roe', range: '7d', segment: 'search', pinned: false },
   { id: 'r3', name: 'Returning, this quarter', owner: 'You', range: '90d', segment: 'returning', pinned: false },
-  { id: 'r4', name: 'New visitor funnel', owner: 'Priya Nair', range: '30d', segment: 'new', pinned: false },
+  { id: 'r4', name: 'New visitor funnel', owner: 'Jane Doe', range: '30d', segment: 'new', pinned: false },
 ];
 
 interface ReportsTileProps extends Omit<TileProps, 'title' | 'description' | 'action' | 'children'> {

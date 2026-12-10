@@ -210,7 +210,7 @@ const Login02 = () => {
               MR
             </span>
             <span className="flex flex-col">
-              <span className="text-sm font-medium">Mara Riviera</span>
+              <span className="text-sm font-medium">Jane Doe</span>
               <span className="text-sm text-muted-foreground">Engineering lead, Helix</span>
             </span>
           </figcaption>

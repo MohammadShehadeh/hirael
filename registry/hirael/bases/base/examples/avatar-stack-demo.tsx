@@ -56,9 +56,9 @@ const AvatarStackDemo = () => {
         <p className="text-xs text-muted-foreground uppercase">{t({ en: 'With caption', ar: 'مع تسمية' })}</p>
         <div className="flex items-center gap-3">
           <AvatarStack>
-            <AvatarStackItem>{t({ en: 'MR', ar: 'سر' })}</AvatarStackItem>
-            <AvatarStackItem>{t({ en: 'SK', ar: 'خك' })}</AvatarStackItem>
-            <AvatarStackItem>{t({ en: 'JT', ar: 'لت' })}</AvatarStackItem>
+            <AvatarStackItem>{t({ en: 'JD', ar: 'جد' })}</AvatarStackItem>
+            <AvatarStackItem>{t({ en: 'RR', ar: 'رر' })}</AvatarStackItem>
+            <AvatarStackItem>{t({ en: 'JB', ar: 'جب' })}</AvatarStackItem>
             <AvatarStackOverflow count={6} />
           </AvatarStack>
           <p className="text-sm text-muted-foreground">
@@ -81,14 +81,14 @@ const AvatarStackDemo = () => {
       <div className="grid gap-2">
         <p className="text-xs text-muted-foreground uppercase">{t({ en: 'Clickable', ar: 'قابل للنقر' })}</p>
         <AvatarStack>
-          <AvatarStackItem render={<a href="#" aria-label={t({ en: 'Maya Renner', ar: 'سارة رينر' })} />}>
-            {t({ en: 'MR', ar: 'سر' })}
+          <AvatarStackItem render={<a href="#" aria-label={t({ en: 'Jane Doe', ar: 'جين دو' })} />}>
+            {t({ en: 'JD', ar: 'جد' })}
           </AvatarStackItem>
-          <AvatarStackItem render={<a href="#" aria-label={t({ en: 'Soren Kim', ar: 'خالد كيم' })} />}>
-            {t({ en: 'SK', ar: 'خك' })}
+          <AvatarStackItem render={<a href="#" aria-label={t({ en: 'Richard Roe', ar: 'ريتشارد رو' })} />}>
+            {t({ en: 'RR', ar: 'رر' })}
           </AvatarStackItem>
-          <AvatarStackItem render={<a href="#" aria-label={t({ en: 'Jules Tanaka', ar: 'ليلى تاناكا' })} />}>
-            {t({ en: 'JT', ar: 'لت' })}
+          <AvatarStackItem render={<a href="#" aria-label={t({ en: 'Joe Bloggs', ar: 'جو بلوغز' })} />}>
+            {t({ en: 'JB', ar: 'جب' })}
           </AvatarStackItem>
           <AvatarStackOverflow
             count={6}

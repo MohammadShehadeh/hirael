@@ -25,12 +25,12 @@ interface FetchUsersParams {
 const PAGE_SIZE = 20;
 
 const FIRST_NAMES = {
-  en: ['Ava', 'Liam', 'Noah', 'Mia', 'Zoe', 'Ezra', 'Iris', 'Omar', 'Lena', 'Kai'],
-  ar: ['سارة', 'خالد', 'ليلى', 'عمر', 'نور', 'يوسف', 'فاطمة', 'أحمد', 'هدى', 'زيد'],
+  en: ['John', 'Jane', 'Richard', 'Mary', 'Joe', 'Erika', 'Max', 'Kari', 'Juan', 'Maria'],
+  ar: ['جون', 'جين', 'ريتشارد', 'ماري', 'جو', 'إريكا', 'ماكس', 'كاري', 'خوان', 'ماريا'],
 };
 const LAST_NAMES = {
-  en: ['Khan', 'Reyes', 'Okafor', 'Park', 'Vance', 'Sato', 'Diallo', 'Costa'],
-  ar: ['خان', 'رييس', 'أوكافور', 'بارك', 'فانس', 'ساتو', 'ديالو', 'كوستا'],
+  en: ['Doe', 'Roe', 'Major', 'Bloggs', 'Mustermann', 'Nordmann', 'Rossi', 'Smith'],
+  ar: ['دو', 'رو', 'ميجور', 'بلوغز', 'موسترمان', 'نوردمان', 'روسي', 'سميث'],
 };
 
 const LazySelectDemo = () => {

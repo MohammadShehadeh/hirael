@@ -38,10 +38,10 @@ const FEATURES = [
 ] as const;
 
 const CONVERSATIONS = [
-  { subject: 'Refund for a duplicate charge', from: 'Nadia Rahman', owner: 'AM', state: 'Replying', live: true },
-  { subject: 'SSO setup for 40 seats', from: 'Tomas Lang', owner: 'JP', state: 'Waiting', live: false },
-  { subject: 'Export times out on large reports', from: 'Grace Okafor', owner: 'RK', state: 'Open', live: false },
-  { subject: 'Invoice address change', from: 'Leo Marchetti', owner: 'AM', state: 'Open', live: false },
+  { subject: 'Refund for a duplicate charge', from: 'Jane Doe', owner: 'AM', state: 'Replying', live: true },
+  { subject: 'SSO setup for 40 seats', from: 'Richard Roe', owner: 'JP', state: 'Waiting', live: false },
+  { subject: 'Export times out on large reports', from: 'Mary Major', owner: 'RK', state: 'Open', live: false },
+  { subject: 'Invoice address change', from: 'Joe Bloggs', owner: 'AM', state: 'Open', live: false },
 ];
 
 const AssignPanel = () => {
@@ -122,9 +122,9 @@ const RepliesPanel = () => {
         style={stagger(REPLIES.length)}
         className={cn(SWAP, 'mt-auto rounded-md border border-border bg-background/60 p-4')}
       >
-        <p className="text-xs text-muted-foreground uppercase">Draft to Nadia</p>
+        <p className="text-xs text-muted-foreground uppercase">Draft to Jane</p>
         <p className="mt-2 text-sm leading-relaxed">
-          Hi Nadia, the duplicate charge of $49.00 is on its way back to the card ending 4412. Most banks show it within
+          Hi Jane, the duplicate charge of $49.00 is on its way back to the card ending 4412. Most banks show it within
           five working days
           <span aria-hidden className="ms-0.5 inline-block h-4 w-px translate-y-0.5 animate-pulse bg-foreground" />
         </p>

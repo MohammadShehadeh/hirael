@@ -275,13 +275,13 @@ const OWNER: Person = { name: 'Mohammad Shehadeh', initials: 'MS' };
 
 // Placeholder photos served from hirael.com. Swap them for your own assets.
 const CONTRIBUTORS: readonly Person[] = [
-  { name: 'Daniel Reyes', initials: 'DR', avatar: '/media/blocks/team-01/avatar-1.jpg' },
-  { name: 'Priya Natarajan', initials: 'PN', avatar: '/media/blocks/team-01/avatar-2.jpg' },
-  { name: 'Tomas Ferreira', initials: 'TF', avatar: '/media/blocks/team-01/avatar-3.jpg' },
-  { name: 'Lena Vogel', initials: 'LV', avatar: '/media/blocks/team-01/avatar-4.jpg' },
-  { name: 'Sam Whitaker', initials: 'SW' },
-  { name: 'Aiko Tanaka', initials: 'AT' },
-  { name: 'Omar Haddad', initials: 'OH' },
+  { name: 'John Doe', initials: 'JD', avatar: '/media/blocks/team-01/avatar-1.jpg' },
+  { name: 'Mary Major', initials: 'MM', avatar: '/media/blocks/team-01/avatar-2.jpg' },
+  { name: 'Richard Roe', initials: 'RR', avatar: '/media/blocks/team-01/avatar-3.jpg' },
+  { name: 'Erika Mustermann', initials: 'EM', avatar: '/media/blocks/team-01/avatar-4.jpg' },
+  { name: 'Joe Bloggs', initials: 'JB' },
+  { name: 'Kari Nordmann', initials: 'KN' },
+  { name: 'Juan Pérez', initials: 'JP' },
 ];
 
 const VISIBLE_CONTRIBUTORS = 4;

@@ -40,7 +40,7 @@ const ISSUES: Issue[] = [
     title: { en: 'Filter chips wrap in RTL', ar: 'التفاف شرائح التصفية في RTL' },
     status: 'todo',
     labels: ['bug', 'rtl'],
-    assignee: 'sara',
+    assignee: 'jane',
     estimate: 2,
     created: '2026-09-25',
   },
@@ -49,7 +49,7 @@ const ISSUES: Issue[] = [
     title: { en: 'Map markers in dark mode', ar: 'علامات الخريطة في الوضع الداكن' },
     status: 'done',
     labels: ['bug'],
-    assignee: 'omar',
+    assignee: 'john',
     estimate: 1,
     created: '2026-09-21',
   },
@@ -67,7 +67,7 @@ const ISSUES: Issue[] = [
     title: { en: 'PDF viewer zoom shortcuts', ar: 'اختصارات تكبير عارض PDF' },
     status: 'backlog',
     labels: ['feature', 'files'],
-    assignee: 'sara',
+    assignee: 'jane',
     estimate: 2,
     created: '2026-09-11',
   },
@@ -76,7 +76,7 @@ const ISSUES: Issue[] = [
     title: { en: 'Kanban column limits', ar: 'حدود أعمدة كانبان' },
     status: 'done',
     labels: ['feature'],
-    assignee: 'omar',
+    assignee: 'john',
     estimate: 1,
     created: '2026-09-04',
   },
@@ -105,8 +105,8 @@ const FilterBuilderDemo = () => {
   ];
   const people = [
     { value: 'mohammad', label: 'Mohammad' },
-    { value: 'sara', label: t({ en: 'Sara', ar: 'سارة' }) },
-    { value: 'omar', label: t({ en: 'Omar', ar: 'عمر' }) },
+    { value: 'jane', label: t({ en: 'Jane', ar: 'جين' }) },
+    { value: 'john', label: t({ en: 'John', ar: 'جون' }) },
   ];
   const fields: FilterField[] = [
     {

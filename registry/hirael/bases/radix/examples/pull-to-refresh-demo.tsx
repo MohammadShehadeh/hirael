@@ -7,9 +7,9 @@ import { PullToRefresh } from '@/registry/hirael/bases/radix/components/pull-to-
 
 const UPDATES = [
   { en: 'Release 7.4 is live', ar: 'الإصدار 7.4 متاح الآن' },
-  { en: 'Sara commented on the filter bar', ar: 'علّقت سارة على شريط التصفية' },
+  { en: 'Jane commented on the filter bar', ar: 'علّقت جين على شريط التصفية' },
   { en: 'Deploy to preview finished', ar: 'اكتمل النشر إلى المعاينة' },
-  { en: 'Omar joined the project', ar: 'انضم عمر إلى المشروع' },
+  { en: 'John joined the project', ar: 'انضم جون إلى المشروع' },
   { en: 'Weekly summary is ready', ar: 'الملخص الأسبوعي جاهز' },
   { en: 'New sponsor: 404 skill', ar: 'راعٍ جديد: 404 skill' },
 ];

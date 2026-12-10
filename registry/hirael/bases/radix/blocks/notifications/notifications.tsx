@@ -168,10 +168,10 @@ const NOTIFICATIONS: NotificationEntry[] = [
     icon: GitPullRequest,
     title: (
       <>
-        <span className="font-medium">Lena Park</span> requested your review
+        <span className="font-medium">Jane Doe</span> requested your review
       </>
     ),
-    label: 'Lena Park requested your review',
+    label: 'Jane Doe requested your review',
     description: (
       <span className="flex flex-wrap gap-x-2">
         <span>feat/billing-flow</span>
@@ -196,8 +196,8 @@ const NOTIFICATIONS: NotificationEntry[] = [
   {
     id: 'joined',
     icon: UserPlus,
-    title: 'Theo Adams joined',
-    label: 'Theo Adams joined',
+    title: 'Richard Roe joined',
+    label: 'Richard Roe joined',
     description: 'Accepted your invite to the workspace.',
     time: '3h',
     unread: false,

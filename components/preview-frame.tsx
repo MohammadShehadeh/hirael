@@ -195,24 +195,30 @@ const DependencyItems = ({ entry }: DependencyItemsProps) => {
   const knownDeps = registryDeps.flatMap((name) => REGISTRY_BY_NAME[name] ?? []);
   const unknownDeps = registryDeps.filter((name) => !REGISTRY_BY_NAME[name]);
 
-  if (npmDeps.length === 0 && registryDeps.length === 0) return <DropdownMenuItem disabled>None</DropdownMenuItem>;
+  if (npmDeps.length === 0 && registryDeps.length === 0) {
+    return (
+      <DropdownMenuItem inset disabled>
+        None
+      </DropdownMenuItem>
+    );
+  }
 
   return (
     <>
       {npmDeps.map((name) => (
-        <DropdownMenuItem key={name} asChild>
+        <DropdownMenuItem key={name} inset asChild>
           <a href={`https://www.npmjs.com/package/${name}`} target="_blank" rel="noreferrer noopener">
             {name}
           </a>
         </DropdownMenuItem>
       ))}
       {knownDeps.map((dep) => (
-        <DropdownMenuItem key={dep.name} asChild>
+        <DropdownMenuItem key={dep.name} inset asChild>
           <Link href={entryHref(dep)}>{dep.title}</Link>
         </DropdownMenuItem>
       ))}
       {unknownDeps.length > 0 && (
-        <p className="px-2 py-1.5 text-xs leading-relaxed text-muted-foreground">{unknownDeps.join(', ')}</p>
+        <p className="py-1.5 ps-8 pe-2 text-xs leading-relaxed text-muted-foreground">{unknownDeps.join(', ')}</p>
       )}
     </>
   );
@@ -288,9 +294,11 @@ export const PreviewMoreMenu = ({ entry }: PreviewMoreMenuProps) => {
           </a>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="flex items-center">
-          <Package className="size-3" />
-          Dependencies
+        <DropdownMenuLabel>
+          <span className="flex items-center gap-2">
+            <Package aria-hidden className="size-4 text-muted-foreground" />
+            Dependencies
+          </span>
         </DropdownMenuLabel>
         <DependencyItems entry={entry} />
       </DropdownMenuContent>

@@ -2,29 +2,29 @@ import { ArrowUpRight } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
-import { LOREM, Accent, Band, Lead, Reveal, type Lang } from './primitives';
+import { Accent, Band, Lead, Reveal, type Lang } from './primitives';
 
 const COPY = {
   en: {
-    label: 'Consectetur',
-    note: LOREM.en.short,
-    title: 'Lorem ipsum dolor sit',
-    accent: 'amet consectetur.',
+    label: 'Resources',
+    note: 'Plain answers to the questions we hear on every survey.',
+    title: 'Read this before',
+    accent: 'you ask for a quote.',
     items: [
-      { tag: 'Lorem', title: 'Lorem ipsum dolor sit amet consectetur', meta: '6 min' },
-      { tag: 'Lorem', title: 'Consectetur adipiscing elit sed eiusmod', meta: '4 min' },
-      { tag: 'Ipsum', title: 'Tempor incididunt ut labore et dolore', meta: '3 min' },
+      { tag: 'Guide', title: 'How big should your battery be?', meta: '6 min' },
+      { tag: 'Guide', title: 'What your panels do in winter', meta: '4 min' },
+      { tag: 'Costs', title: 'Reading a solar quote line by line', meta: '3 min' },
     ],
   },
   ar: {
-    label: 'كونسيكتيتور',
-    note: LOREM.ar.short,
-    title: 'لوريم إيبسوم دولور سيت',
-    accent: 'أميت كونسيكتيتور.',
+    label: 'مصادر',
+    note: 'إجابات واضحة عن الأسئلة التي نسمعها في كل معاينة.',
+    title: 'اقرأ هذا قبل',
+    accent: 'أن تطلب عرض سعر.',
     items: [
-      { tag: 'لوريم', title: 'لوريم إيبسوم دولور سيت أميت كونسيكتيتور', meta: '٦ دقائق' },
-      { tag: 'لوريم', title: 'كونسيكتيتور أديبيسكينج إليت سيد إيوسمود', meta: '٤ دقائق' },
-      { tag: 'إيبسوم', title: 'تيمبور إنسيديدنت أوت لابوري إت دولوري', meta: '٣ دقائق' },
+      { tag: 'دليل', title: 'ما الحجم المناسب لبطاريتك؟', meta: '٦ دقائق' },
+      { tag: 'دليل', title: 'ماذا تفعل ألواحك في الشتاء', meta: '٤ دقائق' },
+      { tag: 'تكاليف', title: 'قراءة عرض السعر بنداً بنداً', meta: '٣ دقائق' },
     ],
   },
 } satisfies Record<Lang, unknown>;

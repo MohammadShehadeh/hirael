@@ -1,30 +1,30 @@
 import { ArrowUpRight } from 'lucide-react';
 
-import { LOREM, Accent, Band, Lead, Reveal, type Lang } from './primitives';
+import { Accent, Band, Lead, Reveal, type Lang } from './primitives';
 
 const COPY = {
   en: {
-    label: 'Sit amet',
-    note: LOREM.en.short,
-    title: 'Lorem ipsum dolor sit',
-    accent: 'amet consectetur.',
+    label: 'Careers',
+    note: 'Crews of three, home by six, trained in-house.',
+    title: 'Build the roofs',
+    accent: 'the valley runs on.',
     roles: [
-      { title: 'Lorem ipsum', meta: 'Dolor sit, amet' },
-      { title: 'Dolor sit amet', meta: 'Consectetur, amet' },
-      { title: 'Consectetur adipiscing', meta: 'Elit, amet' },
-      { title: 'Sed eiusmod tempor', meta: 'Incididunt, amet' },
+      { title: 'Solar installer', meta: 'Field, full-time' },
+      { title: 'Electrician', meta: 'Field, full-time' },
+      { title: 'Site surveyor', meta: 'Field, part-time' },
+      { title: 'Customer support', meta: 'Office, full-time' },
     ],
   },
   ar: {
-    label: 'سيت أميت',
-    note: LOREM.ar.short,
-    title: 'لوريم إيبسوم دولور سيت',
-    accent: 'أميت كونسيكتيتور.',
+    label: 'الوظائف',
+    note: 'فرق من ثلاثة، في البيت قبل السادسة، وتدريب داخلي.',
+    title: 'ابنِ الأسطح',
+    accent: 'التي يعمل عليها الوادي.',
     roles: [
-      { title: 'لوريم إيبسوم', meta: 'دولور سيت, أميت' },
-      { title: 'دولور سيت أميت', meta: 'كونسيكتيتور, أميت' },
-      { title: 'كونسيكتيتور أديبيسكينج', meta: 'إليت, أميت' },
-      { title: 'سيد إيوسمود تيمبور', meta: 'إنسيديدنت, أميت' },
+      { title: 'فني تركيب ألواح', meta: 'ميداني، دوام كامل' },
+      { title: 'كهربائي', meta: 'ميداني، دوام كامل' },
+      { title: 'مسّاح مواقع', meta: 'ميداني، دوام جزئي' },
+      { title: 'دعم العملاء', meta: 'مكتبي، دوام كامل' },
     ],
   },
 } satisfies Record<Lang, unknown>;

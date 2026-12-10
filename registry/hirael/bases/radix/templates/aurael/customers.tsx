@@ -1,34 +1,35 @@
-import { LOREM, Accent, Band, Lead, Reveal, type Lang } from './primitives';
+import { Accent, Band, Lead, Reveal, type Lang } from './primitives';
 
 const COPY = {
   en: {
-    label: 'Adipiscing',
-    note: LOREM.en.short,
-    title: 'Lorem ipsum dolor sit',
-    accent: 'amet consectetur.',
-    quote: LOREM.en.medium,
-    author: 'Lorem Ipsum',
-    location: 'Dolor sit amet',
+    label: 'Customers',
+    note: 'What owners say after their first full year.',
+    title: 'A year in,',
+    accent: 'the bills tell it.',
+    quote:
+      'Our winter bill went from the biggest of the year to the smallest. Most mornings the battery still has charge left.',
+    author: 'Jane Doe',
+    location: 'homeowner since 2024',
     proof: [
-      { value: '4.9/5', label: 'Lorem ipsum' },
-      { value: '98%', label: 'Dolor sit' },
-      { value: '24/7', label: 'Amet' },
-      { value: '5 yr', label: 'Consectetur' },
+      { value: '4.9/5', label: 'Average rating' },
+      { value: '98%', label: 'Would recommend us' },
+      { value: '24/7', label: 'Remote monitoring' },
+      { value: '5 yr', label: 'Workmanship warranty' },
     ],
   },
   ar: {
-    label: 'أديبيسكينج',
-    note: LOREM.ar.short,
-    title: 'لوريم إيبسوم دولور سيت',
-    accent: 'أميت كونسيكتيتور.',
-    quote: LOREM.ar.medium,
-    author: 'لوريم إيبسوم',
-    location: 'دولور سيت أميت',
+    label: 'العملاء',
+    note: 'ما يقوله الملّاك بعد عامهم الأول كاملاً.',
+    title: 'بعد عام،',
+    accent: 'الفواتير تحكي.',
+    quote: 'كانت فاتورة الشتاء الأعلى في السنة وصارت الأقل. وفي معظم الصباحات يبقى في البطارية شحن.',
+    author: 'جين دو',
+    location: 'مالكة منزل منذ ٢٠٢٤',
     proof: [
-      { value: '٤٫٩/٥', label: 'لوريم إيبسوم' },
-      { value: '٩٨٪', label: 'دولور سيت' },
-      { value: '٢٤/٧', label: 'أميت' },
-      { value: '٥ سنوات', label: 'كونسيكتيتور' },
+      { value: '٤٫٩/٥', label: 'متوسط التقييم' },
+      { value: '٩٨٪', label: 'يوصون بنا' },
+      { value: '٢٤/٧', label: 'مراقبة عن بُعد' },
+      { value: '٥ سنوات', label: 'ضمان التركيب' },
     ],
   },
 } satisfies Record<Lang, unknown>;

@@ -28,8 +28,8 @@ export const ogCard = ({ kicker, title, description }: OgCardOptions) =>
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
-        background: '#0D1117',
-        color: '#E7E4DE',
+        background: '#0A0A0A',
+        color: '#FAFAFA',
         fontFamily: 'sans-serif',
         padding: 80,
       }}
@@ -39,7 +39,7 @@ export const ogCard = ({ kicker, title, description }: OgCardOptions) =>
           display: 'flex',
           fontSize: 26,
           letterSpacing: 5,
-          color: '#ADA69A',
+          color: '#A1A1A1',
           textTransform: 'uppercase',
           marginBottom: 28,
         }}
@@ -62,7 +62,7 @@ export const ogCard = ({ kicker, title, description }: OgCardOptions) =>
           display: 'flex',
           marginTop: 32,
           fontSize: 30,
-          color: '#99A0AD',
+          color: '#A1A1A1',
           maxWidth: 980,
         }}
       >
@@ -74,7 +74,7 @@ export const ogCard = ({ kicker, title, description }: OgCardOptions) =>
           marginTop: 'auto',
           fontSize: 22,
           letterSpacing: 3,
-          color: '#E7E4DE',
+          color: '#FAFAFA',
           textTransform: 'uppercase',
         }}
       >
@@ -100,8 +100,8 @@ export const ogShotCard = ({ kicker, title, shot }: OgShotCardOptions) =>
         height: '100%',
         display: 'flex',
         flexDirection: 'column',
-        background: '#0D1117',
-        color: '#E7E4DE',
+        background: '#0A0A0A',
+        color: '#FAFAFA',
         fontFamily: 'sans-serif',
         padding: '44px 56px 0',
       }}
@@ -109,7 +109,7 @@ export const ogShotCard = ({ kicker, title, shot }: OgShotCardOptions) =>
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div
-            style={{ display: 'flex', fontSize: 22, letterSpacing: 4, color: '#ADA69A', textTransform: 'uppercase' }}
+            style={{ display: 'flex', fontSize: 22, letterSpacing: 4, color: '#A1A1A1', textTransform: 'uppercase' }}
           >
             {kicker}
           </div>
@@ -117,7 +117,7 @@ export const ogShotCard = ({ kicker, title, shot }: OgShotCardOptions) =>
             {clamp(title, 34)}
           </div>
         </div>
-        <div style={{ display: 'flex', fontSize: 22, letterSpacing: 3, color: '#99A0AD', textTransform: 'uppercase' }}>
+        <div style={{ display: 'flex', fontSize: 22, letterSpacing: 3, color: '#A1A1A1', textTransform: 'uppercase' }}>
           {SITE.name}
         </div>
       </div>
@@ -127,7 +127,7 @@ export const ogShotCard = ({ kicker, title, shot }: OgShotCardOptions) =>
           marginTop: 30,
           flexGrow: 1,
           overflow: 'hidden',
-          border: '1px solid #2A313C',
+          border: '1px solid #262626',
           borderBottom: 'none',
           borderRadius: '14px 14px 0 0',
         }}

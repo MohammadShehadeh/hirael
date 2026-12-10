@@ -18,10 +18,10 @@ export default function AppleIcon() {
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: 22,
-        backgroundImage: 'linear-gradient(180deg, #252C37 0%, #161B22 100%)',
+        backgroundImage: 'linear-gradient(180deg, #262626 0%, #000000 100%)',
       }}
     >
-      <svg width="112" height="112" viewBox={HIRAEL_ICON_VIEWBOX} fill="#E7E4DE">
+      <svg width="112" height="112" viewBox={HIRAEL_ICON_VIEWBOX} fill="#FAFAFA">
         <path d={HIRAEL_ICON_PATH} />
       </svg>
     </div>,

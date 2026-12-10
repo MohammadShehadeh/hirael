@@ -50,9 +50,9 @@ export const DEFAULT_CONFIG: CustomizerConfig = {
   base: DEFAULT_BASE,
   iconLibrary: 'lucide',
   previewOnly: false,
-  baseColor: 'hirael',
-  theme: 'hirael',
-  chartColor: 'hirael',
+  baseColor: 'neutral',
+  theme: 'neutral',
+  chartColor: 'neutral',
   font: 'outfit',
   radius: 'default',
 };
@@ -108,7 +108,8 @@ export const resolveTokens = (config: CustomizerConfig): ResolvedTokens => {
     }
   };
 
-  overlay(config.baseColor);
+  // app/globals.css already is the default base color, so repeating it would only inject a copy of the page's own CSS.
+  if (config.baseColor !== DEFAULT_CONFIG.baseColor) overlay(config.baseColor);
   if (config.theme !== config.baseColor) overlay(config.theme);
   if (config.chartColor !== config.theme) {
     for (const k of CHART_KEYS) {

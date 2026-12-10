@@ -63,7 +63,7 @@ const IconStackDemo = () => {
           <div className="grid max-w-45 justify-items-center gap-2 text-center">
             <IconStack>
               <IconStackContent>
-                <Server className="size-6 text-accent-cool" strokeWidth={1.5} />
+                <Server className="size-6 text-muted-foreground" strokeWidth={1.5} />
               </IconStackContent>
             </IconStack>
             <p className="text-sm font-medium text-foreground">{t({ en: 'Live regions', ar: 'مناطق نشطة' })}</p>

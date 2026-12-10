@@ -65,8 +65,8 @@ registries. They may not import from either base; `check:registry` enforces it.
   cleanup. So shipped source uses only shadcn's tokens (`primary`, `muted`,
   `accent`, `border`, `ring`, `chart-*`, …) plus `success` / `warning` /
   `info` (shipped as `cssVars`), composed with `cn()`; never raw colors,
-  site-only tokens (`--warm`, `--accent-cool`) or site-only utilities
-  (`container`). `pnpm check:registry` enforces it. Tokens follow shadcn
+  site-only tokens (`--halo`) or site-only utilities (`container`,
+  `page-rails`). `pnpm check:registry` enforces it. Tokens follow shadcn
   (`:root` light, `.dark` dark; dark is the default mode); both must work.
 - **RTL with no config.** Logical properties, `rtl:rotate-180` on directional
   icons, mirrored arrow keys. Icons that aren't symmetric top to bottom

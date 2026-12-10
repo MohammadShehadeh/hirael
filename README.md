@@ -13,7 +13,7 @@
 Built on shadcn primitives, installed with the shadcn CLI, owned by you.
 
 <p>
-  <a href="https://github.com/MohammadShehadeh/hirael/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/MohammadShehadeh/hirael?style=flat&logo=github&label=Stars&color=d4a24c" /></a>
+  <a href="https://github.com/MohammadShehadeh/hirael/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/MohammadShehadeh/hirael?style=flat&logo=github&label=Stars&color=000" /></a>
   <a href="https://ui.shadcn.com/docs/directory"><img alt="In the shadcn registry directory" src="https://img.shields.io/badge/shadcn-%40hirael-000" /></a>
   <a href="#radix-ui-or-base-ui"><img alt="Radix UI and Base UI" src="https://img.shields.io/badge/Radix_UI_%2B_Base_UI-161618" /></a>
   <a href="#license"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-2ea44f" /></a>

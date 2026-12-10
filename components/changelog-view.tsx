@@ -92,7 +92,7 @@ export const ChangelogView = ({ entries, lastUpdated, latestSlug }: ChangelogVie
       <div className="relative">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-24 h-64 bg-[radial-gradient(ellipse_50%_60%_at_50%_0%,var(--halo-cool),transparent_70%)]"
+          className="pointer-events-none absolute inset-x-0 -top-24 h-64 bg-[radial-gradient(ellipse_50%_60%_at_50%_0%,var(--halo),transparent_70%)]"
         />
         <PageHeader
           kicker="Changelog"

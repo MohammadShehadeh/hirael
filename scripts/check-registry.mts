@@ -1,8 +1,9 @@
 // Runs in `pnpm check:registry`, before `shadcn build`. Checks registry-meta.ts
 // against both base trees: every declared file and preview exists, declared
 // dependencies match what the source imports, shipped source uses no site-only
-// class or token, the order arrays cover every category exactly once, and every
-// changelog entry has a valid date and names only real items.
+// class or token, the site's status tokens equal the shipped ones, the order
+// arrays cover every category exactly once, and every changelog entry has a
+// valid date and names only real items.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -18,6 +19,7 @@ import {
   REGISTRY,
   REGISTRY_BASES,
   REGISTRY_BY_CATEGORY,
+  STATUS_CSS_VARS,
   basePackages,
   getExamples,
   isSharedRegistryFile,
@@ -190,11 +192,26 @@ const checkSiteOnlyClasses = (base: RegistryBase, entry: RegistryEntry) => {
     const file = path.join(ROOT, registryFilePath(base, sourcePath));
     if (!existsSync(file)) continue;
     for (const token of classTokens(readFileSync(file, 'utf8'), sourcePath)) {
+      // Paths and URLs (`https:` splits off as a variant) are never classes, and usd-halo's assets read as `-halo`.
+      if (token.startsWith('/')) continue;
       if (SITE_ONLY_CLASSES.has(token)) {
         report.fail(`${label(base, entry)} uses site-only class "${token}" (defined in app/globals.css)`);
       }
       const siteToken = SITE_ONLY_TOKENS.length ? token.match(SITE_TOKEN_PATTERN)?.[1] : undefined;
       if (siteToken) report.fail(`${label(base, entry)} uses site-only token "--${siteToken}" in "${token}"`);
+    }
+  }
+};
+
+// Previews must show the status colors a consumer gets, so the site's values equal the shipped cssVars.
+const checkStatusTokens = () => {
+  const blocks = { light: ROOT_BLOCK, dark: GLOBALS_CSS.match(/^\.dark \{[\s\S]*?^\}/m)?.[0] ?? '' };
+  for (const mode of ['light', 'dark'] as const) {
+    for (const [name, shipped] of Object.entries(STATUS_CSS_VARS[mode] ?? {})) {
+      const site = blocks[mode].match(new RegExp(`--${name}: ([^;]+);`))?.[1];
+      if (site !== shipped) {
+        report.fail(`app/globals.css ${mode} --${name} is ${site ?? 'missing'}, but items ship ${shipped}`);
+      }
     }
   }
 };
@@ -258,6 +275,7 @@ const checkChangelog = () => {
   }
 };
 
+checkStatusTokens();
 checkChangelog();
 
 report.finish(

@@ -1,6 +1,6 @@
 import { THEMES, type ThemeItem } from '@/registry/themes';
 
-export const BASE_COLOR_NAMES = ['hirael', 'neutral', 'stone', 'zinc', 'mauve', 'olive', 'mist', 'taupe'] as const;
+export const BASE_COLOR_NAMES = ['neutral', 'stone', 'zinc', 'mauve', 'olive', 'mist', 'taupe'] as const;
 
 export type BaseColorName = (typeof BASE_COLOR_NAMES)[number];
 

@@ -302,7 +302,7 @@ const CustomizerBody = () => {
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-4">
         <ConfigSection />
         <StylesSection />
-        <Section title="Export" hint={isDefault ? 'Hirael defaults' : 'Custom'}>
+        <Section title="Export" hint={isDefault ? 'Defaults' : 'Custom'}>
           <CodeCard
             title="globals.css"
             code={formatThemeCss(tokens)}

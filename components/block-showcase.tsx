@@ -7,7 +7,7 @@ import { SectionLabel } from '@/components/page-header';
 import { BLOCKS_BY_KIND } from '@/registry/hirael/registry-meta';
 
 const CARD_SHELL =
-  'group relative flex aspect-video size-full flex-col overflow-hidden rounded-md border border-border bg-card/55 shadow-xs outline-none transition-colors hover:border-warm/45 focus-visible:border-warm focus-visible:ring-[3px] focus-visible:ring-ring/40 xl:aspect-auto xl:h-32 dark:bg-[radial-gradient(90%_120%_at_50%_0%,color-mix(in_oklch,var(--foreground)_8%,transparent),transparent)]';
+  'group relative flex aspect-video size-full flex-col overflow-hidden rounded-md border border-border bg-card/55 shadow-xs outline-none transition-colors hover:border-primary/45 focus-visible:border-primary focus-visible:ring-[3px] focus-visible:ring-ring/40 xl:aspect-auto xl:h-32 dark:bg-[radial-gradient(90%_120%_at_50%_0%,color-mix(in_oklch,var(--foreground)_8%,transparent),transparent)]';
 
 interface BarProps {
   className?: string;
@@ -24,7 +24,7 @@ const ART: Record<string, React.ReactNode> = {
       <Bar className="h-2.5 w-1/4" />
       <Bar className="mt-0.5 h-1 w-1/2 bg-foreground/6" />
       <div className="mt-1.5 flex gap-1.5">
-        <div className="h-4 w-11 rounded-sm bg-warm" />
+        <div className="h-4 w-11 rounded-sm bg-primary" />
         <div className="h-4 w-11 rounded-sm border border-border" />
       </div>
     </div>
@@ -37,7 +37,7 @@ const ART: Record<string, React.ReactNode> = {
           key={i}
           className={cn('flex flex-col items-center justify-center gap-1.5', i < 2 && 'border-e border-border')}
         >
-          <span className={cn('size-3 rounded-sm', i === 1 ? 'bg-warm' : 'bg-foreground/12')} />
+          <span className={cn('size-3 rounded-sm', i === 1 ? 'bg-primary' : 'bg-foreground/12')} />
           <Bar className="h-1 w-8" />
           <Bar className="h-1 w-10 bg-foreground/6" />
         </div>
@@ -53,7 +53,7 @@ const ART: Record<string, React.ReactNode> = {
             <span
               className={cn(
                 'flex size-5 shrink-0 items-center justify-center rounded-full border text-[9px] tabular-nums',
-                i === 0 ? 'border-warm text-warm' : 'border-border text-foreground/40',
+                i === 0 ? 'border-primary text-primary' : 'border-border text-foreground/40',
               )}
             >
               {i + 1}
@@ -80,11 +80,11 @@ const ART: Record<string, React.ReactNode> = {
           key={i}
           className={cn(
             'flex flex-col items-center gap-1.5 border-t-2 pt-2',
-            i === 1 ? 'h-[76%] border-warm warm-tint' : 'h-[60%] border-border',
+            i === 1 ? 'h-[76%] border-primary bg-primary/8' : 'h-[60%] border-border',
           )}
         >
           <Bar className="h-0.5 w-6 bg-foreground/6" />
-          <Bar className={cn('h-2.5 w-8', i === 1 && 'bg-warm')} />
+          <Bar className={cn('h-2.5 w-8', i === 1 && 'bg-primary')} />
           <Bar className="h-0.5 w-10 bg-foreground/6" />
           <Bar className="h-0.5 w-8 bg-foreground/6" />
         </div>
@@ -99,7 +99,7 @@ const ART: Record<string, React.ReactNode> = {
           key={i}
           className={cn('flex flex-col items-center gap-1.5', (i === 0 || i === 4) && '@max-[12rem]:hidden')}
         >
-          <span className={cn('rounded-full', i === 2 ? 'size-8 bg-warm' : 'size-6 bg-foreground/12')} />
+          <span className={cn('rounded-full', i === 2 ? 'size-8 bg-primary' : 'size-6 bg-foreground/12')} />
           <Bar className="h-0.5 w-6 bg-foreground/6" />
         </div>
       ))}
@@ -113,7 +113,7 @@ const ART: Record<string, React.ReactNode> = {
           key={value}
           className={cn('flex flex-col items-center justify-center gap-1.5', i < 2 && 'border-e border-border')}
         >
-          <span className={cn('text-sm tabular-nums', i === 1 ? 'text-warm' : 'text-foreground/45')}>{value}</span>
+          <span className={cn('text-sm tabular-nums', i === 1 ? 'text-primary' : 'text-foreground/45')}>{value}</span>
           <Bar className="h-0.5 w-9 bg-foreground/6" />
         </div>
       ))}
@@ -122,10 +122,10 @@ const ART: Record<string, React.ReactNode> = {
 
   comparison: (
     <div className="grid size-full grid-cols-2">
-      <div className="flex flex-col justify-center gap-2.5 border-e border-border warm-tint px-4">
+      <div className="flex flex-col justify-center gap-2.5 border-e border-border bg-primary/8 px-4">
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex items-center gap-2">
-            <span className="size-1.5 shrink-0 rounded-full bg-warm" />
+            <span className="size-1.5 shrink-0 rounded-full bg-primary" />
             <Bar className="h-1 flex-1" />
           </div>
         ))}
@@ -147,7 +147,7 @@ const ART: Record<string, React.ReactNode> = {
       <Bar className="h-1.5 w-11/12" />
       <Bar className="h-1.5 w-3/5" />
       <div className="mt-1.5 flex items-center gap-2">
-        <span className="size-5 shrink-0 rounded-full bg-warm" />
+        <span className="size-5 shrink-0 rounded-full bg-primary" />
         <div className="flex flex-col gap-1">
           <Bar className="h-1 w-14" />
           <Bar className="h-0.5 w-9 bg-foreground/6" />
@@ -158,12 +158,12 @@ const ART: Record<string, React.ReactNode> = {
 
   cta: (
     <div className="flex size-full items-center">
-      <div className="flex w-full items-center justify-between gap-4 border-y border-border warm-tint px-5 py-4">
+      <div className="flex w-full items-center justify-between gap-4 border-y border-border bg-primary/8 px-5 py-4">
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <Bar className="h-2 w-full max-w-24" />
           <Bar className="h-1 w-2/3 max-w-16 bg-foreground/6" />
         </div>
-        <div className="h-5 w-12 shrink-0 rounded-sm bg-warm" />
+        <div className="h-5 w-12 shrink-0 rounded-sm bg-primary" />
       </div>
     </div>
   ),
@@ -177,7 +177,7 @@ const ART: Record<string, React.ReactNode> = {
           <span className="h-2.5 w-px bg-foreground/35" />
           <Bar className="h-1 w-14 bg-foreground/8" />
         </div>
-        <div className="h-5 w-11 shrink-0 rounded-sm bg-warm" />
+        <div className="h-5 w-11 shrink-0 rounded-sm bg-primary" />
       </div>
       <div className="flex items-center gap-1.5">
         <span className="size-2 shrink-0 rounded-xs border border-border" />
@@ -192,10 +192,10 @@ const ART: Record<string, React.ReactNode> = {
         <Bar className="h-1 w-24" />
         <span className="size-1.5 shrink-0 rotate-45 border-e border-b border-foreground/35" />
       </div>
-      <div className="flex min-h-0 flex-[1.7] flex-col justify-center gap-1.5 border-b border-border warm-tint px-5">
+      <div className="flex min-h-0 flex-[1.7] flex-col justify-center gap-1.5 border-b border-border bg-primary/8 px-5">
         <div className="flex items-center justify-between gap-3">
-          <Bar className="h-1 w-20 bg-warm" />
-          <span className="size-1.5 shrink-0 rotate-225 border-e border-b border-warm" />
+          <Bar className="h-1 w-20 bg-primary" />
+          <span className="size-1.5 shrink-0 rotate-225 border-e border-b border-primary" />
         </div>
         <Bar className="h-0.5 w-full bg-foreground/6" />
         <Bar className="h-0.5 w-4/5 bg-foreground/6" />
@@ -217,7 +217,7 @@ const ART: Record<string, React.ReactNode> = {
           <span key={i} className="size-1 rounded-full bg-foreground/30" />
         ))}
       </div>
-      <div className="h-4 rounded-sm bg-warm" />
+      <div className="h-4 rounded-sm bg-primary" />
     </div>
   ),
 
@@ -228,8 +228,8 @@ const ART: Record<string, React.ReactNode> = {
         <Bar className="h-1.5 w-7 bg-foreground/20 @max-[12rem]:hidden" />
         <div className="ms-2 flex items-center gap-2.5">
           <div className="flex flex-col items-center gap-1">
-            <Bar className="h-1 w-6 bg-warm" />
-            <span className="h-px w-6 bg-warm" />
+            <Bar className="h-1 w-6 bg-primary" />
+            <span className="h-px w-6 bg-primary" />
           </div>
           <Bar className="h-1 w-5" />
           <div className="flex items-center gap-1 @max-[12rem]:hidden">
@@ -258,7 +258,7 @@ const ART: Record<string, React.ReactNode> = {
       <div className="grid grid-cols-4 gap-3 border-t border-border px-3 pt-3 pb-3">
         {[3, 3, 2, 2].map((rows, column) => (
           <div key={column} className="flex flex-col gap-1">
-            <Bar className={cn('h-1 w-6', column === 0 ? 'bg-warm' : 'bg-foreground/25')} />
+            <Bar className={cn('h-1 w-6', column === 0 ? 'bg-primary' : 'bg-foreground/25')} />
             {Array.from({ length: rows }).map((_, row) => (
               <Bar key={row} className="h-0.5 w-full bg-foreground/6" />
             ))}
@@ -272,7 +272,7 @@ const ART: Record<string, React.ReactNode> = {
     <div className="flex size-full flex-col items-center justify-center gap-2">
       <span className="text-display text-4xl leading-none text-foreground/15">404</span>
       <div className="flex gap-1.5">
-        <div className="h-4 w-11 rounded-sm bg-warm" />
+        <div className="h-4 w-11 rounded-sm bg-primary" />
         <div className="h-4 w-11 rounded-sm border border-border" />
       </div>
     </div>
@@ -283,7 +283,7 @@ const ART: Record<string, React.ReactNode> = {
       <span aria-hidden className="absolute inset-y-3 start-5 w-px bg-foreground/15" />
       {['v6.7', 'v6.6', 'v6.5'].map((version, i) => (
         <div key={version} className="relative flex items-center gap-2.5 ps-4 pe-5">
-          <span className={cn('size-2 shrink-0 rounded-full', i === 0 ? 'bg-warm' : 'bg-foreground/25')} />
+          <span className={cn('size-2 shrink-0 rounded-full', i === 0 ? 'bg-primary' : 'bg-foreground/25')} />
           <span className="text-[9px] text-foreground/40 tabular-nums">{version}</span>
           <Bar className={cn('h-1 flex-1', i > 0 && 'bg-foreground/6')} />
         </div>
@@ -295,7 +295,7 @@ const ART: Record<string, React.ReactNode> = {
     <div className="flex size-full flex-col px-4 py-3">
       {[0, 1, 2].map((i) => (
         <div key={i} className={cn('flex min-h-0 flex-1 items-center gap-2.5', i < 2 && 'border-b border-border')}>
-          <span className={cn('h-2/3 w-6 shrink-0 rounded-sm', i === 0 ? 'bg-warm' : 'bg-foreground/10')} />
+          <span className={cn('h-2/3 w-6 shrink-0 rounded-sm', i === 0 ? 'bg-primary' : 'bg-foreground/10')} />
           <div className="flex flex-1 flex-col gap-1">
             <Bar className="h-1 w-full" />
             <Bar className="h-0.5 w-2/3 bg-foreground/6" />
@@ -318,7 +318,7 @@ const ART: Record<string, React.ReactNode> = {
       <div className="flex flex-col justify-center gap-1.5 px-4">
         <div className="h-3.5 rounded-sm border border-border" />
         <div className="h-6 rounded-sm border border-border" />
-        <div className="h-4 w-14 rounded-sm bg-warm" />
+        <div className="h-4 w-14 rounded-sm bg-primary" />
       </div>
     </div>
   ),
@@ -334,7 +334,7 @@ const ART: Record<string, React.ReactNode> = {
             <Bar className="h-1 w-20" />
             <Bar className="h-0.5 w-12 bg-foreground/6" />
           </div>
-          <span className={cn('h-3.5 w-9 shrink-0 rounded-full', i === 0 ? 'bg-warm' : 'border border-border')} />
+          <span className={cn('h-3.5 w-9 shrink-0 rounded-full', i === 0 ? 'bg-primary' : 'border border-border')} />
         </div>
       ))}
     </div>
@@ -344,7 +344,7 @@ const ART: Record<string, React.ReactNode> = {
     <div className="grid size-full grid-cols-4 gap-2 px-3 py-3">
       {[0, 1, 2, 3].map((i) => (
         <div key={i} className="flex flex-col gap-1">
-          <div className={cn('flex-1 rounded-sm', i === 1 ? 'bg-warm' : 'bg-foreground/10')} />
+          <div className={cn('flex-1 rounded-sm', i === 1 ? 'bg-primary' : 'bg-foreground/10')} />
           <Bar className="h-1 w-full" />
           <Bar className="h-0.5 w-1/2 bg-foreground/6" />
         </div>
@@ -355,7 +355,7 @@ const ART: Record<string, React.ReactNode> = {
   'image-gallery': (
     <div className="grid size-full grid-cols-4 grid-rows-3 gap-1 p-1.5">
       {['col-span-2 row-span-2', 'col-span-2', '', '', 'col-span-2', '', ''].map((span, i) => (
-        <div key={i} className={cn('rounded-sm', span, i === 3 ? 'bg-warm' : 'bg-foreground/10')} />
+        <div key={i} className={cn('rounded-sm', span, i === 3 ? 'bg-primary' : 'bg-foreground/10')} />
       ))}
     </div>
   ),
@@ -365,7 +365,7 @@ const ART: Record<string, React.ReactNode> = {
       <div className="relative aspect-square h-[82%]">
         <span className="absolute inset-y-2 left-1/2 w-px -translate-x-1/2 bg-border" />
         <span className="absolute inset-x-2 top-1/2 h-px -translate-y-1/2 bg-border" />
-        <span className="absolute inset-0 m-auto size-7 rounded-full bg-warm" />
+        <span className="absolute inset-0 m-auto size-7 rounded-full bg-primary" />
         {[
           'top-0 left-1/2 -translate-x-1/2',
           'bottom-0 left-1/2 -translate-x-1/2',
@@ -396,7 +396,7 @@ const ART: Record<string, React.ReactNode> = {
           {widths.map((width, i) => (
             <span
               key={i}
-              className={cn('h-4 shrink-0 rounded-sm', width, row === 0 && i === 1 ? 'bg-warm' : 'bg-foreground/10')}
+              className={cn('h-4 shrink-0 rounded-sm', width, row === 0 && i === 1 ? 'bg-primary' : 'bg-foreground/10')}
             />
           ))}
         </div>
@@ -407,7 +407,7 @@ const ART: Record<string, React.ReactNode> = {
   'app-shell': (
     <div className="flex size-full">
       <div className="flex w-[22%] flex-col gap-1.5 border-e border-border p-2">
-        <Bar className="h-1.5 w-2/3 bg-warm" />
+        <Bar className="h-1.5 w-2/3 bg-primary" />
         {[0, 1, 2, 3].map((i) => (
           <Bar key={i} className="h-1 w-full bg-foreground/8" />
         ))}
@@ -440,7 +440,7 @@ const ART: Record<string, React.ReactNode> = {
         {[45, 70, 38, 82, 60, 96, 52, 74, 44, 66].map((height, i) => (
           <div
             key={i}
-            className={cn('flex-1 rounded-t-xs', i === 5 ? 'bg-warm' : 'bg-foreground/12')}
+            className={cn('flex-1 rounded-t-xs', i === 5 ? 'bg-primary' : 'bg-foreground/12')}
             style={{ height: `${height}%` }}
           />
         ))}
@@ -452,7 +452,7 @@ const ART: Record<string, React.ReactNode> = {
     <div className="flex size-full flex-col px-4 py-3">
       {[0, 1, 2, 3].map((row) => (
         <div key={row} className="flex min-h-0 flex-1 items-center gap-2">
-          <span className={cn('size-1.5 shrink-0 rounded-full', row === 1 ? 'bg-warm' : 'bg-foreground/20')} />
+          <span className={cn('size-1.5 shrink-0 rounded-full', row === 1 ? 'bg-primary' : 'bg-foreground/20')} />
           <Bar className="h-1 w-10" />
           <span className="h-px flex-1 bg-border" />
           <div className="flex gap-0.5">
@@ -470,12 +470,12 @@ const ART: Record<string, React.ReactNode> = {
 
   saas: (
     <div className="flex size-full flex-col px-5 py-3">
-      <div className="-mx-2 flex min-h-0 flex-1 items-center gap-2 rounded-sm warm-tint px-2">
-        <span className="flex size-3 shrink-0 items-center justify-center rounded-full border border-warm">
-          <span className="size-1 rounded-full bg-warm" />
+      <div className="-mx-2 flex min-h-0 flex-1 items-center gap-2 rounded-sm bg-primary/8 px-2">
+        <span className="flex size-3 shrink-0 items-center justify-center rounded-full border border-primary">
+          <span className="size-1 rounded-full bg-primary" />
         </span>
-        <Bar className="h-1 w-12 bg-warm/70" />
-        <span className="ms-auto text-[10px] text-warm tabular-nums">$29</span>
+        <Bar className="h-1 w-12 bg-primary/70" />
+        <span className="ms-auto text-[10px] text-primary tabular-nums">$29</span>
       </div>
       <div className="-mx-2 flex min-h-0 flex-1 items-center gap-2 px-2">
         <span className="size-3 shrink-0 rounded-full border border-border" />
@@ -505,7 +505,7 @@ const ART: Record<string, React.ReactNode> = {
         <Bar className="h-1 w-full" />
         <div className="flex items-center gap-1">
           <Bar className="h-1 w-2/5" />
-          <span className="h-2.5 w-px bg-warm" />
+          <span className="h-2.5 w-px bg-primary" />
         </div>
       </div>
       <div className="flex items-center gap-1.5 rounded-full border border-border px-1.5 py-1">
@@ -530,7 +530,9 @@ const ART: Record<string, React.ReactNode> = {
           )}
         >
           <Bar className="h-0.5 w-2/3 bg-foreground/6" />
-          <span className={cn('text-[11px] tabular-nums', i === 0 ? 'text-warm' : 'text-foreground/40')}>{value}</span>
+          <span className={cn('text-[11px] tabular-nums', i === 0 ? 'text-primary' : 'text-foreground/40')}>
+            {value}
+          </span>
           <Bar className="h-0.5 w-full bg-foreground/6" />
         </div>
       ))}
@@ -543,15 +545,15 @@ const ART: Record<string, React.ReactNode> = {
         {[40, 65, 50, 85, 60].map((height, i) => (
           <div
             key={i}
-            className={cn('flex-1 rounded-t-xs', i === 3 ? 'bg-warm' : 'bg-foreground/12')}
+            className={cn('flex-1 rounded-t-xs', i === 3 ? 'bg-primary' : 'bg-foreground/12')}
             style={{ height: `${height}%` }}
           />
         ))}
       </div>
       <div className="col-span-2 flex items-center justify-between gap-2 rounded-sm border border-border px-2">
         <Bar className="h-1 w-10" />
-        <span className="flex h-2.5 w-4.5 shrink-0 items-center justify-end rounded-full warm-tint px-px">
-          <span className="size-2 rounded-full bg-warm" />
+        <span className="flex h-2.5 w-4.5 shrink-0 items-center justify-end rounded-full bg-primary/8 px-px">
+          <span className="size-2 rounded-full bg-primary" />
         </span>
       </div>
       <div className="flex items-center rounded-sm border border-border px-1.5">
@@ -575,7 +577,7 @@ const ART: Record<string, React.ReactNode> = {
           strokeWidth="5"
           pathLength="100"
           strokeDasharray="42 58"
-          className="stroke-warm"
+          className="stroke-primary"
         />
         <circle
           cx="18"
@@ -591,14 +593,16 @@ const ART: Record<string, React.ReactNode> = {
       </svg>
       <div className="flex flex-1 flex-col gap-2">
         {[
-          ['42%', 'bg-warm'],
+          ['42%', 'bg-primary'],
           ['24%', 'bg-foreground/25'],
           ['34%', 'bg-foreground/10'],
         ].map(([share, dot], i) => (
           <div key={share} className="flex items-center gap-2">
             <span className={cn('size-1.5 shrink-0 rounded-full', dot)} />
             <Bar className="h-1 flex-1 bg-foreground/8" />
-            <span className={cn('text-[9px] tabular-nums', i === 0 ? 'text-warm' : 'text-foreground/40')}>{share}</span>
+            <span className={cn('text-[9px] tabular-nums', i === 0 ? 'text-primary' : 'text-foreground/40')}>
+              {share}
+            </span>
           </div>
         ))}
       </div>
@@ -609,10 +613,10 @@ const ART: Record<string, React.ReactNode> = {
     <div className="flex size-full gap-3 p-3">
       <div className="flex w-[28%] flex-col justify-center gap-1 border-e border-border pe-2">
         {[0, 1, 2].map((i) => (
-          <div key={i} className={cn('flex items-center gap-1.5 rounded-sm px-1 py-0.5', i === 0 && 'warm-tint')}>
+          <div key={i} className={cn('flex items-center gap-1.5 rounded-sm px-1 py-0.5', i === 0 && 'bg-primary/8')}>
             <span className="size-3 shrink-0 rounded-full bg-foreground/12" />
             <Bar className="h-1 min-w-0 flex-1 bg-foreground/10" />
-            {i === 1 && <span className="size-1.5 shrink-0 rounded-full bg-warm" />}
+            {i === 1 && <span className="size-1.5 shrink-0 rounded-full bg-primary" />}
           </div>
         ))}
       </div>
@@ -624,8 +628,8 @@ const ART: Record<string, React.ReactNode> = {
           </div>
         </div>
         <div className="flex justify-end">
-          <div className="w-1/2 rounded-md rounded-ee-xs bg-warm px-2 py-1">
-            <Bar className="h-1 w-full bg-warm-foreground/30" />
+          <div className="w-1/2 rounded-md rounded-ee-xs bg-primary px-2 py-1">
+            <Bar className="h-1 w-full bg-primary-foreground/30" />
           </div>
         </div>
         <div className="mt-1 flex h-4 items-center gap-1 rounded-full border border-border px-1.5">
@@ -645,16 +649,16 @@ const ART: Record<string, React.ReactNode> = {
       </div>
       <div className="flex items-center gap-2">
         <Bar className="h-2 max-w-20 min-w-0 flex-1" />
-        <span className="h-2.5 w-6 shrink-0 rounded-full border border-warm/60 warm-tint" />
+        <span className="h-2.5 w-6 shrink-0 rounded-full border border-primary/60 bg-primary/8" />
         <div className="ms-auto flex shrink-0 gap-1">
           <span className="h-4 w-6 rounded-sm border border-border" />
-          <span className="h-4 w-8 rounded-sm bg-warm" />
+          <span className="h-4 w-8 rounded-sm bg-primary" />
         </div>
       </div>
       <div className="flex gap-3 border-b border-border">
         {[0, 1, 2].map((i) => (
-          <div key={i} className={cn('-mb-px border-b pb-1.5', i === 0 ? 'border-warm' : 'border-transparent')}>
-            <Bar className={cn('h-1 w-7', i === 0 ? 'bg-warm' : 'bg-foreground/10')} />
+          <div key={i} className={cn('-mb-px border-b pb-1.5', i === 0 ? 'border-primary' : 'border-transparent')}>
+            <Bar className={cn('h-1 w-7', i === 0 ? 'bg-primary' : 'bg-foreground/10')} />
           </div>
         ))}
       </div>
@@ -671,20 +675,20 @@ const ART: Record<string, React.ReactNode> = {
           </span>
         </span>
         <Bar className="mt-0.5 h-1 w-1/4 shrink-0" />
-        <div className="mt-0.5 h-3.5 w-10 shrink-0 rounded-sm bg-warm" />
+        <div className="mt-0.5 h-3.5 w-10 shrink-0 rounded-sm bg-primary" />
       </div>
     </div>
   ),
 
   search: (
     <div className="flex size-full flex-col justify-center gap-2.5 px-6">
-      <div className="flex h-5 items-center gap-1.5 rounded-sm border border-warm/60 px-1.5">
+      <div className="flex h-5 items-center gap-1.5 rounded-sm border border-primary/60 px-1.5">
         <span className="relative size-2.5 shrink-0">
           <span className="absolute inset-s-0 top-0 size-1.75 rounded-full border border-foreground/40" />
           <span className="absolute inset-e-0 bottom-0 h-px w-1 origin-center rotate-45 bg-foreground/40 rtl:-rotate-45" />
         </span>
         <Bar className="h-1 w-10 bg-foreground/25" />
-        <span className="h-2.5 w-px bg-warm" />
+        <span className="h-2.5 w-px bg-primary" />
       </div>
       {[
         ['w-6', 'w-10'],
@@ -693,7 +697,7 @@ const ART: Record<string, React.ReactNode> = {
       ].map(([before, after], i) => (
         <div key={i} className="flex items-center gap-1 ps-1">
           <Bar className={cn('h-1 bg-foreground/10', before)} />
-          <Bar className="h-1.5 w-6 rounded-xs bg-warm/80" />
+          <Bar className="h-1.5 w-6 rounded-xs bg-primary/80" />
           <Bar className={cn('h-1 bg-foreground/10', after)} />
         </div>
       ))}
@@ -704,7 +708,7 @@ const ART: Record<string, React.ReactNode> = {
     <div className="flex size-full flex-col justify-center gap-2.5 px-5">
       <div className="flex gap-1">
         {[0, 1, 2].map((i) => (
-          <span key={i} className={cn('h-0.5 flex-1 rounded-full', i === 0 ? 'bg-warm' : 'bg-foreground/10')} />
+          <span key={i} className={cn('h-0.5 flex-1 rounded-full', i === 0 ? 'bg-primary' : 'bg-foreground/10')} />
         ))}
       </div>
       <Bar className="h-1.5 w-3/5" />
@@ -712,7 +716,7 @@ const ART: Record<string, React.ReactNode> = {
         {Array.from({ length: 11 }).map((_, score) => (
           <span
             key={score}
-            className={cn('aspect-square rounded-xs', score === 9 ? 'bg-warm' : 'border border-border')}
+            className={cn('aspect-square rounded-xs', score === 9 ? 'bg-primary' : 'border border-border')}
           />
         ))}
       </div>

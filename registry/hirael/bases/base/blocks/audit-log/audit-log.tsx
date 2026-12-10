@@ -185,7 +185,7 @@ const AuditLogBlock = () => {
         <AuditLog>
           <AuditLogItem defaultOpen>
             <AuditLogTrigger>
-              <AuditLogActor>lena.park</AuditLogActor>
+              <AuditLogActor>jane.doe</AuditLogActor>
               <AuditLogAction>updated billing settings</AuditLogAction>
               <AuditLogStatus tone="success" className="ms-auto">
                 200
@@ -193,7 +193,7 @@ const AuditLogBlock = () => {
               <AuditLogTime className="ms-0">14:20 UTC</AuditLogTime>
             </AuditLogTrigger>
             <AuditLogDetail>
-              <AuditLogField label="Actor">lena.park@hirael.com</AuditLogField>
+              <AuditLogField label="Actor">jane@hirael.com</AuditLogField>
               <AuditLogField label="IP">192.0.2.51</AuditLogField>
               <AuditLogField label="Location">Lisbon, PT</AuditLogField>
               <AuditLogField label="Plan">Pro to Scale</AuditLogField>
@@ -219,7 +219,7 @@ const AuditLogBlock = () => {
 
           <AuditLogItem>
             <AuditLogTrigger>
-              <AuditLogActor>theo.adams</AuditLogActor>
+              <AuditLogActor>richard.roe</AuditLogActor>
               <AuditLogAction>failed sign-in attempt</AuditLogAction>
               <AuditLogStatus tone="danger" className="ms-auto">
                 401

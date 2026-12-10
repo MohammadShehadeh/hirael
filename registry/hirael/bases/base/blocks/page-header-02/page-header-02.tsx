@@ -153,10 +153,10 @@ interface Member {
 
 const INITIAL_MEMBERS: readonly Member[] = [
   { name: 'Mohammad Shehadeh', email: 'hello@mohammadshehadeh.com', role: 'Owner' },
-  { name: 'Daniel Reyes', email: 'daniel@hirael.com', role: 'Admin' },
-  { name: 'Priya Natarajan', email: 'priya@hirael.com', role: 'Member' },
-  { name: 'Tomas Ferreira', email: 'tomas@hirael.com', role: 'Member' },
-  { name: 'Lena Vogel', email: 'lena@hirael.com', role: 'Member' },
+  { name: 'John Doe', email: 'john@hirael.com', role: 'Admin' },
+  { name: 'Mary Major', email: 'mary@hirael.com', role: 'Member' },
+  { name: 'Richard Roe', email: 'richard@hirael.com', role: 'Member' },
+  { name: 'Erika Mustermann', email: 'erika@hirael.com', role: 'Member' },
 ];
 
 const SEAT_PRICE = 12;
@@ -168,8 +168,8 @@ const INVOICES = [
 ] as const;
 
 const ACTIVITY = [
-  { who: 'Daniel Reyes', what: 'created the project Checkout redesign', when: '2 hours ago' },
-  { who: 'Priya Natarajan', what: 'uploaded 14 files to Brand assets', when: 'Yesterday' },
+  { who: 'John Doe', what: 'created the project Checkout redesign', when: '2 hours ago' },
+  { who: 'Mary Major', what: 'uploaded 14 files to Brand assets', when: 'Yesterday' },
   { who: 'Mohammad Shehadeh', what: 'changed the plan to Team', when: 'Sep 1' },
 ] as const;
 

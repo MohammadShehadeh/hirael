@@ -278,7 +278,7 @@ const ChatMessageMeta = ({ time, status, className, ...props }: ChatMessageMetaP
 };
 
 interface ChatTypingProps extends React.ComponentProps<'div'> {
-  /** Announced to screen readers, e.g. "Nadia is typing". */
+  /** Announced to screen readers, e.g. "Jane is typing". */
   label?: string;
 }
 
@@ -632,7 +632,7 @@ export {
   useSupportWidget,
 };
 
-const AGENT = { name: 'Nadia Karim', firstName: 'Nadia', initials: 'NK' };
+const AGENT = { name: 'Jane Doe', firstName: 'Jane', initials: 'JD' };
 
 type Topic = 'track' | 'address' | 'pause' | 'damaged' | 'done';
 
@@ -714,7 +714,7 @@ const answer = (input: string, awaitingOrder: boolean): Reply => {
     };
   }
   if (/human|person|real|someone|agent/.test(text)) {
-    return { text: ['You are talking to one. I am Nadia and I am here until 18:00 CET. What can I help with?'] };
+    return { text: ['You are talking to one. I am Jane and I am here until 18:00 CET. What can I help with?'] };
   }
   if (/thank|that is all|that's all|thats all|bye|all good|perfect/.test(text)) {
     return { topic: 'done', end: true, text: ['Glad I could help. Enjoy the coffee.'] };
@@ -939,7 +939,7 @@ const Chat02 = () => {
       >
         <SupportWidgetTeaser>
           <span className="block font-medium">Questions about an order?</span>
-          <span className="block text-xs text-muted-foreground">Nadia is online and usually replies in 2 minutes.</span>
+          <span className="block text-xs text-muted-foreground">Jane is online and usually replies in 2 minutes.</span>
         </SupportWidgetTeaser>
 
         <SupportWidgetPanel>

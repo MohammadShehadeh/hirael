@@ -573,7 +573,7 @@ type Status = (typeof STATUS_VALUES)[number];
 
 const isStatus = (value: unknown): value is Status => STATUS_VALUES.some((option) => option === value);
 
-type Assignee = 'me' | 'ana' | 'tom';
+type Assignee = 'me' | 'jane' | 'richard';
 type AssigneeFilter = 'all' | Assignee | 'unassigned';
 const MODE_VALUES = ['reply', 'note'] as const;
 
@@ -588,8 +588,8 @@ interface Teammate {
 
 const TEAM: Record<Assignee, Teammate> = {
   me: { name: 'Mohammad Shehadeh', initials: 'MS' },
-  ana: { name: 'Ana Lima', initials: 'AL' },
-  tom: { name: 'Tom Becker', initials: 'TB' },
+  jane: { name: 'Jane Doe', initials: 'JD' },
+  richard: { name: 'Richard Roe', initials: 'RR' },
 };
 
 interface AssigneeOption {
@@ -601,8 +601,8 @@ const FILTERS: AssigneeOption[] = [
   { value: 'all', label: 'Everyone' },
   { value: 'me', label: 'Assigned to me' },
   { value: 'unassigned', label: 'Unassigned' },
-  { value: 'ana', label: 'Ana Lima' },
-  { value: 'tom', label: 'Tom Becker' },
+  { value: 'jane', label: 'Jane Doe' },
+  { value: 'richard', label: 'Richard Roe' },
 ];
 
 interface StatusTab {
@@ -680,8 +680,8 @@ const CONVERSATIONS: Conversation[] = [
   {
     id: 'vat',
     customer: {
-      name: 'Olivia Grant',
-      email: 'olivia@hirael.com',
+      name: 'Mary Major',
+      email: 'mary@hirael.com',
       company: 'Hirael Labs',
       plan: 'Business, 24 seats',
       since: 'March 2024',
@@ -708,17 +708,17 @@ const CONVERSATIONS: Conversation[] = [
       {
         id: 'v3',
         kind: 'note',
-        author: 'ana',
-        text: 'Billing sync ran before her change. Reissuing needs a finance approval, ask Marta.',
+        author: 'jane',
+        text: 'Billing sync ran before her change. Reissuing needs a finance approval, ask Maria.',
         day: 'Yesterday',
         time: '15:40',
       },
-      { id: 'v4', kind: 'event', text: 'Ana Lima assigned this to you', day: 'Yesterday', time: '15:41' },
+      { id: 'v4', kind: 'event', text: 'Jane Doe assigned this to you', day: 'Yesterday', time: '15:41' },
       {
         id: 'v5',
         kind: 'reply',
         author: 'me',
-        text: 'Thanks Olivia. Finance is reissuing it with the new VAT number, you will have it by tomorrow.',
+        text: 'Thanks Mary. Finance is reissuing it with the new VAT number, you will have it by tomorrow.',
         day: 'Today',
         time: '09:05',
         status: 'read',
@@ -735,8 +735,8 @@ const CONVERSATIONS: Conversation[] = [
   {
     id: 'sso',
     customer: {
-      name: 'Marcus Lee',
-      email: 'marcus@hirael.com',
+      name: 'Joe Bloggs',
+      email: 'joe@hirael.com',
       company: 'Hirael Studio',
       plan: 'Business, 60 seats',
       since: 'June 2023',
@@ -758,15 +758,15 @@ const CONVERSATIONS: Conversation[] = [
   {
     id: 'annual',
     customer: {
-      name: 'Priya Shah',
-      email: 'priya@hirael.com',
+      name: 'Erika Mustermann',
+      email: 'erika@hirael.com',
       company: 'Hirael Cloud',
       plan: 'Team, 8 seats',
       since: 'January 2025',
     },
     subject: 'Switching to annual billing mid-cycle',
     status: 'open',
-    assignee: 'tom',
+    assignee: 'richard',
     unread: true,
     entries: [
       {
@@ -779,7 +779,7 @@ const CONVERSATIONS: Conversation[] = [
       {
         id: 'a2',
         kind: 'reply',
-        author: 'tom',
+        author: 'richard',
         text: 'You can switch today. We credit the unused part of this month against the annual invoice.',
         day: 'Monday',
         time: '11:30',
@@ -791,8 +791,8 @@ const CONVERSATIONS: Conversation[] = [
   {
     id: 'webhooks',
     customer: {
-      name: 'Diego Ramos',
-      email: 'diego@hirael.com',
+      name: 'Juan Pérez',
+      email: 'juan@hirael.com',
       company: 'Hirael Docs',
       plan: 'Business, 15 seats',
       since: 'October 2024',
@@ -813,7 +813,7 @@ const CONVERSATIONS: Conversation[] = [
         id: 'w2',
         kind: 'reply',
         author: 'me',
-        text: 'Hi Diego, a 410 means the endpoint was marked as gone. Could you check if the URL changed on Sunday?',
+        text: 'Hi Juan, a 410 means the endpoint was marked as gone. Could you check if the URL changed on Sunday?',
         day: 'Monday',
         time: '16:40',
         status: 'delivered',
@@ -823,8 +823,8 @@ const CONVERSATIONS: Conversation[] = [
   {
     id: 'export',
     customer: {
-      name: 'Jonas Keller',
-      email: 'jonas@hirael.com',
+      name: 'Jan Kowalski',
+      email: 'jan@hirael.com',
       company: 'Hirael Design',
       plan: 'Team, 5 seats',
       since: 'May 2025',
@@ -846,7 +846,7 @@ const CONVERSATIONS: Conversation[] = [
         id: 'e2',
         kind: 'reply',
         author: 'me',
-        text: 'Thanks Jonas, we found it. The fix ships Friday morning and I will confirm here.',
+        text: 'Thanks Jan, we found it. The fix ships Friday morning and I will confirm here.',
         day: 'Yesterday',
         time: '10:02',
         status: 'read',
@@ -857,28 +857,28 @@ const CONVERSATIONS: Conversation[] = [
   {
     id: 'seats',
     customer: {
-      name: 'Emma Wilson',
-      email: 'emma@hirael.com',
+      name: 'Kari Nordmann',
+      email: 'kari@hirael.com',
       company: 'Hirael',
       plan: 'Business, 32 seats',
       since: 'August 2022',
     },
     subject: 'Add two seats to our plan',
     status: 'closed',
-    assignee: 'ana',
+    assignee: 'jane',
     unread: false,
     entries: [
       { id: 'n1', kind: 'customer', text: 'Please add two seats, we hired two people.', day: 'Sep 18', time: '13:00' },
       {
         id: 'n2',
         kind: 'reply',
-        author: 'ana',
+        author: 'jane',
         text: 'Done, you now have 32 seats. The prorated charge is on your next invoice.',
         day: 'Sep 18',
         time: '13:12',
         status: 'read',
       },
-      { id: 'n3', kind: 'event', text: 'Ana Lima closed this', day: 'Sep 18', time: '13:12' },
+      { id: 'n3', kind: 'event', text: 'Jane Doe closed this', day: 'Sep 18', time: '13:12' },
     ],
   },
 ];

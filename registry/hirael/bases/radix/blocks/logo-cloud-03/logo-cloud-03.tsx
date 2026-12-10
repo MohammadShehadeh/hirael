@@ -63,11 +63,11 @@ const LogoCloud03 = () => {
           <figcaption className="flex items-center gap-3">
             <Avatar className="size-9">
               <AvatarFallback>
-                <span className="text-xs">RK</span>
+                <span className="text-xs">JD</span>
               </AvatarFallback>
             </Avatar>
             <div className="text-start">
-              <p className="text-sm font-medium">Rania Khoury</p>
+              <p className="text-sm font-medium">Jane Doe</p>
               <p className="text-xs text-muted-foreground">Staff engineer, Meridian</p>
             </div>
           </figcaption>

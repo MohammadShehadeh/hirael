@@ -14,10 +14,10 @@ import {
 import { cn } from '@/lib/utils';
 
 const MAIL = [
-  { id: 1, from: 'Sara Haddad', subject: { en: 'Filter bar review', ar: 'مراجعة شريط التصفية' } },
-  { id: 2, from: 'Omar Khalil', subject: { en: 'Deploy finished', ar: 'اكتمل النشر' } },
+  { id: 1, from: 'Jane Doe', subject: { en: 'Filter bar review', ar: 'مراجعة شريط التصفية' } },
+  { id: 2, from: 'Richard Roe', subject: { en: 'Deploy finished', ar: 'اكتمل النشر' } },
   { id: 3, from: 'Hirael', subject: { en: 'Your weekly summary', ar: 'ملخصك الأسبوعي' } },
-  { id: 4, from: 'Lina Aziz', subject: { en: 'Lunch on Thursday?', ar: 'غداء يوم الخميس؟' } },
+  { id: 4, from: 'Mary Major', subject: { en: 'Lunch on Thursday?', ar: 'غداء يوم الخميس؟' } },
 ];
 
 const SwipeActionsDemo = () => {

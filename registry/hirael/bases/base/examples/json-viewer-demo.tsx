@@ -17,8 +17,8 @@ const RESPONSE = {
   paidAt: '2026-08-21T09:14:03Z',
   customer: {
     id: 'cus_41kz',
-    name: 'Layla Mansour',
-    email: 'layla@hirael.com',
+    name: 'Jane Doe',
+    email: 'jane@hirael.com',
     verified: true,
     company: 'Hirael',
   },

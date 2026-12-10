@@ -121,7 +121,7 @@ const QUICK_ACTION_ROWS = [
     label: 'Invite',
     description: 'Add a teammate',
     field: 'Work email',
-    placeholder: 'sam@hirael.com',
+    placeholder: 'jane@hirael.com',
     type: 'email',
     submit: 'Send invite',
     result: (value: string) => `Invite sent to ${value}`,

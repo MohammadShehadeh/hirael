@@ -109,15 +109,15 @@ const CURRENT_RELEASE: Release = {
 };
 
 const RECENT_RELEASES: readonly Release[] = [
-  { commit: '3d91b07', message: 'Add Klarna to checkout', author: 'Lena Fischer', duration: '26s', when: '2h ago' },
+  { commit: '3d91b07', message: 'Add Klarna to checkout', author: 'Jane Doe', duration: '26s', when: '2h ago' },
   {
     commit: 'a47e5c2',
     message: 'Cache product images for a day',
-    author: 'Omar Haddad',
+    author: 'Richard Roe',
     duration: '31s',
     when: 'Sep 23',
   },
-  { commit: '9b20f11', message: 'Upgrade to Next.js 16.2', author: 'Lena Fischer', duration: '44s', when: 'Sep 22' },
+  { commit: '9b20f11', message: 'Upgrade to Next.js 16.2', author: 'Jane Doe', duration: '44s', when: 'Sep 22' },
 ];
 
 type DeployLogProps = Omit<BentoTileProps, 'title' | 'description' | 'action' | 'children'>;

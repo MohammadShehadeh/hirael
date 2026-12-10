@@ -39,7 +39,7 @@ const STORIES: readonly Story[] = [
     period: 'First quarter after rollout',
     quote:
       'Customers stopped asking where their order was. The status page answered it before they thought to write in.',
-    person: 'Nadia Rahman',
+    person: 'Jane Doe',
     role: 'Head of Support, Northwind',
     href: '#',
   },
@@ -51,7 +51,7 @@ const STORIES: readonly Story[] = [
     metricLabel: 'to onboard a clinic',
     period: 'Down from nine',
     quote: 'Setup used to be a week of calls. Now a practice manager does it alone on a Tuesday afternoon.',
-    person: 'Tomas Lang',
+    person: 'Richard Roe',
     role: 'Operations Lead, Halcyon',
     href: '#',
   },
@@ -64,7 +64,7 @@ const STORIES: readonly Story[] = [
     period: 'Across three data centers',
     quote:
       'We found the idle machines in the first week. Finance asked what else we had been paying for without knowing.',
-    person: 'Grace Okafor',
+    person: 'Mary Major',
     role: 'Platform Director, Basalt',
     href: '#',
   },
@@ -77,7 +77,7 @@ const STORIES: readonly Story[] = [
     period: 'Was 4 hours in 2025',
     quote:
       'The queue finally shows who owns what. Nobody waits on a thread that three people assumed someone else had.',
-    person: 'Leo Marchetti',
+    person: 'Joe Bloggs',
     role: 'Customer Care Manager, Meridian',
     href: '#',
   },
@@ -89,7 +89,7 @@ const STORIES: readonly Story[] = [
     metricLabel: 'checkout uptime',
     period: 'Through Black Friday week',
     quote: 'Our biggest week of the year was also our quietest on call. I slept through both nights of the sale.',
-    person: 'Amira Haddad',
+    person: 'Erika Mustermann',
     role: 'Staff Engineer, Tessera',
     href: '#',
   },
@@ -102,7 +102,7 @@ const STORIES: readonly Story[] = [
     period: 'Planned for five months',
     quote:
       'We shipped the new booking flow before the design review we had booked for it. That has never happened here.',
-    person: 'Jonas Pereira',
+    person: 'Juan Pérez',
     role: 'VP Product, Corvus',
     href: '#',
   },

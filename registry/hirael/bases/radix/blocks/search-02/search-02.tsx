@@ -90,56 +90,56 @@ const ENTRIES: readonly Entry[] = [
   { id: 'integrations', kind: 'page', label: 'Integrations', detail: 'Apps', keywords: 'slack github linear' },
   { id: 'deployments', kind: 'page', label: 'Deployments', detail: 'Projects / Hirael API', keywords: 'releases' },
   {
-    id: 'amara-okafor',
+    id: 'jane-doe',
     kind: 'person',
-    label: 'Amara Okafor',
+    label: 'Jane Doe',
     detail: 'Engineering manager',
-    keywords: 'amara@hirael.com',
+    keywords: 'jane@hirael.com',
   },
   {
-    id: 'daniel-reyes',
+    id: 'richard-roe',
     kind: 'person',
-    label: 'Daniel Reyes',
+    label: 'Richard Roe',
     detail: 'Staff engineer, Payments',
-    keywords: 'daniel@hirael.com billing',
+    keywords: 'richard@hirael.com billing',
   },
-  { id: 'hana-sato', kind: 'person', label: 'Hana Sato', detail: 'Product designer', keywords: 'hana@hirael.com' },
-  { id: 'jonas-weber', kind: 'person', label: 'Jonas Weber', detail: 'Support lead', keywords: 'jonas@hirael.com' },
+  { id: 'mary-major', kind: 'person', label: 'Mary Major', detail: 'Product designer', keywords: 'mary@hirael.com' },
+  { id: 'joe-bloggs', kind: 'person', label: 'Joe Bloggs', detail: 'Support lead', keywords: 'joe@hirael.com' },
   {
-    id: 'leila-haddad',
+    id: 'erika-mustermann',
     kind: 'person',
-    label: 'Leila Haddad',
+    label: 'Erika Mustermann',
     detail: 'Head of finance',
-    keywords: 'leila@hirael.com invoices',
+    keywords: 'erika@hirael.com invoices',
   },
   {
-    id: 'marcus-bell',
+    id: 'juan-perez',
     kind: 'person',
-    label: 'Marcus Bell',
+    label: 'Juan Pérez',
     detail: 'Account executive',
-    keywords: 'marcus@hirael.com sales',
+    keywords: 'juan@hirael.com sales',
   },
-  { id: 'priya-nair', kind: 'person', label: 'Priya Nair', detail: 'Data analyst', keywords: 'priya@hirael.com' },
+  { id: 'kari-nordmann', kind: 'person', label: 'Kari Nordmann', detail: 'Data analyst', keywords: 'kari@hirael.com' },
   {
-    id: 'sofia-marin',
+    id: 'maria-rossi',
     kind: 'person',
-    label: 'Sofia Marin',
+    label: 'Maria Rossi',
     detail: 'Security engineer',
-    keywords: 'sofia@hirael.com sso audit',
+    keywords: 'maria@hirael.com sso audit',
   },
   {
-    id: 'tom-becker',
+    id: 'jan-kowalski',
     kind: 'person',
-    label: 'Tom Becker',
+    label: 'Jan Kowalski',
     detail: 'Developer advocate',
-    keywords: 'tom@hirael.com api webhooks',
+    keywords: 'jan@hirael.com api webhooks',
   },
   {
-    id: 'yusuf-demir',
+    id: 'ola-nordmann',
     kind: 'person',
-    label: 'Yusuf Demir',
+    label: 'Ola Nordmann',
     detail: 'Site reliability engineer',
-    keywords: 'yusuf@hirael.com deployments',
+    keywords: 'ola@hirael.com deployments',
   },
 ];
 
@@ -219,7 +219,7 @@ const Search02 = () => {
   // Starts open so the recents and popular searches show before anyone focuses the input.
   const [open, setOpen] = React.useState(true);
   const [activeIndex, setActiveIndex] = React.useState(-1);
-  const [recents, setRecents] = React.useState<readonly string[]>(['webhooks', 'hana-sato']);
+  const [recents, setRecents] = React.useState<readonly string[]>(['webhooks', 'mary-major']);
   const [opened, setOpened] = React.useState<Entry | null>(null);
 
   const terms = tokenize(query);

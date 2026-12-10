@@ -18,33 +18,33 @@ const TESTIMONIALS: readonly Testimonial[] = [
   {
     quote:
       'We replaced three internal wrappers with one Hirael install. The source landed in our repo and we never looked back.',
-    name: 'Lina Haddad',
+    name: 'Jane Doe',
     role: 'Design engineer, Vessel',
   },
   {
     quote: 'RTL worked on the first render. That alone saved our Arabic launch a full sprint.',
-    name: 'Omar Nasser',
+    name: 'Richard Roe',
     role: 'Frontend lead, Sahl',
   },
   {
     quote:
       'The compound API reads like the shadcn primitives we already know, so onboarding new hires took an afternoon.',
-    name: 'Priya Raman',
+    name: 'Mary Major',
     role: 'Staff engineer, Northline',
   },
   {
     quote: 'Every block uses our existing tokens. Light and dark both looked right without a single override.',
-    name: 'Jonas Keller',
+    name: 'Joe Bloggs',
     role: 'Product designer, Kestrel',
   },
   {
     quote: 'Data tables that handle keyboard navigation properly are rare. These do, out of the box.',
-    name: 'Mei Tanaka',
+    name: 'Erika Mustermann',
     role: 'Accessibility lead, Fold',
   },
   {
     quote: 'No runtime package means no upgrade surprises. We edit the files like they are ours, because they are.',
-    name: 'Samuel Osei',
+    name: 'Juan Pérez',
     role: 'CTO, Brightline',
   },
 ];

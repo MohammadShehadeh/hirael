@@ -61,11 +61,11 @@ interface Person {
 }
 
 const PEOPLE: readonly Person[] = [
-  { id: 'maya', name: 'Maya Chen', initials: 'MC', ring: 'border-chart-1' },
-  { id: 'tom', name: 'Tom Okafor', initials: 'TO', ring: 'border-chart-2' },
-  { id: 'sara', name: 'Sara Lindqvist', initials: 'SL', ring: 'border-chart-3' },
-  { id: 'dev', name: 'Dev Patel', initials: 'DP', ring: 'border-chart-4' },
-  { id: 'ana', name: 'Ana Ruiz', initials: 'AR', ring: 'border-chart-5' },
+  { id: 'jane', name: 'Jane Doe', initials: 'JD', ring: 'border-chart-1' },
+  { id: 'richard', name: 'Richard Roe', initials: 'RR', ring: 'border-chart-2' },
+  { id: 'mary', name: 'Mary Major', initials: 'MM', ring: 'border-chart-3' },
+  { id: 'joe', name: 'Joe Bloggs', initials: 'JB', ring: 'border-chart-4' },
+  { id: 'erika', name: 'Erika Mustermann', initials: 'EM', ring: 'border-chart-5' },
 ];
 
 const personById = (id: string) => PEOPLE.find((person) => person.id === id) ?? PEOPLE[0];
@@ -95,7 +95,13 @@ const SECTIONS = ['Overview', 'Pricing', 'Timeline', 'Risks'] as const;
 type Section = (typeof SECTIONS)[number];
 type Locations = Record<string, Section | null>;
 
-const INITIAL_LOCATIONS: Locations = { maya: 'Pricing', tom: 'Pricing', sara: 'Timeline', dev: 'Overview', ana: null };
+const INITIAL_LOCATIONS: Locations = {
+  jane: 'Pricing',
+  richard: 'Pricing',
+  mary: 'Timeline',
+  joe: 'Overview',
+  erika: null,
+};
 
 interface Move {
   id: string;
@@ -103,17 +109,17 @@ interface Move {
 }
 
 const MOVES: readonly Move[] = [
-  { id: 'ana', to: 'Risks' },
-  { id: 'dev', to: 'Pricing' },
-  { id: 'sara', to: null },
-  { id: 'maya', to: 'Timeline' },
-  { id: 'ana', to: 'Overview' },
-  { id: 'sara', to: 'Timeline' },
-  { id: 'tom', to: 'Risks' },
-  { id: 'dev', to: 'Overview' },
-  { id: 'ana', to: null },
-  { id: 'maya', to: 'Pricing' },
-  { id: 'tom', to: 'Pricing' },
+  { id: 'erika', to: 'Risks' },
+  { id: 'joe', to: 'Pricing' },
+  { id: 'mary', to: null },
+  { id: 'jane', to: 'Timeline' },
+  { id: 'erika', to: 'Overview' },
+  { id: 'mary', to: 'Timeline' },
+  { id: 'richard', to: 'Risks' },
+  { id: 'joe', to: 'Overview' },
+  { id: 'erika', to: null },
+  { id: 'jane', to: 'Pricing' },
+  { id: 'richard', to: 'Pricing' },
 ];
 
 const describeMove = (step: number, before: Locations) => {
@@ -253,38 +259,38 @@ interface Comment {
 const INITIAL_COMMENTS: readonly Comment[] = [
   {
     id: 1,
-    author: 'Maya Chen',
-    initials: 'MC',
+    author: 'Jane Doe',
+    initials: 'JD',
     time: '2h',
     body: 'Can support handle 200 accounts in week one? The last beta peaked at 60 tickets a day.',
   },
   {
     id: 2,
-    author: 'Tom Okafor',
-    initials: 'TO',
+    author: 'Richard Roe',
+    initials: 'RR',
     time: '1h',
-    body: '@Maya we can if onboarding runs through the new checklist. I would still start with 120.',
+    body: '@Jane we can if onboarding runs through the new checklist. I would still start with 120.',
   },
   {
     id: 3,
-    author: 'Sara Lindqvist',
-    initials: 'SL',
+    author: 'Mary Major',
+    initials: 'MM',
     time: '25m',
-    body: 'Agree on 120. @Tom I will move the date to Oct 21 in the timeline.',
+    body: 'Agree on 120. @Richard I will move the date to Oct 21 in the timeline.',
   },
   {
     id: 4,
-    author: 'Dev Patel',
-    initials: 'DP',
+    author: 'Joe Bloggs',
+    initials: 'JB',
     time: '12m',
     body: 'Trial usage limits ship Oct 18, so 120 accounts stay under the free tier cap.',
   },
   {
     id: 5,
-    author: 'Maya Chen',
-    initials: 'MC',
+    author: 'Jane Doe',
+    initials: 'JD',
     time: '4m',
-    body: 'Works for me. @Sara can you update the invite email as well?',
+    body: 'Works for me. @Mary can you update the invite email as well?',
   },
 ];
 
@@ -393,11 +399,11 @@ interface Task {
 }
 
 const INITIAL_TASKS: readonly Task[] = [
-  { id: 'faq', title: 'Draft the pricing FAQ', owner: 'sara', column: 'To do' },
-  { id: 'video', title: 'Record the onboarding video', owner: 'ana', column: 'To do' },
-  { id: 'invites', title: 'Send beta invite emails', owner: 'tom', column: 'In progress' },
-  { id: 'limits', title: 'Usage limits for trials', owner: 'dev', column: 'In progress' },
-  { id: 'shortlist', title: 'Partner shortlist', owner: 'maya', column: 'Done' },
+  { id: 'faq', title: 'Draft the pricing FAQ', owner: 'mary', column: 'To do' },
+  { id: 'video', title: 'Record the onboarding video', owner: 'erika', column: 'To do' },
+  { id: 'invites', title: 'Send beta invite emails', owner: 'richard', column: 'In progress' },
+  { id: 'limits', title: 'Usage limits for trials', owner: 'joe', column: 'In progress' },
+  { id: 'shortlist', title: 'Partner shortlist', owner: 'jane', column: 'Done' },
 ];
 
 const MiniKanban = (props: TileProps) => {

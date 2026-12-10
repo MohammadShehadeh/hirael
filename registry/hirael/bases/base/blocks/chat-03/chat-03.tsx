@@ -414,7 +414,7 @@ export {
   ChatDaySeparator,
 };
 
-const ME = 'sam';
+const ME = 'john';
 
 interface Member {
   name: string;
@@ -423,11 +423,11 @@ interface Member {
 }
 
 const MEMBERS: Record<string, Member> = {
-  sam: { name: 'Sam Rivera', initials: 'SR', role: 'Content design' },
-  ines: { name: 'Ines Duarte', initials: 'ID', role: 'Product design' },
-  kofi: { name: 'Kofi Mensah', initials: 'KM', role: 'Frontend' },
-  hana: { name: 'Hana Sato', initials: 'HS', role: 'Product' },
-  rafael: { name: 'Rafael Ortiz', initials: 'RO', role: 'Backend' },
+  john: { name: 'John Doe', initials: 'JD', role: 'Content design' },
+  mary: { name: 'Mary Major', initials: 'MM', role: 'Product design' },
+  richard: { name: 'Richard Roe', initials: 'RR', role: 'Frontend' },
+  erika: { name: 'Erika Mustermann', initials: 'EM', role: 'Product' },
+  joe: { name: 'Joe Bloggs', initials: 'JB', role: 'Backend' },
 };
 
 const MENTIONS: MentionItem[] = Object.entries(MEMBERS)
@@ -458,38 +458,38 @@ interface Message extends Reply {
 const MESSAGES: Message[] = [
   {
     id: 'm1',
-    author: 'hana',
+    author: 'erika',
     text: 'Reminder: design freeze for the billing redesign is Thursday. Anything not in Figma by then moves to the next cycle.',
     day: 'Yesterday',
     time: '16:02',
-    reactions: [{ emoji: '👍', users: ['kofi', 'rafael', 'ines'] }],
+    reactions: [{ emoji: '👍', users: ['richard', 'joe', 'mary'] }],
     replies: [],
   },
   {
     id: 'm2',
-    author: 'ines',
+    author: 'mary',
     text: 'New invoice list is up for review. The status column is now a row of filter chips above the table.',
     day: 'Yesterday',
     time: '16:40',
-    reactions: [{ emoji: '👀', users: ['hana', 'sam'] }],
+    reactions: [{ emoji: '👀', users: ['erika', 'john'] }],
     replies: [
       {
         id: 'm2r1',
-        author: 'kofi',
+        author: 'richard',
         text: 'Chips are nice. Do we keep the old column on mobile?',
         day: 'Yesterday',
         time: '16:52',
       },
       {
         id: 'm2r2',
-        author: 'ines',
+        author: 'mary',
         text: 'No, mobile gets the chips too. They scroll sideways.',
         day: 'Yesterday',
         time: '17:03',
       },
       {
         id: 'm2r3',
-        author: 'sam',
+        author: 'john',
         text: 'Works for me. I will update the empty state copy to match.',
         day: 'Yesterday',
         time: '17:10',
@@ -498,7 +498,7 @@ const MESSAGES: Message[] = [
   },
   {
     id: 'm3',
-    author: 'ines',
+    author: 'mary',
     text: 'Frames are on page 3 of the billing file.',
     day: 'Yesterday',
     time: '16:41',
@@ -507,34 +507,34 @@ const MESSAGES: Message[] = [
   },
   {
     id: 'm4',
-    author: 'kofi',
-    text: 'Shipped the date range picker to staging. @ines can you check the right-to-left layout before I merge?',
+    author: 'richard',
+    text: 'Shipped the date range picker to staging. @mary can you check the right-to-left layout before I merge?',
     day: 'Today',
     time: '09:18',
-    reactions: [{ emoji: '✅', users: ['ines'] }],
+    reactions: [{ emoji: '✅', users: ['mary'] }],
     replies: [
       {
         id: 'm4r1',
-        author: 'ines',
+        author: 'mary',
         text: 'Looks right. The chevrons flip and the presets stay on the end side.',
         day: 'Today',
         time: '09:31',
       },
-      { id: 'm4r2', author: 'kofi', text: 'Great, merging after lunch.', day: 'Today', time: '09:33' },
+      { id: 'm4r2', author: 'richard', text: 'Great, merging after lunch.', day: 'Today', time: '09:33' },
     ],
   },
   {
     id: 'm5',
-    author: 'rafael',
+    author: 'joe',
     text: 'Heads up: the invoices endpoint now returns a status label, so the UI no longer maps codes itself.',
     day: 'Today',
     time: '10:05',
-    reactions: [{ emoji: '🎉', users: ['kofi', 'sam'] }],
+    reactions: [{ emoji: '🎉', users: ['richard', 'john'] }],
     replies: [],
   },
   {
     id: 'm6',
-    author: 'rafael',
+    author: 'joe',
     text: 'Live on staging since 10:02.',
     day: 'Today',
     time: '10:06',
@@ -543,18 +543,18 @@ const MESSAGES: Message[] = [
   },
   {
     id: 'm7',
-    author: 'hana',
-    text: 'Can we do a 20 minute crit at 14:00 for the empty states? @sam you had the new copy.',
+    author: 'erika',
+    text: 'Can we do a 20 minute crit at 14:00 for the empty states? @john you had the new copy.',
     day: 'Today',
     time: '11:42',
-    reactions: [{ emoji: '👍', users: ['kofi', 'ines'] }],
+    reactions: [{ emoji: '👍', users: ['richard', 'mary'] }],
     replies: [],
   },
 ];
 
 const INCOMING: Omit<Message, 'time'> = {
   id: 'incoming-1',
-  author: 'rafael',
+  author: 'joe',
   text: 'Staging is green again, all checks passed.',
   day: 'Today',
   reactions: [],
@@ -562,10 +562,10 @@ const INCOMING: Omit<Message, 'time'> = {
 };
 
 const ACKNOWLEDGE: Record<string, string> = {
-  ines: 'On it, I will look after the crit.',
-  kofi: 'Seen, I will pick it up this afternoon.',
-  hana: 'Thanks, adding it to the agenda.',
-  rafael: 'Got it, will check and report back.',
+  mary: 'On it, I will look after the crit.',
+  richard: 'Seen, I will pick it up this afternoon.',
+  erika: 'Thanks, adding it to the agenda.',
+  joe: 'Got it, will check and report back.',
 };
 
 const toMinutes = (time: string) => {

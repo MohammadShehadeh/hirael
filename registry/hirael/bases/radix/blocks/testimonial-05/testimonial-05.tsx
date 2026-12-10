@@ -46,9 +46,9 @@ const STORIES: readonly Story[] = [
     outcome: 'faster CI',
     quote:
       'Our main pipeline went from 22 minutes to just under 6. Engineers stopped batching commits to dodge the wait.',
-    name: 'Hana Sato',
+    name: 'Jane Doe',
     role: 'Staff engineer',
-    initials: 'HS',
+    initials: 'JD',
     href: '#',
   },
   {
@@ -56,9 +56,9 @@ const STORIES: readonly Story[] = [
     metric: '34%',
     outcome: 'lower runner spend',
     quote: 'Runner spend dropped by a third in the first month, and nobody had to change how they work.',
-    name: 'Marcus Bell',
+    name: 'Richard Roe',
     role: 'Head of platform',
-    initials: 'MB',
+    initials: 'RR',
     href: '#',
   },
   {
@@ -67,9 +67,9 @@ const STORIES: readonly Story[] = [
     outcome: 'infrastructure retries',
     quote:
       'Flaky runners used to page someone twice a week. We have not needed an infrastructure retry since we moved.',
-    name: 'Layla Haddad',
+    name: 'Mary Major',
     role: 'Engineering manager',
-    initials: 'LH',
+    initials: 'MM',
     href: '#',
   },
   {
@@ -77,9 +77,9 @@ const STORIES: readonly Story[] = [
     metric: '12 min',
     outcome: 'saved per pull request',
     quote: 'Cached image layers gave every reviewer back a coffee break on each pull request.',
-    name: 'Jonas Weber',
+    name: 'Joe Bloggs',
     role: 'Developer productivity',
-    initials: 'JW',
+    initials: 'JB',
     href: '#',
   },
   {
@@ -87,9 +87,9 @@ const STORIES: readonly Story[] = [
     metric: '2,400',
     outcome: 'builds a day',
     quote: 'We run 2,400 builds a day across three regions and the dashboard still loads before I finish my sentence.',
-    name: 'Priya Raman',
+    name: 'Erika Mustermann',
     role: 'Principal engineer',
-    initials: 'PR',
+    initials: 'EM',
     href: '#',
   },
   {
@@ -98,9 +98,9 @@ const STORIES: readonly Story[] = [
     outcome: 'to move 140 repositories',
     quote:
       'We planned a quarter for the migration. Moving 140 repositories took three days and one shared config file.',
-    name: 'Tomas Lang',
+    name: 'Juan Pérez',
     role: 'CTO',
-    initials: 'TL',
+    initials: 'JP',
     href: '#',
   },
 ];

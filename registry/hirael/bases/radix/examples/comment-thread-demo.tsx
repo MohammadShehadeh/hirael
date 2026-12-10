@@ -40,7 +40,7 @@ const CommentThreadDemo = () => {
   const [replies, setReplies] = React.useState<Reply[]>([
     {
       id: 1,
-      author: 'Sara Haddad',
+      author: 'Jane Doe',
       text: 'Agreed. The chips could also wrap onto a second line on small screens.',
       time: { en: '1h ago', ar: 'قبل ساعة' },
     },

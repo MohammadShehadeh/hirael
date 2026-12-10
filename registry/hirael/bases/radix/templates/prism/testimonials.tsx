@@ -6,21 +6,21 @@ const TESTIMONIALS = [
   {
     quote:
       'A complete rebuild in five days. The new site beats the old one on every metric we track, and the brief we wrote was a single paragraph.',
-    name: 'Sarah Chen',
+    name: 'Jane Doe',
     role: 'CEO, Luminary',
     delay: '',
   },
   {
     quote:
       'Conversions up 4x in the first month. The site keeps testing and tuning itself, so the numbers kept climbing long after launch.',
-    name: 'Marcus Webb',
+    name: 'Richard Roe',
     role: 'Head of Growth, Arcline',
     delay: '[animation-delay:100ms]',
   },
   {
     quote:
       "They didn't just design our site. They understood the brand well enough to make the calls we would have made ourselves, only faster.",
-    name: 'Elena Voss',
+    name: 'Mary Major',
     role: 'Brand Director, Helix',
     delay: '[animation-delay:200ms]',
   },

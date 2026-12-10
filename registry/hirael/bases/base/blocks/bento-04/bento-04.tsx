@@ -97,8 +97,8 @@ interface AuditEvent extends AuditSource {
 }
 
 const AUDIT_SOURCES: readonly AuditSource[] = [
-  { actor: 'Dana Reyes', action: 'rotated API key', target: 'prod-billing', place: 'Lisbon', kind: 'info' },
-  { actor: 'Okta SCIM', action: 'removed', target: 'k.walsh@hirael.com', place: 'Directory sync', kind: 'info' },
+  { actor: 'Jane Doe', action: 'rotated API key', target: 'prod-billing', place: 'Lisbon', kind: 'info' },
+  { actor: 'Okta SCIM', action: 'removed', target: 'john@hirael.com', place: 'Directory sync', kind: 'info' },
   {
     actor: 'Unknown',
     action: 'failed to sign in as',
@@ -106,9 +106,15 @@ const AUDIT_SOURCES: readonly AuditSource[] = [
     place: 'Lagos, 5 tries',
     kind: 'blocked',
   },
-  { actor: 'Marcus Lee', action: 'exported', target: 'customers.csv, 2,314 rows', place: 'Toronto', kind: 'sensitive' },
   {
-    actor: 'Priya Nair',
+    actor: 'Richard Roe',
+    action: 'exported',
+    target: 'customers.csv, 2,314 rows',
+    place: 'Toronto',
+    kind: 'sensitive',
+  },
+  {
+    actor: 'Mary Major',
     action: 'approved access to',
     target: 'Production database',
     place: 'Bengaluru',
@@ -121,13 +127,13 @@ const AUDIT_SOURCES: readonly AuditSource[] = [
     place: 'GitHub Actions',
     kind: 'sensitive',
   },
-  { actor: 'Tom Becker', action: 'signed in with', target: 'a passkey', place: 'Berlin', kind: 'info' },
-  { actor: 'Dana Reyes', action: 'turned on', target: 'SSO enforcement', place: 'Lisbon', kind: 'info' },
-  { actor: 'Marcus Lee', action: 'created API key', target: 'analytics-readonly', place: 'Toronto', kind: 'info' },
+  { actor: 'Joe Bloggs', action: 'signed in with', target: 'a passkey', place: 'Berlin', kind: 'info' },
+  { actor: 'Jane Doe', action: 'turned on', target: 'SSO enforcement', place: 'Lisbon', kind: 'info' },
+  { actor: 'Richard Roe', action: 'created API key', target: 'analytics-readonly', place: 'Toronto', kind: 'info' },
   {
-    actor: 'Priya Nair',
+    actor: 'Mary Major',
     action: 'made',
-    target: 'Tom Becker an admin',
+    target: 'Joe Bloggs an admin',
     place: 'Bengaluru',
     kind: 'sensitive',
   },
@@ -296,14 +302,14 @@ const METHODS: readonly MethodOption[] = [
 ];
 
 const NOT_ENROLLED = [
-  'Chris Moreau',
-  'Ines Duarte',
-  'Yuki Tanaka',
-  'Omar Haddad',
-  'Lena Vogel',
-  'Sam Whitaker',
-  'Ravi Iyer',
-  'Nora Quinn',
+  'Juan Pérez',
+  'Erika Mustermann',
+  'Kari Nordmann',
+  'Jan Kowalski',
+  'Maria Rossi',
+  'Ola Nordmann',
+  'Taro Yamada',
+  'Anna Kowalska',
 ];
 
 interface Reminder {
@@ -313,9 +319,9 @@ interface Reminder {
 }
 
 const AFTER_REMINDER: readonly Reminder[] = [
-  { name: 'Chris Moreau', method: 'passkey', delay: 1200 },
-  { name: 'Ines Duarte', method: 'app', delay: 2600 },
-  { name: 'Yuki Tanaka', method: 'passkey', delay: 4200 },
+  { name: 'Juan Pérez', method: 'passkey', delay: 1200 },
+  { name: 'Erika Mustermann', method: 'app', delay: 2600 },
+  { name: 'Kari Nordmann', method: 'passkey', delay: 4200 },
 ];
 
 const TwoFactorMeter = (props: TileProps) => {
@@ -741,7 +747,7 @@ const RequestAccess = (props: TileProps) => {
           <div className="flex flex-col gap-1">
             <p className="flex items-center gap-2 font-medium">
               <Check aria-hidden className="size-4 text-success" />
-              Request sent to Priya Nair
+              Request sent to Mary Major
             </p>
             <p className="text-sm text-muted-foreground">
               She is on call for Security. Once approved, you get {form.duration} of access to {resourceLabel}, linked

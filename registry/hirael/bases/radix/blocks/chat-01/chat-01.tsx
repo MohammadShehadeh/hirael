@@ -430,7 +430,7 @@ const ChatMessageMeta = ({ time, status, className, ...props }: ChatMessageMetaP
 };
 
 interface ChatTypingProps extends React.ComponentProps<'div'> {
-  /** Announced to screen readers, e.g. "Maya is typing". */
+  /** Announced to screen readers, e.g. "Jane is typing". */
   label?: string;
 }
 
@@ -660,12 +660,12 @@ interface Person {
 }
 
 const PEOPLE: Record<string, Person> = {
-  maya: { name: 'Maya Chen', initials: 'MC', online: true },
-  omar: { name: 'Omar Haddad', initials: 'OH', online: true },
-  priya: { name: 'Priya Nair', initials: 'PN', online: false, lastSeen: 'Last seen 2 hours ago' },
-  jonas: { name: 'Jonas Weber', initials: 'JW', online: true },
-  leo: { name: 'Leo Martins', initials: 'LM', online: false, lastSeen: 'Last seen today at 08:16' },
-  daniel: { name: 'Daniel Okafor', initials: 'DO', online: false, lastSeen: 'Last seen yesterday' },
+  jane: { name: 'Jane Doe', initials: 'JD', online: true },
+  richard: { name: 'Richard Roe', initials: 'RR', online: true },
+  mary: { name: 'Mary Major', initials: 'MM', online: false, lastSeen: 'Last seen 2 hours ago' },
+  joe: { name: 'Joe Bloggs', initials: 'JB', online: true },
+  juan: { name: 'Juan Pérez', initials: 'JP', online: false, lastSeen: 'Last seen today at 08:16' },
+  jan: { name: 'Jan Kowalski', initials: 'JK', online: false, lastSeen: 'Last seen yesterday' },
 };
 
 interface Attachment {
@@ -710,42 +710,42 @@ const CONVERSATIONS: Conversation[] = [
     id: 'crew',
     title: 'Climbing crew',
     initials: 'CC',
-    members: ['jonas', 'leo', 'priya'],
+    members: ['joe', 'juan', 'mary'],
     unread: 0,
     messages: [
       {
         id: 'c1',
-        from: 'jonas',
+        from: 'joe',
         text: 'Saturday session still on? The new routes go up Friday night.',
         day: 'Today',
         time: '08:02',
       },
-      { id: 'c2', from: 'leo', text: "I'm in. Can someone bring the spare chalk bag?", day: 'Today', time: '08:15' },
+      { id: 'c2', from: 'juan', text: "I'm in. Can someone bring the spare chalk bag?", day: 'Today', time: '08:15' },
       { id: 'c3', from: ME, text: 'I have it. 10:00 at the gym?', day: 'Today', time: '08:40', status: 'read' },
-      { id: 'c4', from: 'jonas', text: '10:00 works.', day: 'Today', time: '11:26' },
-      { id: 'c5', from: 'jonas', text: 'I also booked the auto-belay lane for 11.', day: 'Today', time: '11:27' },
-      { id: 'c6', from: 'priya', text: 'Count me in, I will be there around 10:30.', day: 'Today', time: '11:50' },
+      { id: 'c4', from: 'joe', text: '10:00 works.', day: 'Today', time: '11:26' },
+      { id: 'c5', from: 'joe', text: 'I also booked the auto-belay lane for 11.', day: 'Today', time: '11:27' },
+      { id: 'c6', from: 'mary', text: 'Count me in, I will be there around 10:30.', day: 'Today', time: '11:50' },
     ],
     replies: [
-      { from: 'jonas', text: 'Perfect, see you all there.' },
-      { from: 'jonas', text: 'Bring tape too, the new crimps are sharp.' },
+      { from: 'joe', text: 'Perfect, see you all there.' },
+      { from: 'joe', text: 'Bring tape too, the new crimps are sharp.' },
     ],
   },
   {
-    id: 'maya',
-    members: ['maya'],
+    id: 'jane',
+    members: ['jane'],
     unread: 2,
     messages: [
       {
         id: 'm1',
-        from: 'maya',
+        from: 'jane',
         text: 'Did you see the flight prices for Lisbon? They dropped again.',
         day: 'Yesterday',
         time: '21:04',
       },
       {
         id: 'm2',
-        from: 'maya',
+        from: 'jane',
         text: 'There is a direct one on Oct 17, back on the 21st.',
         day: 'Yesterday',
         time: '21:05',
@@ -768,33 +768,33 @@ const CONVERSATIONS: Conversation[] = [
       },
       {
         id: 'm5',
-        from: 'maya',
+        from: 'jane',
         text: 'Give me until tomorrow, I need to confirm the Friday off.',
         day: 'Yesterday',
         time: '21:45',
       },
-      { id: 'm6', from: 'maya', text: 'Got it approved. Friday is off.', day: 'Today', time: '09:12' },
+      { id: 'm6', from: 'jane', text: 'Got it approved. Friday is off.', day: 'Today', time: '09:12' },
       {
         id: 'm7',
-        from: 'maya',
+        from: 'jane',
         text: 'Book the 07:40 one if it is still there.\nWindow seat for me please.',
         day: 'Today',
         time: '09:13',
       },
     ],
     replies: [
-      { from: 'maya', text: 'Thank you. I will send you my half tonight.' },
-      { from: 'maya', text: 'Also found a flat in Alfama, sending the link later.' },
+      { from: 'jane', text: 'Thank you. I will send you my half tonight.' },
+      { from: 'jane', text: 'Also found a flat in Alfama, sending the link later.' },
     ],
   },
   {
-    id: 'omar',
-    members: ['omar'],
+    id: 'richard',
+    members: ['richard'],
     unread: 0,
     messages: [
       {
         id: 'o1',
-        from: 'omar',
+        from: 'richard',
         text: 'Hey, do you still have my 35mm lens? No rush, just checking.',
         day: 'Monday',
         time: '18:20',
@@ -807,19 +807,19 @@ const CONVERSATIONS: Conversation[] = [
         time: '18:52',
         status: 'read',
       },
-      { id: 'o3', from: 'omar', text: 'Deal. The place by the station?', day: 'Monday', time: '18:53' },
+      { id: 'o3', from: 'richard', text: 'Deal. The place by the station?', day: 'Monday', time: '18:53' },
       { id: 'o4', from: ME, text: 'See you at 8:30.', day: 'Monday', time: '18:55', status: 'read' },
     ],
-    replies: [{ from: 'omar', text: 'Sounds good. I owe you a croissant.' }],
+    replies: [{ from: 'richard', text: 'Sounds good. I owe you a croissant.' }],
   },
   {
-    id: 'priya',
-    members: ['priya'],
+    id: 'mary',
+    members: ['mary'],
     unread: 0,
     messages: [
       {
         id: 'p1',
-        from: 'priya',
+        from: 'mary',
         text: 'Final slides for Thursday are attached.',
         day: 'Sep 18',
         time: '15:10',
@@ -837,21 +837,21 @@ const CONVERSATIONS: Conversation[] = [
     replies: [],
   },
   {
-    id: 'daniel',
-    members: ['daniel'],
+    id: 'jan',
+    members: ['jan'],
     unread: 1,
     messages: [
       {
         id: 'd1',
         from: ME,
-        text: 'Daniel, meet Lena. She is hiring a backend lead and I think you two should talk.',
+        text: 'Jan, meet Erika. She is hiring a backend lead and I think you two should talk.',
         day: 'Sep 15',
         time: '10:02',
         status: 'read',
       },
       {
         id: 'd2',
-        from: 'daniel',
+        from: 'jan',
         text: 'Thanks for the intro. I will reach out to her today.',
         day: 'Sep 15',
         time: '10:40',

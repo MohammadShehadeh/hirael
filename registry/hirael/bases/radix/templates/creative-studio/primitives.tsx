@@ -144,13 +144,12 @@ export const WordsPullUp = ({
           <motion.span
             key={i}
             className={cn('inline-block', wordClassName)}
-            initial={reduce ? false : { y: 20, opacity: fade ? 0 : 1 }}
+            // Same initial on server and client: the reduced-motion preference is only known once hydrated.
+            initial={{ y: 20, opacity: fade ? 0 : 1 }}
             animate={show ? { y: 0, opacity: 1 } : undefined}
-            transition={{
-              duration: 0.6,
-              delay: startDelay + i * stagger,
-              ease: EASE_OUT_EXPO,
-            }}
+            transition={
+              reduce ? { duration: 0 } : { duration: 0.6, delay: startDelay + i * stagger, ease: EASE_OUT_EXPO }
+            }
           >
             {last && showAsterisk ? <WithAsterisk word={word} /> : word}
           </motion.span>
@@ -196,13 +195,12 @@ export const WordsPullUpMultiStyle = ({
         <motion.span
           key={i}
           className={cn('inline-block', word.className)}
-          initial={reduce ? false : { y: 20, opacity: 0 }}
+          // Same initial on server and client: the reduced-motion preference is only known once hydrated.
+          initial={{ y: 20, opacity: 0 }}
           animate={show ? { y: 0, opacity: 1 } : undefined}
-          transition={{
-            duration: 0.6,
-            delay: startDelay + i * stagger,
-            ease: EASE_OUT_EXPO,
-          }}
+          transition={
+            reduce ? { duration: 0 } : { duration: 0.6, delay: startDelay + i * stagger, ease: EASE_OUT_EXPO }
+          }
         >
           {word.text}
         </motion.span>

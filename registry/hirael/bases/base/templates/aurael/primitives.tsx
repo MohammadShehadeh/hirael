@@ -73,7 +73,8 @@ export const Reveal = ({ delay = 0, className, children }: RevealProps) => {
 
   return (
     <motion.div
-      initial={reduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+      // Same initial on server and client: the reduced-motion preference is only known once hydrated.
+      initial={{ opacity: 0, y: 12 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-60px' }}
       transition={reduced ? { duration: 0 } : { duration: 0.8, delay, ease: [0.16, 1, 0.3, 1] }}

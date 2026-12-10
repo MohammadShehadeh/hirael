@@ -137,9 +137,10 @@ const FeatureCard = ({ index, className, children }: FeatureCardProps) => {
   return (
     <motion.div
       ref={ref}
-      initial={reduce ? false : { scale: 0.95, opacity: 0 }}
+      // Same initial on server and client: the reduced-motion preference is only known once hydrated.
+      initial={{ scale: 0.95, opacity: 0 }}
       animate={show ? { scale: 1, opacity: 1 } : undefined}
-      transition={{ duration: 0.6, delay: index * 0.15, ease: EASE_CARD }}
+      transition={reduce ? { duration: 0 } : { duration: 0.6, delay: index * 0.15, ease: EASE_CARD }}
       className={cn('relative overflow-hidden rounded-2xl', className)}
     >
       {children}

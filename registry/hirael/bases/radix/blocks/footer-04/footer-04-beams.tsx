@@ -70,16 +70,16 @@ const LightRay = ({
         height: length,
         filter: `blur(${blur}px)`,
         transform: rotate(rotation),
-        opacity: reduce ? opacity : undefined,
         background: `linear-gradient(to bottom, color-mix(in oklch, var(--primary) ${Math.round(
           opacity * 100,
         )}%, transparent), transparent)`,
-        willChange: reduce ? undefined : 'opacity, transform',
+        willChange: 'opacity, transform',
       }}
-      initial={reduce ? false : { opacity: opacity * 0.4 }}
+      // Same initial on server and client: the reduced-motion preference is only known once hydrated.
+      initial={{ opacity: opacity * 0.4 }}
       animate={
         reduce
-          ? undefined
+          ? { opacity }
           : {
               opacity: [opacity * 0.4, opacity, opacity * 0.4],
               transform: [rotate(rotation), rotate(rotation + (strongSway ? 1 : 0.5)), rotate(rotation)],
@@ -87,7 +87,7 @@ const LightRay = ({
       }
       transition={
         reduce
-          ? undefined
+          ? { duration: 0 }
           : {
               opacity: {
                 duration: duration / speed,

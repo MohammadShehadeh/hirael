@@ -34,7 +34,7 @@ const DesktopNav = () => {
   const pathname = usePathname();
 
   return (
-    <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 lg:flex">
+    <nav className="col-start-2 hidden items-center gap-1 lg:flex">
       {NAV_LINKS.map((link) => {
         const isActive = isActivePath(pathname, link.href);
 
@@ -125,21 +125,23 @@ export const SiteHeader = ({ className, stars }: SiteHeaderProps) => (
   <header
     className={cn('sticky top-0 z-40 w-full border-b border-border bg-background/85 backdrop-blur-md', className)}
   >
-    <div className="relative container flex h-14 min-w-0 items-center justify-between gap-2 sm:gap-3">
+    {/* Equal outer columns center the nav; a wide action row pushes it aside instead of overlapping it. */}
+    <div className="container grid h-14 min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-3">
       <Link
         href="/"
         aria-label={`${SITE.name} | home`}
-        className="flex min-w-0 shrink-0 items-center rounded-full py-1 transition-opacity hover:opacity-80"
+        className="flex min-w-0 shrink-0 items-center justify-self-start rounded-full py-1 transition-opacity hover:opacity-80"
       >
         <Logo className="h-7 sm:h-8" />
       </Link>
 
       <DesktopNav />
 
-      <div className="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+      <div className="col-start-3 flex shrink-0 items-center gap-0.5 justify-self-end sm:gap-1.5">
         <GithubLink stars={stars} />
         <CommandMenu />
-        <CustomizerTrigger />
+        {/* Between lg and 90rem the label would push the nav off center. */}
+        <CustomizerTrigger labelClassName="hidden sm:max-lg:inline min-[90rem]:inline" />
         <ThemeToggle />
         <MobileMenu />
       </div>

@@ -3,7 +3,7 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Paintbrush, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 
 import { BASES, ICON_LIBRARIES, RADII, formatThemeCss, isEmbedPath } from '@/lib/customizer';
 import { cn } from '@/lib/utils';
@@ -384,6 +384,57 @@ export const CustomizerProvider = ({ children }: CustomizerProviderProps) => {
   );
 };
 
+const SWATCHES = ['oklch(0.72 0.16 255)', 'oklch(0.72 0.17 15)', 'oklch(0.82 0.15 85)'];
+const SWATCH_RADIUS = 5;
+const SWATCH_STEP = 6;
+const SWATCH_GAP = 1.5;
+const SWATCHES_WIDTH = SWATCH_RADIUS * 2 + SWATCH_STEP * (SWATCHES.length - 1);
+const SWATCHES_HEIGHT = SWATCH_RADIUS * 2;
+
+const circlePath = (cx: number, r: number) =>
+  `M${cx - r} ${SWATCH_RADIUS}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`;
+
+interface ThemeSwatchesProps {
+  className?: string;
+}
+
+/**
+ * The only color in the black and white chrome, so the way into theming stands out. Each chip is clipped where
+ * the next overlaps it, so the gap stays see-through on any hover background.
+ */
+const ThemeSwatches = ({ className }: ThemeSwatchesProps) => {
+  const clipId = React.useId();
+
+  return (
+    <svg viewBox={`0 0 ${SWATCHES_WIDTH} ${SWATCHES_HEIGHT}`} aria-hidden className={cn('size-5.5', className)}>
+      {SWATCHES.map((color, index) => {
+        const cx = SWATCH_RADIUS + index * SWATCH_STEP;
+        const isLast = index === SWATCHES.length - 1;
+
+        return (
+          <React.Fragment key={color}>
+            {!isLast && (
+              <clipPath id={`${clipId}-${index}`}>
+                <path
+                  clipRule="evenodd"
+                  d={`M0 0H${SWATCHES_WIDTH}V${SWATCHES_HEIGHT}H0Z${circlePath(cx + SWATCH_STEP, SWATCH_RADIUS + SWATCH_GAP)}`}
+                />
+              </clipPath>
+            )}
+            <circle
+              cx={cx}
+              cy={SWATCH_RADIUS}
+              r={SWATCH_RADIUS}
+              fill={color}
+              clipPath={isLast ? undefined : `url(#${clipId}-${index})`}
+            />
+          </React.Fragment>
+        );
+      })}
+    </svg>
+  );
+};
+
 /** Marks a trigger while the previews run a non-default theme, so it is clear the customizer is in play. */
 const CustomizedDot = () => {
   const { isDefault } = useTheme();
@@ -400,9 +451,11 @@ const CustomizedDot = () => {
 
 export interface CustomizerTriggerProps {
   className?: string;
+  /** Where the "Customize" label shows, given the header's room; the swatches carry the button elsewhere. */
+  labelClassName?: string;
 }
 
-export const CustomizerTrigger = ({ className }: CustomizerTriggerProps) => {
+export const CustomizerTrigger = ({ className, labelClassName }: CustomizerTriggerProps) => {
   const { setIsOpen } = useCustomizer();
   const isApple = useIsApple();
 
@@ -410,14 +463,15 @@ export const CustomizerTrigger = ({ className }: CustomizerTriggerProps) => {
     <Hint label={CUSTOMIZER_TITLE} shortcut={isApple ? '⌘.' : 'Ctrl .'}>
       <Button
         type="button"
-        variant="ghost"
-        size="icon-sm"
+        variant="outline"
+        size="sm"
         aria-label={`Open ${CUSTOMIZER_TITLE.toLowerCase()}`}
         aria-keyshortcuts="Meta+. Control+."
         onClick={() => setIsOpen(true)}
         className={cn('relative', className)}
       >
-        <SlidersHorizontal className="size-3.5" />
+        <ThemeSwatches />
+        <span className={cn('text-[13px] tracking-tight', labelClassName)}>Customize</span>
         <CustomizedDot />
       </Button>
     </Hint>
@@ -437,7 +491,7 @@ export const PreviewCustomizeButton = () => {
       onClick={() => setIsOpen(true)}
       className="relative"
     >
-      <Paintbrush />
+      <ThemeSwatches className="size-4.5" />
       <span className="hidden sm:inline">Customize</span>
       <CustomizedDot />
     </Button>

@@ -17,10 +17,10 @@ export const GET = () => {
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: 64,
-        backgroundImage: 'linear-gradient(180deg, #252C37 0%, #161B22 100%)',
+        backgroundImage: 'linear-gradient(180deg, #262626 0%, #000000 100%)',
       }}
     >
-      <svg width="320" height="320" viewBox={HIRAEL_ICON_VIEWBOX} fill="#E7E4DE">
+      <svg width="320" height="320" viewBox={HIRAEL_ICON_VIEWBOX} fill="#FAFAFA">
         <path d={HIRAEL_ICON_PATH} />
       </svg>
     </div>,

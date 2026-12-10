@@ -29,7 +29,7 @@ export const NewBadge = ({ addedAt, className }: NewBadgeProps) => {
   return (
     <span
       className={cn(
-        'inline-flex shrink-0 items-center rounded-full border border-warm/45 bg-warm/12 px-1.5 py-0.5 text-[10px] leading-none text-foreground uppercase',
+        'inline-flex shrink-0 items-center rounded-full border border-primary/30 bg-primary/8 px-1.5 py-0.5 text-[10px] leading-none text-foreground uppercase',
         className,
       )}
     >

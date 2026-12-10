@@ -105,7 +105,7 @@ from `.../components/...`, and never import across the two version folders.
 **Theming.** Use only shadcn/ui's tokens (`bg-primary`, `text-muted-foreground`,
 `border`, `ring`, ...) plus `success`, `warning` and `info`, combined with
 `cn()`. No fixed colors like `bg-blue-500`, and no website-only styles such as
-`--warm` or the `container` class. Check both light and dark mode.
+`--halo` or the `container` class. Check both light and dark mode.
 
 **Right-to-left.** Use logical classes (`ms-2`, `ps-4`, `start-0`,
 `text-start`), add `rtl:rotate-180` to directional icons, and swap left and

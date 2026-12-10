@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: SITE.longDescription,
     start_url: '/',
     display: 'standalone',
-    background_color: '#0D1117',
-    theme_color: '#0D1117',
+    background_color: '#0A0A0A',
+    theme_color: '#0A0A0A',
     categories: ['developer', 'design', 'productivity'],
     icons: [
       {

@@ -283,18 +283,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     files: [{ path: 'components/callout.tsx' }],
     registryDependencies: [],
     dependencies: ['lucide-react', 'class-variance-authority'],
-    cssVars: {
-      light: {
-        success: 'oklch(0.527 0.154 150.069)',
-        warning: 'oklch(0.555 0.163 48.998)',
-        info: 'oklch(0.55 0.2 260)',
-      },
-      dark: {
-        success: 'oklch(0.696 0.17 162.48)',
-        warning: 'oklch(0.769 0.188 70.08)',
-        info: 'oklch(0.62 0.19 260)',
-      },
-    },
+    cssVars: STATUS_CSS_VARS,
   },
   {
     name: 'scroll-progress',
@@ -3753,7 +3742,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     title: 'Feature 08',
     subtitle: 'Spotlight Feature Grid',
     description:
-      'Six-card feature grid on hairline rails: each card carries an inline icon beside its title, a title and a description, corner crosshair marks, and a radial spotlight that follows the pointer on hover. Warm-tinted top glow per card.',
+      'Six-card feature grid on hairline rails: each card carries an inline icon beside its title, a title and a description, corner crosshair marks, and a radial spotlight that follows the pointer on hover. Primary-tinted top glow per card.',
     blockTagline: 'Pointer spotlight, hairline rails, crosshair corners',
     category: 'blocks',
     blockKind: 'feature',

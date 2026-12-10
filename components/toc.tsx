@@ -19,7 +19,7 @@ interface TocProps {
 const tocLinkVariants = cva('block border-s py-1 ps-3 text-[13px] leading-snug transition-colors', {
   variants: {
     active: {
-      true: 'border-s-accent-cool font-medium text-foreground',
+      true: 'border-s-primary font-medium text-foreground',
       false: 'border-s-border/60 text-muted-foreground hover:border-s-foreground/40 hover:text-foreground',
     },
   },

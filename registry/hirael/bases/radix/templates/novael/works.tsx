@@ -4,7 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 
-import { LOREM, Reveal, SectionHeader, type Lang } from './primitives';
+import { Reveal, SectionHeader, type Lang } from './primitives';
 
 const PROJECT_IDS = ['northwind', 'pipeline', 'cascade', 'bazaar', 'meridian', 'ledger', 'atlas', 'playfield'] as const;
 
@@ -18,96 +18,97 @@ interface ProjectCopy {
 
 const COPY = {
   en: {
-    pretitle: 'Sit amet',
-    title: 'Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor.',
-    projectLink: 'Lorem ipsum',
+    pretitle: 'Selected work',
+    title: 'Products we built and still look after.',
+    projectLink: 'View project',
     items: {
       northwind: {
-        title: 'Lorem Ipsum',
-        category: 'Lorem',
-        description: LOREM.en.medium,
+        title: 'Northwind Freight',
+        category: 'Logistics',
+        description:
+          'Route planning and live tracking for a regional carrier, replacing three spreadsheets and a radio.',
       },
       pipeline: {
-        title: 'Dolor Sit',
-        category: 'Ipsum',
-        description: LOREM.en.medium,
+        title: 'Pipeline CI',
+        category: 'Developer tools',
+        description: 'A build service that cut a monorepo test run from forty minutes to six.',
       },
       cascade: {
-        title: 'Amet Consectetur',
-        category: 'Sed eiusmod',
-        description: LOREM.en.medium,
+        title: 'Cascade Health',
+        category: 'Healthcare',
+        description: 'Appointment booking and reminders for a network of forty clinics.',
       },
       bazaar: {
-        title: 'Adipiscing Elit',
-        category: 'Amet',
-        description: LOREM.en.medium,
+        title: 'Bazaar',
+        category: 'Marketplace',
+        description: 'A storefront and seller dashboard for independent makers, in English and Arabic.',
       },
       meridian: {
-        title: 'Sed Eiusmod',
-        category: 'Consectetur',
-        description: LOREM.en.medium,
+        title: 'Meridian Energy',
+        category: 'Energy',
+        description: 'Meter readings from two hundred thousand homes, turned into a daily usage view.',
       },
       ledger: {
-        title: 'Tempor Incididunt',
-        category: 'Adipiscing',
-        description: LOREM.en.medium,
+        title: 'Ledger',
+        category: 'Finance',
+        description: 'Reconciliation for a payments team that now closes the month in a day instead of a week.',
       },
       atlas: {
-        title: 'Ut Labore',
-        category: 'Sed eiusmod',
-        description: LOREM.en.medium,
+        title: 'Atlas Field',
+        category: 'Field service',
+        description: 'An offline-first app for technicians who work where there is no signal.',
       },
       playfield: {
-        title: 'Et Dolore',
-        category: 'Elit',
-        description: LOREM.en.medium,
+        title: 'Playfield',
+        category: 'Sports',
+        description: 'Live scores and league tables for an amateur football federation.',
       },
     },
   },
   ar: {
-    pretitle: 'سيت أميت',
-    title: 'لوريم إيبسوم دولور سيت أميت كونسيكتيتور أديبيسكينج إليت سيد دو إيوسمود.',
-    projectLink: 'لوريم إيبسوم',
+    pretitle: 'أعمال مختارة',
+    title: 'منتجات بنيناها وما زلنا نرعاها.',
+    projectLink: 'عرض المشروع',
     items: {
       northwind: {
-        title: 'لوريم إيبسوم',
-        category: 'لوريم',
-        description: LOREM.ar.medium,
+        title: 'نورثويند للشحن',
+        category: 'الخدمات اللوجستية',
+        description: 'تخطيط المسارات والتتبع المباشر لناقل إقليمي، بدلاً من ثلاثة جداول بيانات وجهاز لاسلكي.',
       },
       pipeline: {
-        title: 'دولور سيت',
-        category: 'إيبسوم',
-        description: LOREM.ar.medium,
+        title: 'بايبلاين CI',
+        category: 'أدوات المطورين',
+        description: 'خدمة بناء خفّضت زمن اختبارات مستودع موحّد من أربعين دقيقة إلى ست دقائق.',
       },
       cascade: {
-        title: 'أميت كونسيكتيتور',
-        category: 'سيد إيوسمود',
-        description: LOREM.ar.medium,
+        title: 'كاسكيد الصحية',
+        category: 'الرعاية الصحية',
+        description: 'حجز المواعيد والتذكير بها لشبكة من أربعين عيادة.',
       },
       bazaar: {
-        title: 'أديبيسكينج إليت',
-        category: 'أميت',
-        description: LOREM.ar.medium,
+        title: 'بازار',
+        category: 'سوق إلكتروني',
+        description: 'واجهة متجر ولوحة بائعين للحرفيين المستقلين، بالعربية والإنجليزية.',
       },
       meridian: {
-        title: 'سيد إيوسمود',
-        category: 'كونسيكتيتور',
-        description: LOREM.ar.medium,
+        title: 'ميريديان للطاقة',
+        category: 'الطاقة',
+        description: 'قراءات عدادات مئتي ألف منزل، في عرض يومي للاستهلاك.',
       },
       ledger: {
-        title: 'تيمبور إنسيديدنت',
-        category: 'أديبيسكينج',
-        description: LOREM.ar.medium,
+        title: 'ليدجر',
+        category: 'المالية',
+        description: 'مطابقة الحسابات لفريق مدفوعات صار يغلق الشهر في يوم بدلاً من أسبوع.',
       },
       atlas: {
-        title: 'أوت لابوري',
-        category: 'سيد إيوسمود',
-        description: LOREM.ar.medium,
+        title: 'أطلس الميداني',
+        category: 'الخدمات الميدانية',
+        description: 'تطبيق يعمل دون اتصال للفنيين الذين يعملون حيث لا تغطية.',
       },
       playfield: {
-        title: 'إت دولوري',
-        category: 'إليت',
-        description: LOREM.ar.medium,
+        title: 'بلاي فيلد',
+        category: 'الرياضة',
+        description: 'نتائج مباشرة وجداول ترتيب لاتحاد كرة قدم للهواة.',
       },
     },
   },

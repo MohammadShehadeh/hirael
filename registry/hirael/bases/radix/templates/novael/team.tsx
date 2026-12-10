@@ -3,22 +3,22 @@
 import { cn } from '@/lib/utils';
 import { Marquee } from '@/registry/hirael/bases/radix/components/marquee';
 
-import { LOREM, Reveal, SectionHeader, type Lang } from './primitives';
+import { Reveal, SectionHeader, type Lang } from './primitives';
 
 const COMPANIES = ['Halcyon', 'Cobalt', 'Lumen Labs', 'Vantara', 'Orbital', 'Ardent', 'Solstice', 'Kestrel'] as const;
 
 const COPY = {
   en: {
-    pretitle: 'Lorem ipsum',
-    title: 'Lorem ipsum dolor sit amet',
-    lead: LOREM.en.long,
-    companiesLabel: 'Consectetur adipiscing',
+    pretitle: 'Our team',
+    title: 'Engineers who have shipped at scale',
+    lead: 'Before Novael, our people built payments, logistics and health products at companies you have heard of. They bring the same discipline to smaller teams: careful reviews, decisions in writing, and systems that are boring to operate.',
+    companiesLabel: 'Where we worked before',
   },
   ar: {
-    pretitle: 'لوريم إيبسوم',
-    title: 'لوريم إيبسوم دولور سيت أميت',
-    lead: LOREM.ar.long,
-    companiesLabel: 'كونسيكتيتور أديبيسكينج',
+    pretitle: 'فريقنا',
+    title: 'مهندسون أطلقوا منتجات على نطاق واسع',
+    lead: 'قبل نوفايل، بنى فريقنا منتجات للمدفوعات والخدمات اللوجستية والصحة في شركات تعرفها. وينقلون الانضباط نفسه إلى الفرق الأصغر: مراجعات دقيقة، وقرارات مكتوبة، وأنظمة سهلة التشغيل.',
+    companiesLabel: 'حيث عملنا من قبل',
   },
 } satisfies Record<Lang, unknown>;
 

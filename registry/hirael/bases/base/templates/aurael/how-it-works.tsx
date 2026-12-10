@@ -1,51 +1,51 @@
-import { LOREM, Accent, Band, Lead, Reveal, type Lang } from './primitives';
+import { Accent, Band, Lead, Reveal, type Lang } from './primitives';
 
 const COPY = {
   en: {
-    label: 'Lorem',
-    note: LOREM.en.short,
-    title: 'Lorem ipsum dolor sit',
-    accent: 'amet consectetur.',
+    label: 'How it works',
+    note: 'Four visits from survey to switch-on, usually inside six weeks.',
+    title: 'From a roof survey',
+    accent: 'to your first sunrise.',
     steps: [
       {
-        title: 'Lorem ipsum',
-        body: LOREM.en.short,
+        title: 'Roof survey',
+        body: 'We measure the roof, track its shade through the year and read twelve months of your bills.',
       },
       {
-        title: 'Dolor sit amet',
-        body: LOREM.en.short,
+        title: 'A system sized to you',
+        body: 'Panels and battery are sized to how your household uses power, not to the largest kit we sell.',
       },
       {
-        title: 'Consectetur adipiscing',
-        body: LOREM.en.short,
+        title: 'Installation',
+        body: 'Two days on the roof, one for the battery and wiring. Permits and grid paperwork are on us.',
       },
       {
-        title: 'Sed eiusmod tempor',
-        body: LOREM.en.short,
+        title: 'Monitoring',
+        body: 'The app shows what you made, stored and used each hour. We see faults before you do.',
       },
     ],
   },
   ar: {
-    label: 'لوريم',
-    note: LOREM.ar.short,
-    title: 'لوريم إيبسوم دولور سيت',
-    accent: 'أميت كونسيكتيتور.',
+    label: 'كيف يعمل',
+    note: 'أربع زيارات من المعاينة حتى التشغيل، غالباً خلال ستة أسابيع.',
+    title: 'من معاينة السطح',
+    accent: 'حتى أول شروق.',
     steps: [
       {
-        title: 'لوريم إيبسوم',
-        body: LOREM.ar.short,
+        title: 'معاينة السطح',
+        body: 'نقيس السطح ونرصد ظلّه على مدار العام ونقرأ فواتير اثني عشر شهراً.',
       },
       {
-        title: 'دولور سيت أميت',
-        body: LOREM.ar.short,
+        title: 'نظام على مقاسك',
+        body: 'نحدد حجم الألواح والبطارية حسب استهلاك منزلك، لا حسب أكبر نظام نبيعه.',
       },
       {
-        title: 'كونسيكتيتور أديبيسكينج',
-        body: LOREM.ar.short,
+        title: 'التركيب',
+        body: 'يومان على السطح ويوم للبطارية والتمديدات. التصاريح وأوراق الشبكة علينا.',
       },
       {
-        title: 'سيد إيوسمود تيمبور',
-        body: LOREM.ar.short,
+        title: 'المراقبة',
+        body: 'يعرض التطبيق ما أنتجته وخزّنته واستهلكته كل ساعة. ونرى الأعطال قبلك.',
       },
     ],
   },

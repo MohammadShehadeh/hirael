@@ -1,32 +1,32 @@
 import { ArrowUpRight } from 'lucide-react';
 
-import { LOREM, Band, Lead, Reveal, type Lang } from './primitives';
+import { Band, Lead, Reveal, type Lang } from './primitives';
 
 const COPY = {
   en: {
-    label: 'Dolor',
-    note: LOREM.en.short,
-    statement: 'Lorem ipsum dolor sit amet consectetur.',
-    body: LOREM.en.long,
-    cta: 'Lorem ipsum',
+    label: 'About',
+    note: 'Founded by two electricians who were tired of selling oversized systems.',
+    statement: 'We fit fewer panels than most, and they do more.',
+    body: 'Every system starts from your bills, not a catalogue. We size the panels and battery to the way your household actually uses power, install them with our own crews, and stay on the monitoring for as long as you own the house. No subcontractors, no sales commission, and one phone number if anything goes wrong.',
+    cta: 'Read our story',
     stats: [
-      { value: '400+', label: 'Lorem ipsum' },
-      { value: '3.2 MWp', label: 'Dolor sit' },
-      { value: '9', label: 'Amet' },
-      { value: '7 yrs', label: 'Consectetur' },
+      { value: '400+', label: 'Homes fitted' },
+      { value: '3.2 MWp', label: 'Installed capacity' },
+      { value: '9', label: 'Install crews' },
+      { value: '7 yrs', label: 'Average payback' },
     ],
   },
   ar: {
-    label: 'دولور',
-    note: LOREM.ar.short,
-    statement: 'لوريم إيبسوم دولور سيت أميت.',
-    body: LOREM.ar.long,
-    cta: 'لوريم إيبسوم',
+    label: 'من نحن',
+    note: 'أسسها كهربائيان سئما بيع أنظمة أكبر من الحاجة.',
+    statement: 'نركّب ألواحاً أقل من غيرنا، وتنتج أكثر.',
+    body: 'كل نظام يبدأ من فواتيرك لا من كتالوج. نحدد حجم الألواح والبطارية حسب استهلاك منزلك الفعلي، ونركّبها بفرقنا، ونبقى على المراقبة ما دمت تملك المنزل. بلا مقاولين من الباطن ولا عمولات مبيعات، ورقم هاتف واحد إن حدث أي خلل.',
+    cta: 'اقرأ قصتنا',
     stats: [
-      { value: '+٤٠٠', label: 'لوريم إيبسوم' },
-      { value: '٣٫٢ ميغاواط', label: 'دولور سيت' },
-      { value: '٩', label: 'أميت' },
-      { value: '٧ سنوات', label: 'كونسيكتيتور' },
+      { value: '+٤٠٠', label: 'منزل مجهّز' },
+      { value: '٣٫٢ ميغاواط', label: 'قدرة مركّبة' },
+      { value: '٩', label: 'فرق تركيب' },
+      { value: '٧ سنوات', label: 'متوسط الاسترداد' },
     ],
   },
 } satisfies Record<Lang, unknown>;

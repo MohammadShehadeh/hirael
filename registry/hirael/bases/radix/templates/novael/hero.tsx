@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { ArrowDown } from 'lucide-react';
 
-import { LOREM, CountUp, Reveal, type Lang } from './primitives';
+import { CountUp, Reveal, type Lang } from './primitives';
 
 const BACKDROP = '/media/templates/novael/intro-bg.jpg';
 
@@ -15,42 +15,44 @@ const STATS = [
 
 const COPY = {
   en: {
-    scrollDown: 'Lorem ipsum',
-    headline: 'Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor',
-    aboutTitle: 'Lorem ipsum dolor sit.',
-    aboutText: LOREM.en.long,
+    scrollDown: 'Scroll',
+    headline: 'We design, build and run the software your business depends on',
+    aboutTitle: 'A small, senior team.',
+    aboutText:
+      'Novael is a technology services firm of twenty engineers and designers. We take on a few clients at a time, stay with them past launch, and hand over code your own team can read. Most of our work comes from teams we have worked with before.',
     stats: {
       experience: {
-        title: 'Lorem ipsum',
-        text: LOREM.en.medium,
+        title: 'Years shipping software',
+        text: 'Our leads have run production systems since long before the cloud was the default.',
       },
       hours: {
-        title: 'Dolor sit amet',
-        text: LOREM.en.medium,
+        title: 'Hours of overlap a week',
+        text: 'We work inside your time zone, so reviews and incidents get answered the same day.',
       },
       projects: {
-        title: 'Consectetur adipiscing',
-        text: LOREM.en.medium,
+        title: 'Products in production',
+        text: 'From payment rails to field apps, each one still running and still maintained.',
       },
     },
   },
   ar: {
-    scrollDown: 'لوريم إيبسوم',
-    headline: 'لوريم إيبسوم دولور سيت أميت كونسيكتيتور أديبيسكينج إليت سيد دو إيوسمود',
-    aboutTitle: 'لوريم إيبسوم دولور سيت.',
-    aboutText: LOREM.ar.long,
+    scrollDown: 'مرّر للأسفل',
+    headline: 'نصمم ونبني ونشغّل البرمجيات التي يعتمد عليها عملك',
+    aboutTitle: 'فريق صغير وخبير.',
+    aboutText:
+      'نوفايل شركة خدمات تقنية تضم عشرين مهندساً ومصمماً. نعمل مع عدد قليل من العملاء في وقت واحد، ونبقى معهم بعد الإطلاق، ونسلّم شيفرة يستطيع فريقك قراءتها. معظم عملنا يأتي من فرق عملنا معها من قبل.',
     stats: {
       experience: {
-        title: 'لوريم إيبسوم',
-        text: LOREM.ar.medium,
+        title: 'سنوات في بناء البرمجيات',
+        text: 'يدير قادة فرقنا أنظمة إنتاجية منذ ما قبل أن تصبح السحابة هي الأساس.',
       },
       hours: {
-        title: 'دولور سيت أميت',
-        text: LOREM.ar.medium,
+        title: 'ساعات عمل مشتركة أسبوعياً',
+        text: 'نعمل ضمن منطقتك الزمنية، فتصلك المراجعات والردود على الأعطال في اليوم نفسه.',
       },
       projects: {
-        title: 'كونسيكتيتور أديبيسكينج',
-        text: LOREM.ar.medium,
+        title: 'منتجات قيد التشغيل',
+        text: 'من أنظمة الدفع إلى التطبيقات الميدانية، كلها ما زالت تعمل وما زلنا نصونها.',
       },
     },
   },

@@ -8,7 +8,7 @@ import { motion, useAnimationControls, useReducedMotion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/registry/hirael/bases/radix/ui/button';
 
-import { LOREM, SCENE_IMAGE, SECTION_IDS, type Lang, type Scene } from './primitives';
+import { SCENE_IMAGE, SECTION_IDS, type Lang, type Scene } from './primitives';
 
 const SCENES: Scene[] = ['morning', 'night'];
 
@@ -16,16 +16,16 @@ const COPY = {
   en: {
     toLang: 'العربية',
     brandName: 'Aurael',
-    nav: ['Lorem', 'Ipsum', 'Dolor', 'Sit amet', 'Consectetur', 'Adipiscing'],
+    nav: ['How it works', 'Cases', 'About', 'Careers', 'Resources', 'Customers'],
     menu: 'Menu',
-    titleLead: 'Lorem ipsum dolor',
-    titleAccent: 'sit amet',
-    titleTrail: 'consectetur',
-    body: LOREM.en.medium,
+    titleLead: 'Sunlight by day,',
+    titleAccent: 'stored power',
+    titleTrail: 'by night.',
+    body: 'Rooftop panels and a home battery, designed, installed and monitored by one team. Your house runs on its own sunlight, and the grid becomes the backup.',
     toggleLabel: 'Day or night',
     scene: {
-      morning: { label: 'Morning', note: 'Lorem ipsum' },
-      night: { label: 'Night', note: 'Lorem ipsum' },
+      morning: { label: 'Morning', note: 'Panels charging' },
+      night: { label: 'Night', note: 'Running on battery' },
     },
     alt: {
       morning: 'A valley at first light, the lake below catching the sun',
@@ -35,16 +35,16 @@ const COPY = {
   ar: {
     toLang: 'English',
     brandName: 'أورايل',
-    nav: ['لوريم', 'إيبسوم', 'دولور', 'سيت أميت', 'كونسيكتيتور', 'أديبيسكينج'],
+    nav: ['كيف يعمل', 'مشاريع', 'من نحن', 'الوظائف', 'مصادر', 'العملاء'],
     menu: 'القائمة',
-    titleLead: 'لوريم إيبسوم دولور',
-    titleAccent: 'سيت أميت',
-    titleTrail: 'كونسيكتيتور',
-    body: LOREM.ar.medium,
+    titleLead: 'ضوء الشمس نهاراً،',
+    titleAccent: 'وطاقة مخزّنة',
+    titleTrail: 'ليلاً.',
+    body: 'ألواح على السطح وبطارية منزلية، يصممها فريق واحد ويركّبها ويراقبها. يعمل منزلك على ضوء شمسه، وتصبح الشبكة هي الاحتياط.',
     toggleLabel: 'النهار أو الليل',
     scene: {
-      morning: { label: 'الصباح', note: 'لوريم إيبسوم' },
-      night: { label: 'الليل', note: 'لوريم إيبسوم' },
+      morning: { label: 'الصباح', note: 'الألواح تشحن' },
+      night: { label: 'الليل', note: 'يعمل على البطارية' },
     },
     alt: {
       morning: 'وادٍ عند أوّل الضوء، والبحيرة تحته تعكس الشمس',

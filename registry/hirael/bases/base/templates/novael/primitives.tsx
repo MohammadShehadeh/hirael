@@ -10,27 +10,6 @@ export const SECTION_IDS = ['intro', 'services', 'works', 'contact'] as const;
 
 export type SectionId = (typeof SECTION_IDS)[number];
 
-interface LoremText {
-  short: string;
-  medium: string;
-  long: string;
-}
-
-export const LOREM: Record<Lang, LoremText> = {
-  en: {
-    short: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit.',
-    medium:
-      'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.',
-    long: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
-  },
-  ar: {
-    short: 'لوريم إيبسوم دولور سيت أميت، كونسيكتيتور أديبيسكينج إليت.',
-    medium:
-      'لوريم إيبسوم دولور سيت أميت، كونسيكتيتور أديبيسكينج إليت. سيد دو إيوسمود تيمبور إنسيديدنت أوت لابوري إت دولوري ماجنا أليكوا.',
-    long: 'لوريم إيبسوم دولور سيت أميت، كونسيكتيتور أديبيسكينج إليت. سيد دو إيوسمود تيمبور إنسيديدنت أوت لابوري إت دولوري ماجنا أليكوا. أوت إينيم أد مينيم فينيام، كويس نوستريد إكسير سيتاشن أولامكو لابوريس نيسي.',
-  },
-};
-
 export const useDocumentRtl = () => {
   const subscribe = () => () => {};
 

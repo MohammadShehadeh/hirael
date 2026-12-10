@@ -10,7 +10,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { LOREM, Reveal, SectionHeader, type Lang } from './primitives';
+import { Reveal, SectionHeader, type Lang } from './primitives';
 
 interface Service {
   id: string;
@@ -35,62 +35,62 @@ interface ServiceCopy {
 
 const COPY = {
   en: {
-    pretitle: 'Ipsum dolor',
-    title: 'Lorem ipsum dolor sit amet consectetur adipiscing elit',
+    pretitle: 'Services',
+    title: 'One team from the first screen to the servers behind it',
     items: {
       frontend: {
-        title: 'Lorem ipsum',
-        text: LOREM.en.medium,
+        title: 'Web apps',
+        text: 'Fast, accessible interfaces in React and Next.js, built on your design system or a new one.',
       },
       backend: {
-        title: 'Dolor sit amet',
-        text: LOREM.en.medium,
+        title: 'Backend and APIs',
+        text: 'Services and APIs that stay readable after their first year, with the tests to prove it.',
       },
       mobile: {
-        title: 'Consectetur adipiscing',
-        text: LOREM.en.medium,
+        title: 'Mobile',
+        text: 'iOS and Android apps from one codebase, with offline support where the signal drops.',
       },
       qa: {
-        title: 'Sed eiusmod',
-        text: LOREM.en.medium,
+        title: 'Testing and QA',
+        text: 'Automated suites that run on every change, and manual passes before anything big ships.',
       },
       devops: {
-        title: 'Tempor incididunt',
-        text: LOREM.en.medium,
+        title: 'DevOps',
+        text: 'Pipelines that build, test and deploy in minutes, with rollbacks that take one click.',
       },
       infra: {
-        title: 'Ut labore et dolore',
-        text: LOREM.en.medium,
+        title: 'Cloud infrastructure',
+        text: 'Infrastructure as code on AWS, GCP or Azure, sized to your traffic and your budget.',
       },
     },
   },
   ar: {
-    pretitle: 'إيبسوم دولور',
-    title: 'لوريم إيبسوم دولور سيت أميت كونسيكتيتور أديبيسكينج إليت',
+    pretitle: 'الخدمات',
+    title: 'فريق واحد من الشاشة الأولى حتى الخوادم خلفها',
     items: {
       frontend: {
-        title: 'لوريم إيبسوم',
-        text: LOREM.ar.medium,
+        title: 'تطبيقات الويب',
+        text: 'واجهات سريعة وسهلة الوصول بـ React وNext.js، مبنية على نظام تصميمك أو نظام جديد.',
       },
       backend: {
-        title: 'دولور سيت أميت',
-        text: LOREM.ar.medium,
+        title: 'الخوادم والواجهات البرمجية',
+        text: 'خدمات وواجهات برمجية تبقى مقروءة بعد عامها الأول، مع اختبارات تثبت ذلك.',
       },
       mobile: {
-        title: 'كونسيكتيتور أديبيسكينج',
-        text: LOREM.ar.medium,
+        title: 'تطبيقات الجوال',
+        text: 'تطبيقات iOS وAndroid من قاعدة شيفرة واحدة، تعمل دون اتصال حين تضعف التغطية.',
       },
       qa: {
-        title: 'سيد إيوسمود',
-        text: LOREM.ar.medium,
+        title: 'الاختبار وضمان الجودة',
+        text: 'اختبارات آلية تعمل مع كل تغيير، ومراجعات يدوية قبل أي إطلاق كبير.',
       },
       devops: {
-        title: 'تيمبور إنسيديدنت',
-        text: LOREM.ar.medium,
+        title: 'DevOps',
+        text: 'مسارات تبني وتختبر وتنشر خلال دقائق، مع تراجع بنقرة واحدة.',
       },
       infra: {
-        title: 'أوت لابوري إت دولوري',
-        text: LOREM.ar.medium,
+        title: 'البنية السحابية',
+        text: 'بنية مكتوبة كشيفرة على AWS أو GCP أو Azure، بحجم يناسب حركتك وميزانيتك.',
       },
     },
   },

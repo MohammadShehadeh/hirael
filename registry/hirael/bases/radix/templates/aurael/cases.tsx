@@ -1,49 +1,49 @@
 import Image from 'next/image';
 
-import { LOREM, SCENE_IMAGE, Accent, Band, Lead, Reveal, type Lang } from './primitives';
+import { SCENE_IMAGE, Accent, Band, Lead, Reveal, type Lang } from './primitives';
 
 const COPY = {
   en: {
-    label: 'Ipsum',
-    note: LOREM.en.short,
-    title: 'Lorem ipsum dolor sit',
-    accent: 'amet consectetur.',
+    label: 'Cases',
+    note: 'Two views of one of the four hundred homes we have fitted, measured over a full year.',
+    title: 'Real homes,',
+    accent: 'real meter readings.',
     cases: [
       {
         image: SCENE_IMAGE.morning,
-        title: 'Lorem ipsum, dolor sit',
-        meta: 'Lorem ipsum, 8.5, 22',
+        title: 'A family home in the valley',
+        meta: '8.5 kWp, 22 panels, 13 kWh battery',
         alt: 'The valley at dawn, mist over the lake below the ridge',
       },
       {
         image: SCENE_IMAGE.night,
-        title: 'Lorem ipsum, amet consectetur',
-        meta: 'Dolor sit, amet consectetur, 0',
+        title: 'The same house after dark',
+        meta: 'Grid use overnight, 0 kWh',
         alt: 'The same valley at night under a crescent moon',
       },
     ],
-    statement: 'Lorem ipsum dolor. Sit amet consectetur. Adipiscing elit.',
+    statement: 'Made at noon. Stored by evening. Used until morning.',
   },
   ar: {
-    label: 'إيبسوم',
-    note: LOREM.ar.short,
-    title: 'لوريم إيبسوم دولور سيت',
-    accent: 'أميت كونسيكتيتور.',
+    label: 'مشاريع',
+    note: 'منظران لواحد من أربعمئة منزل جهّزناها، مقاس على مدار عام كامل.',
+    title: 'منازل حقيقية،',
+    accent: 'وقراءات عدّاد حقيقية.',
     cases: [
       {
         image: SCENE_IMAGE.morning,
-        title: 'لوريم إيبسوم، دولور سيت',
-        meta: 'لوريم إيبسوم, ٨٫٥, ٢٢',
+        title: 'منزل عائلي في الوادي',
+        meta: '٨٫٥ كيلوواط ذروة، ٢٢ لوحاً، بطارية ١٣ كيلوواط ساعة',
         alt: 'الوادي عند الفجر والضباب فوق البحيرة تحت الحافة',
       },
       {
         image: SCENE_IMAGE.night,
-        title: 'لوريم إيبسوم، أميت كونسيكتيتور',
-        meta: 'دولور سيت, أميت كونسيكتيتور, ٠',
+        title: 'المنزل نفسه بعد الغروب',
+        meta: 'استهلاك الشبكة ليلاً، ٠ كيلوواط ساعة',
         alt: 'الوادي نفسه ليلاً تحت هلال',
       },
     ],
-    statement: 'لوريم إيبسوم دولور. سيت أميت كونسيكتيتور. أديبيسكينج إليت.',
+    statement: 'تُنتَج ظهراً. تُخزَّن مساءً. تُستهلَك حتى الصباح.',
   },
 } satisfies Record<Lang, unknown>;
 

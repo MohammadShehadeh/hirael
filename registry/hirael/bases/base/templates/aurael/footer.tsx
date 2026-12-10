@@ -1,27 +1,27 @@
-import { LOREM, type Lang } from './primitives';
+import { type Lang } from './primitives';
 
 const COPY = {
   en: {
     brandName: 'Aurael',
-    tagline: LOREM.en.short,
+    tagline: 'Rooftop solar and home batteries, installed and looked after by one team.',
     columns: [
-      { heading: 'Lorem', links: ['Lorem ipsum', 'Dolor sit', 'Amet consectetur', 'Adipiscing'] },
-      { heading: 'Ipsum', links: ['Sed eiusmod', 'Tempor', 'Incididunt', 'Ut labore'] },
-      { heading: 'Dolor', links: ['Et dolore', 'Magna aliqua', 'Ut enim', 'Ad minim'] },
+      { heading: 'Company', links: ['About', 'Careers', 'Press', 'Contact'] },
+      { heading: 'Solar', links: ['How it works', 'Cases', 'Pricing', 'Financing'] },
+      { heading: 'Support', links: ['Resources', 'Warranty', 'Monitoring app', 'Report a fault'] },
     ],
-    rights: 'Lorem ipsum dolor sit amet.',
-    note: 'Consectetur adipiscing',
+    rights: 'All rights reserved.',
+    note: 'Licensed electrical contractor',
   },
   ar: {
     brandName: 'أورايل',
-    tagline: LOREM.ar.short,
+    tagline: 'ألواح شمسية على الأسطح وبطاريات منزلية، يركّبها ويرعاها فريق واحد.',
     columns: [
-      { heading: 'لوريم', links: ['لوريم إيبسوم', 'دولور سيت', 'أميت كونسيكتيتور', 'أديبيسكينج'] },
-      { heading: 'إيبسوم', links: ['سيد إيوسمود', 'تيمبور', 'إنسيديدنت', 'أوت لابوري'] },
-      { heading: 'دولور', links: ['إت دولوري', 'ماجنا أليكوا', 'أوت إينيم', 'أد مينيم'] },
+      { heading: 'الشركة', links: ['من نحن', 'الوظائف', 'الصحافة', 'تواصل معنا'] },
+      { heading: 'الطاقة الشمسية', links: ['كيف يعمل', 'مشاريع', 'الأسعار', 'التمويل'] },
+      { heading: 'الدعم', links: ['مصادر', 'الضمان', 'تطبيق المراقبة', 'الإبلاغ عن عطل'] },
     ],
-    rights: 'لوريم إيبسوم دولور سيت أميت.',
-    note: 'كونسيكتيتور أديبيسكينج',
+    rights: 'جميع الحقوق محفوظة.',
+    note: 'مقاول كهرباء مرخّص',
   },
 } satisfies Record<Lang, unknown>;
 

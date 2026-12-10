@@ -5,7 +5,7 @@ import { ArrowUp, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/registry/hirael/bases/radix/ui/button';
 
-import { LOREM, Reveal, SectionHeader, type Lang } from './primitives';
+import { Reveal, SectionHeader, type Lang } from './primitives';
 
 const FOOTER_HEADING = 'mb-4 text-base font-semibold text-foreground';
 
@@ -16,30 +16,30 @@ const CONTACT = {
 
 const COPY = {
   en: {
-    pretitle: 'Consectetur',
-    title: 'Lorem ipsum dolor sit amet',
-    lead: LOREM.en.long,
-    cta: 'Lorem ipsum',
-    findUs: 'Dolor sit amet',
-    address: ['Lorem ipsum dolor 20', 'Sit amet, CA 90210', 'Consectetur adipiscing'],
-    followUs: 'Sed eiusmod',
-    linkedin: 'Tempor',
-    contactUs: 'Incididunt',
+    pretitle: 'Contact',
+    title: 'Tell us what you are building',
+    lead: 'Send a short note about the product, the team and the deadline. A partner reads every message and replies within two working days, usually with a few questions and a time to talk.',
+    cta: 'Email us',
+    findUs: 'Find us',
+    address: ['20 Harbor Street', 'Los Angeles, CA 90012', 'United States'],
+    followUs: 'Follow us',
+    linkedin: 'LinkedIn',
+    contactUs: 'Write to us',
     copyright: '© Copyright Novael, LLC',
-    backToTop: 'Ut labore',
+    backToTop: 'Back to top',
   },
   ar: {
-    pretitle: 'كونسيكتيتور',
-    title: 'لوريم إيبسوم دولور سيت أميت',
-    lead: LOREM.ar.long,
-    cta: 'لوريم إيبسوم',
-    findUs: 'دولور سيت أميت',
-    address: ['لوريم إيبسوم دولور ٢٠', 'سيت أميت، ٩٠٢١٠', 'كونسيكتيتور أديبيسكينج'],
-    followUs: 'سيد إيوسمود',
-    linkedin: 'تيمبور',
-    contactUs: 'إنسيديدنت',
+    pretitle: 'تواصل',
+    title: 'أخبرنا بما تبنيه',
+    lead: 'أرسل نبذة قصيرة عن المنتج والفريق والموعد النهائي. يقرأ أحد الشركاء كل رسالة ويرد خلال يومي عمل، غالباً ببعض الأسئلة وموعد للحديث.',
+    cta: 'راسلنا',
+    findUs: 'موقعنا',
+    address: ['٢٠ شارع هاربر', 'لوس أنجلوس، كاليفورنيا ٩٠٠١٢', 'الولايات المتحدة'],
+    followUs: 'تابعنا',
+    linkedin: 'لينكدإن',
+    contactUs: 'اكتب لنا',
     copyright: '© جميع الحقوق محفوظة نوفايل',
-    backToTop: 'أوت لابوري',
+    backToTop: 'العودة للأعلى',
   },
 } satisfies Record<Lang, unknown>;
 

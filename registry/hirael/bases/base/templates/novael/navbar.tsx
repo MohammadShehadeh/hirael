@@ -14,16 +14,16 @@ const COPY = {
     home: 'Novael home',
     openMenu: 'Open menu',
     closeMenu: 'Close menu',
-    menuTitle: 'Lorem ipsum',
-    nav: { intro: 'Lorem', services: 'Ipsum dolor', works: 'Sit amet', contact: 'Consectetur' },
+    menuTitle: 'Menu',
+    nav: { intro: 'About', services: 'Services', works: 'Work', contact: 'Contact' },
   },
   ar: {
     toLang: 'English',
     home: 'نوفايل، الرئيسية',
     openMenu: 'افتح القائمة',
     closeMenu: 'أغلق القائمة',
-    menuTitle: 'لوريم إيبسوم',
-    nav: { intro: 'لوريم', services: 'إيبسوم دولور', works: 'سيت أميت', contact: 'كونسيكتيتور' },
+    menuTitle: 'القائمة',
+    nav: { intro: 'من نحن', services: 'الخدمات', works: 'أعمالنا', contact: 'تواصل' },
   },
 } satisfies Record<Lang, { nav: Record<SectionId, string> } & Record<string, unknown>>;
 

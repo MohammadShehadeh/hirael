@@ -95,7 +95,7 @@ export const DocsHeader = ({ stars, releases }: DocsHeaderProps) => {
           </Link>
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 px-4 md:px-6 xl:px-8">
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-0.5 px-4 sm:gap-1.5 md:px-6 xl:px-8">
           <Button variant="outline" size="sm" className="hidden sm:inline-flex" asChild>
             <a href={SPONSOR_URL} target="_blank" rel="noreferrer" aria-label={`Sponsor ${SITE.name} on GitHub`}>
               <Heart className="fill-destructive text-destructive" />

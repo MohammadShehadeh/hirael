@@ -326,9 +326,11 @@ const AvatarUploadTrigger = ({
         if (!e.defaultPrevented) ctx.openPicker();
       }}
       className={cn(
-        'absolute inset-0 flex items-center justify-center bg-background/70 text-foreground opacity-0 backdrop-blur-[2px] transition-opacity outline-none',
+        'absolute inset-0 flex items-center justify-center bg-background/70 text-xs font-medium text-foreground opacity-0 backdrop-blur-[2px] transition-opacity outline-none',
         'hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-        'group-data-[empty]/avatar:bg-transparent group-data-[empty]/avatar:opacity-100 group-data-[empty]/avatar:backdrop-blur-none',
+        // See-through only without a label of its own: a visible label would sit on top of the fallback initials.
+        children == null &&
+          'group-data-[empty]/avatar:bg-transparent group-data-[empty]/avatar:opacity-100 group-data-[empty]/avatar:backdrop-blur-none',
         'disabled:pointer-events-none motion-reduce:transition-none',
         ctx.shape === 'circle' ? 'rounded-full' : 'rounded-md',
         className,

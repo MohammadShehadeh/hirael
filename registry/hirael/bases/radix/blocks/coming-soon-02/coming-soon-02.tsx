@@ -30,14 +30,16 @@ const Headline = () => {
       className="max-w-xl font-serif text-5xl leading-[1.04] font-medium tracking-tight sm:text-6xl md:text-7xl"
     >
       {words.map((word, i) => (
-        <span
-          key={`${word}-${i}`}
-          className={cn('inline-block', ENTER, i < half ? 'text-muted-foreground' : 'text-foreground')}
-          style={delay(60 + i * 40)}
-        >
-          {word}
+        <React.Fragment key={`${word}-${i}`}>
+          <span
+            className={cn('inline-block', ENTER, i < half ? 'text-muted-foreground' : 'text-foreground')}
+            style={delay(60 + i * 40)}
+          >
+            {word}
+          </span>
+          {/* Outside the span: trailing space inside an inline-block collapses. */}
           {i < words.length - 1 ? ' ' : null}
-        </span>
+        </React.Fragment>
       ))}
     </h1>
   );

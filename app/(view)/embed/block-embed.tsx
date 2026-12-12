@@ -6,6 +6,9 @@ import { REGISTRY_BY_NAME, entryCategorySlug, type RegistryBase } from '@/regist
 
 import { BlockEmbedShell } from './blocks/[category]/[block]/embed-shell';
 
+// Payment forms outside the login kind that need the same notice as the auth embeds.
+const PAYMENT_BLOCKS = new Set(['ecommerce-05']);
+
 export interface BlockEmbedProps {
   base: RegistryBase;
   category: string;
@@ -19,7 +22,7 @@ export const BlockEmbed = ({ base, category, block }: BlockEmbedProps) => {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: embedDirScript() }} />
-      <BlockEmbedShell hasDemoNotice={entry.blockKind === 'login'}>
+      <BlockEmbedShell hasDemoNotice={entry.blockKind === 'login' || PAYMENT_BLOCKS.has(entry.name)}>
         <RegistryBlock name={entry.name} base={base} />
       </BlockEmbedShell>
     </>

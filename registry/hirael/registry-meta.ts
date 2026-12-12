@@ -1226,6 +1226,75 @@ export const REGISTRY: RegistryEntryMeta[] = [
     cssVars: STATUS_CSS_VARS,
   },
   {
+    name: 'ecommerce-05',
+    title: 'Ecommerce 05',
+    subtitle: 'One-Page Checkout',
+    description:
+      'One-page checkout with contact, a shipping address that follows the country, delivery options with arrival dates, a card field with brand detection, an optional billing address, a discount code, live totals with tax, and an order confirmation.',
+    blockTagline: 'Address by country, Delivery dates, Live totals',
+    category: 'blocks',
+    blockKind: 'ecommerce',
+    files: [
+      {
+        path: 'blocks/ecommerce-05/ecommerce-05.tsx',
+        target: 'components/blocks/ecommerce-05.tsx',
+      },
+    ],
+    registryDependencies: [
+      'address-input',
+      'badge',
+      'button',
+      'checkbox',
+      'credit-card-input',
+      'field',
+      'input',
+      'input-group',
+      'radio-group',
+      'separator',
+      'spinner',
+    ],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'ecommerce-06',
+    title: 'Ecommerce 06',
+    subtitle: 'Product Reviews',
+    description:
+      'Product reviews with an average and a star breakdown that filters the list, sorting, helpful votes that count once per person, paging, and a write-a-review dialog that adds the review and updates the totals.',
+    blockTagline: 'Star filter, Helpful votes, Write a review',
+    category: 'blocks',
+    blockKind: 'ecommerce',
+    files: [
+      {
+        path: 'blocks/ecommerce-06/ecommerce-06.tsx',
+        target: 'components/blocks/ecommerce-06.tsx',
+      },
+    ],
+    registryDependencies: ['button', 'checkbox', 'dialog', 'field', 'input', 'rating', 'select', 'textarea'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'ecommerce-07',
+    title: 'Ecommerce 07',
+    subtitle: 'Product Quick View',
+    description:
+      'Product grid with a quick-view dialog: colour swatches, sizes that know what is sold out in each colour, a stock-capped quantity, add to bag with a live count, and arrows to browse the next product without closing.',
+    blockTagline: 'Quick view, Stock-aware sizes, Browse in dialog',
+    category: 'blocks',
+    blockKind: 'ecommerce',
+    files: [
+      {
+        path: 'blocks/ecommerce-07/ecommerce-07.tsx',
+        target: 'components/blocks/ecommerce-07.tsx',
+      },
+    ],
+    registryDependencies: ['badge', 'button', 'dialog', 'input-group', 'radio-group', 'rating', 'toggle-group'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
     name: 'dashboard-01',
     title: 'Dashboard 01',
     subtitle: 'Operations Dashboard',

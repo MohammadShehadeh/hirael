@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { EmbedDirection } from '../../../embed-direction';
 
 /**
- * Safe Browsing flagged the login demos (real forms on a public URL) as phishing without the notice. It stays visible
- * on a direct visit and hides inside the docs frame.
+ * Safe Browsing flagged the login demos (real forms on a public URL) as phishing without the notice, and the checkout
+ * block takes card details the same way. It stays visible on a direct visit and hides inside the docs frame.
  */
 export interface BlockEmbedShellProps {
   children: ReactNode;
@@ -31,7 +31,7 @@ export const BlockEmbedShell = ({ children, hasDemoNotice = false }: BlockEmbedS
           >
             Hirael
           </Link>{' '}
-          component library. This form doesn&apos;t submit; don&apos;t enter real credentials.
+          component library. This form doesn&apos;t submit; don&apos;t enter real credentials or card details.
         </div>
       )}
       <EmbedDirection>{children}</EmbedDirection>

@@ -96,24 +96,27 @@ const ContactBox = ({ title, description, className, children, icon, ...props }:
   return (
     <div
       data-slot="contact-box"
-      className={cn(ENTER, 'flex flex-col justify-between border-b border-border md:border-e md:border-b-0', className)}
+      className={cn(
+        ENTER,
+        'flex flex-col gap-10 border-b border-border p-6 md:border-e md:border-b-0 md:p-8',
+        className,
+      )}
       {...props}
     >
       <div
         data-slot="contact-box-header"
-        className={cn(
-          'flex items-center gap-x-3 border-b border-border bg-muted/50 p-4',
-          '[&_svg]:size-5 [&_svg]:text-muted-foreground',
-        )}
+        className="flex items-center gap-2 text-sm text-muted-foreground [&_svg]:size-4"
       >
         {icon}
-        <h3 className="text-sm font-medium tracking-wider uppercase">{title}</h3>
+        <h3>{title}</h3>
       </div>
-      <div data-slot="contact-box-body" className="flex flex-wrap items-center gap-x-2 gap-y-1 p-4 py-12">
-        {children}
-      </div>
-      <div data-slot="contact-box-footer" className="border-t border-border p-4">
-        <p className="text-sm text-muted-foreground">{description}</p>
+      <div className="mt-auto flex flex-col gap-2">
+        <div data-slot="contact-box-body" className="flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1">
+          {children}
+        </div>
+        <p data-slot="contact-box-footer" className="text-sm text-pretty text-muted-foreground">
+          {description}
+        </p>
       </div>
     </div>
   );
@@ -121,7 +124,7 @@ const ContactBox = ({ title, description, className, children, icon, ...props }:
 
 const Contact02 = () => {
   return (
-    <section data-slot="contact" className="relative mx-auto max-w-6xl border-x border-border bg-background">
+    <section data-slot="contact" className="relative mx-auto max-w-6xl border-x border-b border-border bg-background">
       <div data-slot="contact-header" className="flex grow flex-col justify-center gap-2 px-4 py-18 md:items-center">
         <h2 className={cn(ENTER, 'font-serif text-4xl font-medium tracking-tight md:text-5xl')}>Contact us</h2>
         <p style={stagger(1, 70)} className={cn(ENTER, 'text-base text-muted-foreground')}>
@@ -138,7 +141,7 @@ const Contact02 = () => {
           description="We respond to every note within a day."
           style={stagger(0, 60, 200)}
         >
-          <a href={`mailto:${EMAIL}`} className="text-sm font-medium tracking-wide hover:underline">
+          <a href={`mailto:${EMAIL}`} className="text-lg font-medium underline-offset-4 hover:underline">
             {EMAIL}
           </a>
           <CopyEmail email={EMAIL} />
@@ -147,10 +150,10 @@ const Contact02 = () => {
         <ContactBox
           icon={<MapPin />}
           title="Location"
-          description="A small team spread across three time zones."
+          description="A small team across Lisbon, Berlin and Dubai."
           style={stagger(1, 60, 200)}
         >
-          <span className="text-sm font-medium tracking-wide">Remote-first</span>
+          <span className="text-lg font-medium">Remote-first</span>
         </ContactBox>
 
         <ContactBox
@@ -168,10 +171,10 @@ const Contact02 = () => {
                 <a
                   key={link.label}
                   href={link.href}
-                  className="flex items-center gap-x-2 rounded-full border border-border bg-card px-3 py-1.5 shadow-sm transition-colors duration-150 ease-out hover:bg-accent"
+                  className="flex h-9 items-center gap-x-2 rounded-full border border-border bg-card px-3.5 shadow-xs transition-colors duration-150 ease-out hover:bg-accent"
                 >
-                  <Icon className="size-3.5 text-muted-foreground" />
-                  <span className="text-xs font-medium tracking-wide">{link.label}</span>
+                  <Icon className="size-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">{link.label}</span>
                 </a>
               );
             })}

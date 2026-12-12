@@ -287,6 +287,15 @@ const Header02 = ({ scrollRef, shrinkAt }: Header02Props) => {
   );
 };
 
+const PREVIEW_SECTIONS = [
+  { title: 'Install the source', body: 'One command copies the files into your repo. There is no package to update.' },
+  { title: 'Use your theme', body: 'Every part reads your shadcn tokens, so it matches the rest of your app.' },
+  { title: 'Two primitive sets', body: 'Pick Radix or Base UI. The props and the look are the same in both.' },
+  { title: 'Right to left', body: 'Logical properties and mirrored keys, with no extra configuration.' },
+  { title: 'Compound parts', body: 'Flat parts you can rearrange, wrap or leave out, like shadcn/ui itself.' },
+  { title: 'Light and dark', body: 'Both modes are checked before anything ships, in both primitive sets.' },
+] as const;
+
 // The preview frame grows to fit its content, so the window never scrolls. A
 // fixed-height scroll box gives the header something to shrink against.
 const Header02Preview = () => {
@@ -295,10 +304,24 @@ const Header02Preview = () => {
   return (
     <div ref={scrollRef} data-slot="header-02-preview" className="relative h-160 w-full overflow-y-auto bg-background">
       <Header02 scrollRef={scrollRef} />
-      <div aria-hidden className="mx-auto grid max-w-[1480px] gap-4 px-4 py-20 sm:grid-cols-2">
-        {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-40 rounded-lg border border-border bg-card" />
-        ))}
+      <div className="mx-auto flex max-w-[1480px] flex-col gap-16 px-4 pt-24 pb-20">
+        <div className="flex max-w-2xl flex-col gap-4">
+          <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+            The components shadcn/ui doesn&apos;t ship.
+          </h1>
+          <p className="max-w-xl text-base text-pretty text-muted-foreground">
+            Pickers, editors, uploaders and full page sections. Install the source and change whatever you need.
+          </p>
+        </div>
+        <div className="grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {PREVIEW_SECTIONS.map((section, index) => (
+            <div key={section.title} className="flex flex-col gap-2 border-t border-border pt-5">
+              <span className="text-xs text-muted-foreground tabular-nums">{String(index + 1).padStart(2, '0')}</span>
+              <h2 className="font-medium">{section.title}</h2>
+              <p className="text-sm text-pretty text-muted-foreground">{section.body}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

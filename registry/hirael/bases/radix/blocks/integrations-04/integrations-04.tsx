@@ -34,7 +34,7 @@ const SPOKES: readonly Spoke[] = [
   { name: 'Postgres', icon: Database, angle: 0, href: '#' },
   { name: 'Resend', icon: Mail, angle: 60, href: '#' },
   { name: 'S3', icon: Cloud, angle: 120, href: '#' },
-  { name: 'Git', icon: GitBranch, angle: 180, href: '#' },
+  { name: 'GitHub', icon: GitBranch, angle: 180, href: '#' },
   { name: 'Vault', icon: Lock, angle: 240, href: '#' },
   { name: 'Discord', icon: MessageCircle, angle: 300, href: '#' },
 ] as const;
@@ -114,12 +114,13 @@ const Integrations04 = () => {
               <a
                 key={spoke.name}
                 href={spoke.href}
-                aria-label={spoke.name}
-                title={spoke.name}
                 className="group absolute z-10 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-xs transition-[color,transform,box-shadow] duration-150 ease-out hover:-translate-y-[55%] hover:text-foreground hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:size-14"
                 style={{ left: `${(x / WIDTH) * 100}%`, top: `${(y / HEIGHT) * 100}%` }}
               >
                 <spoke.icon aria-hidden className="size-5 sm:size-6" />
+                <span className="pointer-events-none absolute top-full mt-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 group-hover:text-foreground">
+                  {spoke.name}
+                </span>
               </a>
             );
           })}

@@ -1,5 +1,6 @@
 import type * as React from 'react';
 import {
+  Check,
   CloudLightning,
   FilePenLine,
   GitMerge,
@@ -24,6 +25,8 @@ interface Service {
   title: string;
   description: string;
   features: readonly string[];
+  /** How long an engagement usually runs. */
+  length: string;
 }
 
 const SERVICES: readonly Service[] = [
@@ -32,36 +35,42 @@ const SERVICES: readonly Service[] = [
     title: 'Design system audit',
     description: 'A read of what you have today: tokens, components, and the gaps between Figma and code.',
     features: ['Token inventory', 'Component coverage map', 'Prioritized fixes'],
+    length: '2 weeks',
   },
   {
     icon: FilePenLine,
     title: 'Component library build',
     description: 'Accessible, typed components built on shadcn conventions and installed straight into your repo.',
     features: ['Compound APIs', 'Light and dark themes', 'RTL out of the box'],
+    length: '6 to 10 weeks',
   },
   {
     icon: GitMerge,
     title: 'Migration support',
     description: 'Move an existing UI kit onto tokens and primitives without a big-bang rewrite.',
     features: ['Incremental adoption', 'Codemods where they help', 'Parity checks'],
+    length: '4 to 8 weeks',
   },
   {
     icon: CloudLightning,
     title: 'Performance pass',
     description: 'Trim bundle size and render cost across the pages that matter most to your users.',
     features: ['Bundle analysis', 'Render profiling', 'Lazy-load plan'],
+    length: '1 week',
   },
   {
     icon: ShieldCheck,
     title: 'Accessibility review',
     description: 'Keyboard, screen reader, and contrast checks with concrete fixes, not just a report.',
     features: ['WCAG 2.2 AA', 'Focus order fixes', 'Screen reader scripts'],
+    length: '2 weeks',
   },
   {
     icon: TrendingUp,
     title: 'Team enablement',
     description: 'Docs, workshops, and review habits so the system keeps improving after we leave.',
     features: ['Contribution guide', 'Pairing sessions', 'Review checklist'],
+    length: 'Monthly',
   },
 ];
 
@@ -104,24 +113,37 @@ const Feature04 = () => {
                 key={service.title}
                 data-slot="feature-card"
                 style={stagger(i, 60, 180)}
-                className={cn(RISE, 'relative overflow-hidden rounded-lg border border-border bg-card p-5')}
+                className={cn(
+                  RISE,
+                  'group flex flex-col gap-5 rounded-xl border border-border bg-card p-6 transition-colors duration-200 hover:border-foreground/20',
+                )}
               >
-                <div
-                  aria-hidden
-                  className="pointer-events-none absolute inset-0 bg-[radial-gradient(260px_220px_at_20%_0%,color-mix(in_oklch,var(--primary)_20%,transparent),transparent_60%)]"
-                />
-                <div data-slot="feature-card-icon" className="relative mb-4 grid place-items-center">
-                  <Icon strokeWidth={1} className="size-14 text-foreground/90" />
+                <div className="flex items-center justify-between">
+                  <Icon
+                    data-slot="feature-card-icon"
+                    aria-hidden
+                    className="size-5 text-muted-foreground transition-colors duration-200 group-hover:text-foreground"
+                  />
+                  <span className="text-xs text-muted-foreground tabular-nums">{String(i + 1).padStart(2, '0')}</span>
                 </div>
-                <div className="relative flex flex-col gap-1.5">
+                <div className="flex flex-col gap-1.5">
                   <h3 className="font-semibold text-foreground">{service.title}</h3>
                   <p className="text-sm text-pretty text-muted-foreground">{service.description}</p>
-                  <ul className="mt-1 list-disc ps-4 text-sm text-muted-foreground">
-                    {service.features.map((feature) => (
-                      <li key={feature}>{feature}</li>
-                    ))}
-                  </ul>
                 </div>
+                <ul className="flex flex-col gap-2 text-sm">
+                  {service.features.map((feature) => (
+                    <li key={feature} className="flex items-center gap-2">
+                      <Check aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-auto flex justify-between gap-4 border-t border-border pt-4 text-sm">
+                  <span className="text-muted-foreground">Typical length</span>
+                  <span dir="auto" className="font-medium">
+                    {service.length}
+                  </span>
+                </p>
               </article>
             );
           })}

@@ -46,6 +46,14 @@ const Wordmark = () => (
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
+const PAGE_LINES: Record<string, string> = {
+  '#work': 'Selected projects from the last three years.',
+  '#services': 'Product design, design systems and front-end builds.',
+  '#studio': 'A small team in Dubai that builds interfaces to last.',
+  '#journal': 'Notes on process, tools and the work in between.',
+  '#contact': 'Tell us about the project. We reply within a day.',
+};
+
 interface MenuLinksProps {
   current: string;
   onNavigate: (href: string) => void;
@@ -162,8 +170,14 @@ const Header04 = () => {
         </div>
       </header>
 
-      <main className="mx-auto flex min-h-104 w-full max-w-6xl items-end px-6 pb-10 md:px-10">
-        <p className="text-sm text-muted-foreground">Open the menu and pick a page. You are on {currentLabel}.</p>
+      <main className="mx-auto flex min-h-104 w-full max-w-6xl flex-col justify-end gap-3 px-6 pb-12 md:px-10">
+        <div
+          key={current}
+          className="flex animate-in flex-col gap-3 duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] fill-mode-both fade-in slide-in-from-bottom-4 motion-reduce:animate-none"
+        >
+          <h1 className="text-5xl font-semibold tracking-tight sm:text-7xl">{currentLabel}</h1>
+          <p className="max-w-md text-base text-pretty text-muted-foreground">{PAGE_LINES[current]}</p>
+        </div>
       </main>
     </div>
   );

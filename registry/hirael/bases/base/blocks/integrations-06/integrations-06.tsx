@@ -11,19 +11,21 @@ const stagger = (index: number, step = 60, offset = 0): React.CSSProperties => (
 
 interface Tool {
   name: string;
+  /** What the tool is for, shown under its name. */
+  kind: string;
   icon: LucideIcon;
   href: string;
 }
 
 const TOOLS: readonly Tool[] = [
-  { name: 'Postgres', icon: Database, href: '#' },
-  { name: 'Git', icon: GitBranch, href: '#' },
-  { name: 'S3', icon: Cloud, href: '#' },
-  { name: 'Calendar', icon: Calendar, href: '#' },
-  { name: 'Docs', icon: FileText, href: '#' },
-  { name: 'Email', icon: Mail, href: '#' },
-  { name: 'Billing', icon: CreditCard, href: '#' },
-  { name: 'Alerts', icon: Bell, href: '#' },
+  { name: 'Postgres', kind: 'Database', icon: Database, href: '#' },
+  { name: 'GitHub', kind: 'Source', icon: GitBranch, href: '#' },
+  { name: 'S3', kind: 'Storage', icon: Cloud, href: '#' },
+  { name: 'Cal.com', kind: 'Scheduling', icon: Calendar, href: '#' },
+  { name: 'Notion', kind: 'Docs', icon: FileText, href: '#' },
+  { name: 'Resend', kind: 'Email', icon: Mail, href: '#' },
+  { name: 'Stripe', kind: 'Billing', icon: CreditCard, href: '#' },
+  { name: 'PagerDuty', kind: 'On-call', icon: Bell, href: '#' },
 ] as const;
 
 const MIDDLE = (TOOLS.length - 1) / 2;
@@ -70,15 +72,14 @@ const Integrations06 = () => {
           >
             <a
               href={tool.href}
-              aria-label={tool.name}
-              className="group relative flex size-16 items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground shadow-xs transition-[color,transform,box-shadow] duration-200 ease-out hover:-translate-y-1.5 hover:text-foreground hover:shadow-lg focus-visible:-translate-y-1.5 focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:size-24 sm:rounded-3xl"
+              className="group flex w-20 flex-col items-center gap-2.5 rounded-2xl outline-none sm:w-24"
             >
-              <tool.icon aria-hidden className="size-7 sm:size-9" />
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-full mt-2 text-center text-xs text-muted-foreground opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
-              >
-                {tool.name}
+              <span className="flex size-16 items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground shadow-xs transition-[color,transform,box-shadow] duration-200 ease-out group-hover:-translate-y-1.5 group-hover:text-foreground group-hover:shadow-lg group-focus-visible:-translate-y-1.5 group-focus-visible:text-foreground group-focus-visible:ring-2 group-focus-visible:ring-ring motion-reduce:transition-none sm:size-20 sm:rounded-3xl">
+                <tool.icon aria-hidden className="size-7 sm:size-8" />
+              </span>
+              <span className="flex flex-col items-center gap-0.5">
+                <span className="text-sm font-medium">{tool.name}</span>
+                <span className="text-xs text-muted-foreground">{tool.kind}</span>
               </span>
             </a>
           </li>

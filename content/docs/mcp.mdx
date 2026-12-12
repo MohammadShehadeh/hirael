@@ -32,6 +32,16 @@ Add the hirael multi-select and use it in the signup form.
 Build a landing page with @hirael/hero-10, @hirael/pricing-04 and @hirael/faq-06.
 ```
 
+## Add the agent skill
+
+The MCP server lets your editor install items. The Hirael skill teaches the agent how to use them: which registry your project needs, how to search it, which parts and props an item has, and how to keep what it installs on your theme. Install it with the [skills CLI](https://skills.sh):
+
+```bash
+npx skills add MohammadShehadeh/hirael
+```
+
+It works with Claude Code, Cursor, Codex and the other agents the CLI supports. The skill is a single Markdown file, [`skills/hirael/SKILL.md`](https://github.com/MohammadShehadeh/hirael/blob/main/skills/hirael/SKILL.md), so you can also read it or copy it into your agent's skills folder yourself.
+
 ## Share a page with any AI
 
 No MCP support, or using a chat assistant? Every item also has a Markdown version with its install command, usage, examples, full source and API table.

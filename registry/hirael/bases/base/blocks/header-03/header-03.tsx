@@ -337,8 +337,13 @@ const Header03 = () => {
         </div>
       </header>
 
-      <main className="mx-auto flex min-h-[28rem] w-full max-w-6xl items-end px-6 pb-10 md:px-10">
-        <p className="text-sm text-muted-foreground">Hover Product, Solutions or Resources to open a menu.</p>
+      <main className="mx-auto flex min-h-[28rem] w-full max-w-6xl flex-col justify-center gap-5 px-6 py-16 md:px-10">
+        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          Plan, build and ship from one workspace.
+        </h1>
+        <p className="max-w-xl text-base text-pretty text-muted-foreground">
+          Docs, tasks and releases live together, so the whole team works from the same plan.
+        </p>
       </main>
     </div>
   );

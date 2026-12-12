@@ -27,25 +27,31 @@ const stagger = (index: number, step = 60, offset = 0): React.CSSProperties => (
 
 interface Tool {
   name: string;
+  kind: string;
+  /** What the connection does, in one sentence. */
+  summary: string;
   icon: LucideIcon;
 }
 
 const TOOLS: readonly Tool[] = [
-  { name: 'Postgres', icon: Database },
-  { name: 'Git', icon: GitBranch },
-  { name: 'S3', icon: Cloud },
-  { name: 'Calendar', icon: Calendar },
-  { name: 'Docs', icon: FileText },
-  { name: 'Email', icon: Mail },
-  { name: 'Billing', icon: CreditCard },
-  { name: 'Alerts', icon: Bell },
-  { name: 'Webhooks', icon: Webhook },
+  { name: 'Postgres', kind: 'Database', summary: 'Mirror tables in both directions on every change.', icon: Database },
+  { name: 'GitHub', kind: 'Source', summary: 'Open a pull request when a record changes.', icon: GitBranch },
+  { name: 'S3', kind: 'Storage', summary: 'Store exports and attachments in your own bucket.', icon: Cloud },
+  { name: 'Cal.com', kind: 'Scheduling', summary: 'Turn booked meetings into tasks with an owner.', icon: Calendar },
+  { name: 'Notion', kind: 'Docs', summary: 'Keep specs and their status side by side.', icon: FileText },
+  { name: 'Resend', kind: 'Email', summary: 'Send a digest when the things you follow move.', icon: Mail },
+  { name: 'Stripe', kind: 'Billing', summary: 'Attach plans and invoices to every account.', icon: CreditCard },
+  { name: 'PagerDuty', kind: 'On-call', summary: 'Page the owner when a check fails twice.', icon: Bell },
+  { name: 'Webhooks', kind: 'Custom', summary: 'POST any event to a URL you control.', icon: Webhook },
 ] as const;
 
 const INTERVAL = 2400;
 
+const SWAP =
+  'animate-in fade-in slide-in-from-bottom-1 duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] fill-mode-both motion-reduce:animate-none';
+
 const Integrations07 = () => {
-  const [active, setActive] = React.useState(4);
+  const [active, setActive] = React.useState(0);
   const [paused, setPaused] = React.useState(false);
 
   React.useEffect(() => {
@@ -55,6 +61,9 @@ const Integrations07 = () => {
 
     return () => clearInterval(id);
   }, [paused]);
+
+  const featured = TOOLS[active];
+  const ActiveIcon = featured.icon;
 
   return (
     <section
@@ -87,7 +96,7 @@ const Integrations07 = () => {
           <div
             data-slot="integrations-grid"
             style={stagger(2, 60, 120)}
-            className={cn(ENTER, 'mx-auto flex w-full max-w-sm flex-col items-center gap-9')}
+            className={cn(ENTER, 'mx-auto flex w-full max-w-sm flex-col gap-9')}
             onMouseEnter={() => setPaused(true)}
             onMouseLeave={() => setPaused(false)}
             onFocus={() => setPaused(true)}
@@ -98,20 +107,31 @@ const Integrations07 = () => {
                 <li key={tool.name} className="nth-[3n+2]:translate-y-4">
                   <button
                     type="button"
-                    aria-label={tool.name}
                     aria-pressed={index === active}
                     data-active={index === active || undefined}
                     onClick={() => setActive(index)}
-                    className="flex aspect-square w-full items-center justify-center rounded-2xl border border-border bg-card text-muted-foreground/70 shadow-xs transition-[color,transform,box-shadow,border-color] duration-300 ease-out hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none data-active:scale-[1.06] data-active:border-primary/50 data-active:bg-primary/10 data-active:text-primary data-active:shadow-lg"
+                    className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-card text-muted-foreground shadow-xs transition-[color,transform,box-shadow,border-color] duration-300 ease-out hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none data-active:scale-[1.06] data-active:border-primary/50 data-active:bg-primary/10 data-active:text-primary data-active:shadow-lg"
                   >
-                    <tool.icon aria-hidden className="size-7 sm:size-8" />
+                    <tool.icon aria-hidden className="size-6 sm:size-7" />
+                    <span className="text-xs font-medium">{tool.name}</span>
                   </button>
                 </li>
               ))}
             </ul>
-            <p className="text-sm text-muted-foreground">
-              Featured <span className="font-medium text-foreground">{TOOLS[active].name}</span>
-            </p>
+            <div
+              data-slot="integrations-detail"
+              className="flex items-start gap-3 rounded-xl border border-border bg-card p-4 shadow-xs"
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                <ActiveIcon aria-hidden className="size-4.5" />
+              </span>
+              <div key={featured.name} className={cn(SWAP, 'flex min-w-0 flex-col gap-0.5')}>
+                <p className="text-sm font-medium">
+                  {featured.name} <span className="font-normal text-muted-foreground">{featured.kind}</span>
+                </p>
+                <p className="text-sm text-pretty text-muted-foreground">{featured.summary}</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>

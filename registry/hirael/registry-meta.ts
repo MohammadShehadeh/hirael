@@ -1443,7 +1443,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     title: 'Integrations 04',
     subtitle: 'Centered Hub Integrations',
     description:
-      'Centered integrations section: heading and copy above a hub with 6 linked tool tiles on straight spokes, with pulses travelling in and out along each line.',
+      'Centered integrations section: heading and copy above a hub with 6 named tool tiles on straight spokes, with pulses travelling in and out along each line.',
     blockTagline: 'Centered hub, 6 spokes, travelling pulses',
     category: 'blocks',
     blockKind: 'integrations',
@@ -1461,7 +1461,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     title: 'Integrations 05',
     subtitle: 'Two-Way Sync Integrations',
     description:
-      'Centered integrations section with three source tools on one side and three targets on the other, joined to a central hub by curved paths that carry travelling pulses.',
+      'Centered integrations section with three named source tools on one side and three targets on the other, joined to a central hub by curved paths that carry travelling pulses.',
     blockTagline: 'Curved pipeline, sources to targets, pulses',
     category: 'blocks',
     blockKind: 'integrations',
@@ -1479,7 +1479,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     title: 'Integrations 06',
     subtitle: 'Floating Tiles Integrations',
     description:
-      'Centered integrations section with a row of tool tiles hung on a shallow arc over a faded grid, each lifting on hover.',
+      'Centered integrations section with a row of tool tiles hung on a shallow arc over a faded grid, each named with its category and lifting on hover.',
     blockTagline: 'Arced tile row, faded grid, hover lift',
     category: 'blocks',
     blockKind: 'integrations',
@@ -1497,7 +1497,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     title: 'Integrations 07',
     subtitle: 'Featured Tool Integrations',
     description:
-      'Two-column integrations section with copy and a call to action beside a 3 by 3 tile grid whose featured tile cycles on its own, pauses on hover and focus, and can be picked directly.',
+      'Two-column integrations section with copy and a call to action beside a 3 by 3 grid of named tool tiles. The featured tool cycles on its own, pauses on hover and focus, can be picked directly, and shows what it syncs in a card below.',
     blockTagline: 'Copy + 3x3 grid, cycling featured tile',
     category: 'blocks',
     blockKind: 'integrations',
@@ -1515,7 +1515,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     title: 'Integrations 08',
     subtitle: 'Logo Row Integrations',
     description:
-      'Minimal integrations section: a short heading, a single row of tool icons and a link to the full list.',
+      'Minimal integrations section: a short heading, a row of named tool pills with a count of the rest, and a link to the full list.',
     blockTagline: 'Heading, one icon row, link',
     category: 'blocks',
     blockKind: 'integrations',
@@ -3305,7 +3305,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     title: 'App Shell 06',
     subtitle: 'Nested App Sidebar',
     description:
-      'A nested app sidebar for shadcn/ui. Open a project or settings and the whole sidebar slides to its own links, like the Vercel dashboard, instead of expanding a dropdown. A back row slides out again, the breadcrumb follows the path, and multi-level menus go as deep as you need. Built from sidebar tokens, so it takes on your theme.',
+      'A nested app sidebar for shadcn/ui. Open a project or settings and the whole sidebar slides to its own links, like the Vercel dashboard, instead of expanding a dropdown. A back row slides out again, the breadcrumb follows the path, and multi-level menus go as deep as you need. The page shows stats and recent activity for the workspace or the open project. Built from sidebar tokens, so it takes on your theme.',
     blockTagline: 'Multi-level sidebar that slides to each section',
     category: 'blocks',
     blockKind: 'app-shell',
@@ -3528,7 +3528,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     title: 'Feature 04',
     subtitle: 'Services Card Grid',
     description:
-      'Services grid: a pill badge, title and intro over a three-column set of cards, each with a large thin icon, title, blurb and a three-point bullet list, lit by a static primary radial glow. Cards rise in with a staggered CSS entrance.',
+      'Services grid: a pill badge, title and intro over a three-column set of numbered cards, each with a small icon, title, blurb, a checked list of what is included and the typical length of the engagement. Cards rise in with a staggered CSS entrance.',
     blockTagline: 'Icon cards, primary glow, bullet list',
     category: 'blocks',
     blockKind: 'feature',
@@ -3793,7 +3793,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     title: 'Feature 07',
     subtitle: 'Problem Framing Cards',
     description:
-      'Problem-framing trio: a badge and serif headline with a muted second half above three cards, each an orb icon in concentric rings with a soft radial glow, a title and a short description. Cards fade up in sequence, stilled under reduced motion.',
+      'Problem-framing trio: a badge and serif headline with a muted second half above three cards. Each card opens with a small scene of the problem (a YAML file with a bad indent, a run of retried builds, a chat asking who knows the config), then a number, title and short description. Cards fade up in sequence, stilled under reduced motion.',
     blockTagline: 'Orb icons, concentric rings, staggered reveal',
     category: 'blocks',
     blockKind: 'feature',

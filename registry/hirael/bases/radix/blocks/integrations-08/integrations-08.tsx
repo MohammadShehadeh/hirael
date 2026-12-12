@@ -29,14 +29,16 @@ interface Tool {
 
 const TOOLS: readonly Tool[] = [
   { name: 'Postgres', icon: Database, href: '#' },
-  { name: 'Git', icon: GitBranch, href: '#' },
+  { name: 'GitHub', icon: GitBranch, href: '#' },
   { name: 'S3', icon: Cloud, href: '#' },
-  { name: 'Calendar', icon: Calendar, href: '#' },
-  { name: 'Docs', icon: FileText, href: '#' },
-  { name: 'Email', icon: Mail, href: '#' },
-  { name: 'Billing', icon: CreditCard, href: '#' },
-  { name: 'Alerts', icon: Bell, href: '#' },
+  { name: 'Cal.com', icon: Calendar, href: '#' },
+  { name: 'Notion', icon: FileText, href: '#' },
+  { name: 'Resend', icon: Mail, href: '#' },
+  { name: 'Stripe', icon: CreditCard, href: '#' },
+  { name: 'PagerDuty', icon: Bell, href: '#' },
 ] as const;
+
+const MORE = 40;
 
 const Integrations08 = () => {
   return (
@@ -54,26 +56,34 @@ const Integrations08 = () => {
           Works with the tools you already use
         </h2>
 
+        <p style={stagger(2)} className={cn(ENTER, 'mt-4 max-w-md text-base text-pretty text-muted-foreground')}>
+          Connect a tool once and Hirael keeps it in sync. No SDK, no glue code.
+        </p>
+
         <ul
           data-slot="integrations-list"
           aria-label="Supported integrations"
-          className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-4 rounded-3xl border border-border bg-card/40 px-8 py-5"
+          className="mt-10 flex flex-wrap items-center justify-center gap-2.5"
         >
           {TOOLS.map((tool, index) => (
-            <li key={tool.name} style={stagger(index, 50, 160)} className={ENTER}>
+            <li key={tool.name} style={stagger(index, 40, 160)} className={ENTER}>
               <a
                 href={tool.href}
-                aria-label={tool.name}
-                title={tool.name}
-                className="flex size-9 items-center justify-center rounded-md text-muted-foreground transition-[color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-border bg-card ps-3 pe-4 text-sm font-medium text-foreground shadow-xs transition-[border-color,background-color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:border-foreground/20 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
               >
-                <tool.icon aria-hidden className="size-7" />
+                <tool.icon aria-hidden className="size-4 text-muted-foreground" />
+                {tool.name}
               </a>
             </li>
           ))}
+          <li style={stagger(TOOLS.length, 40, 160)} className={ENTER}>
+            <span className="inline-flex h-10 items-center rounded-full border border-dashed border-border px-4 text-sm text-muted-foreground tabular-nums">
+              +{MORE} more
+            </span>
+          </li>
         </ul>
 
-        <Button asChild style={stagger(TOOLS.length, 50, 160)} className={cn(ENTER, 'group mt-10')}>
+        <Button asChild style={stagger(TOOLS.length + 1, 40, 160)} className={cn(ENTER, 'group mt-10')}>
           <a href="#">
             See all integrations
             <ArrowRight className="size-4 transition-transform duration-150 ease-out group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />

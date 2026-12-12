@@ -29,14 +29,14 @@ interface Tool {
 
 const SOURCES: readonly Tool[] = [
   { name: 'Postgres', icon: Database, href: '#' },
-  { name: 'Calendar', icon: Calendar, href: '#' },
-  { name: 'Docs', icon: FileText, href: '#' },
+  { name: 'Cal.com', icon: Calendar, href: '#' },
+  { name: 'Notion', icon: FileText, href: '#' },
 ] as const;
 
 const TARGETS: readonly Tool[] = [
-  { name: 'Email', icon: Mail, href: '#' },
-  { name: 'Alerts', icon: Bell, href: '#' },
-  { name: 'Billing', icon: CreditCard, href: '#' },
+  { name: 'Resend', icon: Mail, href: '#' },
+  { name: 'PagerDuty', icon: Bell, href: '#' },
+  { name: 'Stripe', icon: CreditCard, href: '#' },
 ] as const;
 
 // Path and tile coordinates share one 900 x 400 space. The diagram keeps that aspect ratio,
@@ -60,12 +60,13 @@ const Tile = ({ tool, left, top }: TileProps) => {
   return (
     <a
       href={tool.href}
-      aria-label={tool.name}
-      title={tool.name}
-      className="absolute z-10 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-xs transition-[color,transform,box-shadow] duration-150 ease-out hover:-translate-y-[55%] hover:text-foreground hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:size-16"
+      className="group absolute z-10 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-xs transition-[color,transform,box-shadow] duration-150 ease-out hover:-translate-y-[55%] hover:text-foreground hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none sm:size-16"
       style={{ left: `${left}%`, top: `${top}%` }}
     >
       <tool.icon aria-hidden className="size-5 sm:size-7" />
+      <span className="pointer-events-none absolute top-full mt-1.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors duration-150 group-hover:text-foreground">
+        {tool.name}
+      </span>
     </a>
   );
 };
@@ -99,6 +100,10 @@ const Integrations05 = () => {
         style={stagger(3)}
         className={cn(ENTER, 'mx-auto mt-12 w-full max-w-4xl px-4 sm:mt-16')}
       >
+        <div className="flex justify-between pb-4 text-xs text-muted-foreground uppercase">
+          <span>Pulls from</span>
+          <span>Pushes to</span>
+        </div>
         <div className="relative aspect-[9/4] w-full">
           <svg
             aria-hidden

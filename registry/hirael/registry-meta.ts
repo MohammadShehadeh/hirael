@@ -32,6 +32,8 @@ export type BlockKind =
   | 'careers'
   | 'blog'
   | 'ecommerce'
+  | 'booking'
+  | 'profile'
   | 'dashboard'
   | 'integrations'
   | 'image-gallery'
@@ -1293,6 +1295,60 @@ export const REGISTRY: RegistryEntryMeta[] = [
     registryDependencies: ['badge', 'button', 'dialog', 'input-group', 'radio-group', 'rating', 'toggle-group'],
     dependencies: ['lucide-react'],
     cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'booking-01',
+    title: 'Booking 01',
+    subtitle: 'Session Booking Flow',
+    description:
+      'A three-step booking flow: pick a session, then a day and a free start time, then your details. The summary follows each choice, the form checks the name and email and focuses the first problem, and the confirmation offers a calendar invite to download.',
+    blockTagline: 'Session picker, Time slots, Calendar invite',
+    category: 'blocks',
+    blockKind: 'booking',
+    files: [
+      {
+        path: 'blocks/booking-01/booking-01.tsx',
+        target: 'components/blocks/booking-01.tsx',
+      },
+    ],
+    registryDependencies: ['button', 'field', 'input', 'radio-group', 'textarea', 'time-slot-picker'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'profile-01',
+    title: 'Profile 01',
+    subtitle: 'User Profile Page',
+    description:
+      'A profile page with a cover, avatar, bio, location and links, a Follow button that updates the follower count, a copy-link button and a Message action. Tabs hold pinned projects with a year of contributions as a heatmap, a project list you can search, and an activity timeline.',
+    blockTagline: 'Follow, Contribution graph, Project search',
+    category: 'blocks',
+    blockKind: 'profile',
+    files: [
+      {
+        path: 'blocks/profile-01/profile-01.tsx',
+        target: 'components/blocks/profile-01.tsx',
+      },
+    ],
+    registryDependencies: ['avatar', 'button', 'calendar-heatmap', 'input-group', 'tabs'],
+    dependencies: ['lucide-react'],
+  },
+  {
+    name: 'comparison-05',
+    title: 'Comparison 05',
+    subtitle: 'Benchmark Bar Chart',
+    description:
+      'Benchmark section that compares build times with three alternatives as horizontal bars. A toggle switches between full build, incremental build and test suite, the bars resize to the new times, and the headline works out how many times faster you are than the next best. A disclosure explains the method.',
+    blockTagline: 'Metric toggle, Animated bars, Speedup headline',
+    category: 'blocks',
+    blockKind: 'comparison',
+    files: [
+      {
+        path: 'blocks/comparison-05/comparison-05.tsx',
+        target: 'components/blocks/comparison-05.tsx',
+      },
+    ],
+    registryDependencies: ['toggle-group'],
   },
   {
     name: 'dashboard-01',
@@ -5785,6 +5841,8 @@ export const BLOCK_KIND_LABELS: Record<BlockKind, string> = {
   careers: 'Careers',
   blog: 'Blog',
   ecommerce: 'E-commerce',
+  booking: 'Booking',
+  profile: 'Profile',
   dashboard: 'Dashboard',
   integrations: 'Integrations',
   'image-gallery': 'Image gallery',
@@ -5841,6 +5899,8 @@ export const BLOCKS_BY_KIND = (() => {
     careers: [],
     blog: [],
     ecommerce: [],
+    booking: [],
+    profile: [],
     dashboard: [],
     integrations: [],
     'image-gallery': [],
@@ -5887,6 +5947,8 @@ export const BLOCK_KIND_ORDER: BlockKind[] = [
   'careers',
   'blog',
   'ecommerce',
+  'booking',
+  'profile',
   'dashboard',
   'integrations',
   'image-gallery',
@@ -5954,6 +6016,8 @@ export const BLOCK_KIND_SLUGS: Record<BlockKind, string> = {
   careers: 'careers',
   blog: 'blog',
   ecommerce: 'ecommerce',
+  booking: 'booking',
+  profile: 'profile',
   dashboard: 'dashboard',
   integrations: 'integrations',
   'image-gallery': 'image-gallery',

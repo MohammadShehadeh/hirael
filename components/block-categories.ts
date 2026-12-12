@@ -185,6 +185,22 @@ export const CATEGORY_REGISTRY: CategoryMeta[] = [
     description: 'Image galleries in masonry, grid and carousel layouts that keep their rhythm as images change.',
   },
   {
+    slug: 'booking',
+    group: 'app',
+    title: 'Booking',
+    blockKind: 'booking',
+    description:
+      'Booking flows: pick a service, a day and a free time slot, add your details and get a confirmation with a calendar invite.',
+  },
+  {
+    slug: 'profile',
+    group: 'app',
+    title: 'Profile',
+    blockKind: 'profile',
+    description:
+      'Profile pages with a header, follow and message actions, stats, pinned work, a contribution graph and an activity feed.',
+  },
+  {
     slug: 'integrations',
     group: 'app',
     title: 'Integrations',

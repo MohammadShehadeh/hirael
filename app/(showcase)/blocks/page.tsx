@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 
-import { BlockCatalog } from '@/components/block-showcase';
+import { BlockShowcase } from '@/components/block-showcase';
 import { CollectionJsonLd } from '@/components/collection-json-ld';
 import { PageHeader } from '@/components/page-header';
 import { listingMetadata } from '@/lib/seo';
@@ -27,7 +27,7 @@ export default function BlocksIndex() {
   const blocks = REGISTRY.filter((r) => r.category === 'blocks');
 
   return (
-    <div className="container flex flex-col gap-10 py-10 sm:gap-12 sm:py-12 md:py-14">
+    <div className="container flex flex-col gap-14 py-16 sm:gap-16 sm:py-20">
       <CollectionJsonLd
         id="blocks-index"
         path="/blocks"
@@ -45,7 +45,7 @@ export default function BlocksIndex() {
         </p>
       </PageHeader>
 
-      <BlockCatalog />
+      <BlockShowcase />
     </div>
   );
 }

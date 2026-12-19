@@ -3,17 +3,17 @@
 Build pipeline for the registry. `registry/hirael/registry-meta.ts` is the
 single source of truth; everything below derives from it and is git-ignored.
 
-| Command               | Script                                     | Reads                                          | Writes                                           |
-| --------------------- | ------------------------------------------ | ---------------------------------------------- | ------------------------------------------------ |
-| `pnpm registry:gen`   | `build-registry.mts`                       | `registry-meta.ts`, item source                | `registry.json`, `registry.base.json`            |
-|                       | `build-llms.mts`                           | `registry-meta.ts`                             | `public/llms.txt`                                |
-| `pnpm registry:props` | `extract-props.mts`                        | component source (Radix tree)                  | `registry/hirael/registry-props.json`            |
-| `pnpm check:registry` | `check-registry.mts`                       | `registry-meta.ts`, both base trees            | nothing (exits 1 on problems)                    |
-| `pnpm registry:build` | `shadcn build` ×2, then `stamp-source.mts` | `registry*.json`, item source                  | `public/r/*.json`, `public/r/base/*.json`        |
-| `pnpm registry:md`    | `build-markdown.mts`                       | item source, examples, `registry-props.json`   | `public/r/*.md`, `public/r/base/*.md`            |
-| `pnpm check:install`  | `check-install.mts`                        | `public/r/**/*.json` (rebuilds first)          | nothing (exits 1 on problems)                    |
-| `pnpm check:health`   | `check-health.mts`                         | `public/r/**/*.json` (rebuilds first), network | nothing (exits 1 on problems)                    |
-| `pnpm og:shots`       | `capture-og-shots.mts`                     | the built site in `out/` (run `pnpm build`)    | `public/previews/{dark,light}/*.jpg` (committed) |
+| Command               | Script                                     | Reads                                          | Writes                                    |
+| --------------------- | ------------------------------------------ | ---------------------------------------------- | ----------------------------------------- |
+| `pnpm registry:gen`   | `build-registry.mts`                       | `registry-meta.ts`, item source                | `registry.json`, `registry.base.json`     |
+|                       | `build-llms.mts`                           | `registry-meta.ts`                             | `public/llms.txt`                         |
+| `pnpm registry:props` | `extract-props.mts`                        | component source (Radix tree)                  | `registry/hirael/registry-props.json`     |
+| `pnpm check:registry` | `check-registry.mts`                       | `registry-meta.ts`, both base trees            | nothing (exits 1 on problems)             |
+| `pnpm registry:build` | `shadcn build` ×2, then `stamp-source.mts` | `registry*.json`, item source                  | `public/r/*.json`, `public/r/base/*.json` |
+| `pnpm registry:md`    | `build-markdown.mts`                       | item source, examples, `registry-props.json`   | `public/r/*.md`, `public/r/base/*.md`     |
+| `pnpm check:install`  | `check-install.mts`                        | `public/r/**/*.json` (rebuilds first)          | nothing (exits 1 on problems)             |
+| `pnpm check:health`   | `check-health.mts`                         | `public/r/**/*.json` (rebuilds first), network | nothing (exits 1 on problems)             |
+| `pnpm og:shots`       | `capture-og-shots.mts`                     | the built site in `out/` (run `pnpm build`)    | `content/og-shots/*.jpg` (committed)      |
 
 Order matters, and `package.json` encodes it:
 

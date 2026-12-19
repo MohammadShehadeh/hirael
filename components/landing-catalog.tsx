@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 
-import { ShotThumbnail } from '@/components/block-showcase';
+import { BlockPreview } from '@/components/block-preview';
 import { DemoCard } from '@/components/demo-card';
 import { NewBadge } from '@/components/new-badge';
 import type { CatalogKind, LatestCatalog } from '@/lib/detail-extras';
@@ -44,7 +44,9 @@ const FramedPreviewCard = ({ item: { entry, addedAt } }: FramedPreviewCardProps)
       href={entryHref(entry)}
       className="group flex flex-col overflow-hidden rounded-sm border border-border bg-background transition-colors outline-none hover:border-foreground/40 focus-visible:border-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
-      <ShotThumbnail name={entry.name} className="aspect-video border-b border-border" />
+      <div className="aspect-video overflow-hidden border-b border-border">
+        <BlockPreview entry={entry} fill />
+      </div>
       <span className="flex items-center justify-between gap-2 px-4 py-3">
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-medium tracking-tight">{entry.title}</span>

@@ -33,7 +33,7 @@ const ITEMS: LineItem[] = [
     quantity: 1,
     unitPrice: 2400,
   },
-  { description: 'Component build', detail: 'Data grid, event calendar, flow canvas', quantity: 3, unitPrice: 1150 },
+  { description: 'Component build', detail: 'Data grid, diff viewer, location picker', quantity: 3, unitPrice: 1150 },
   { description: 'Workshop', detail: 'Half day, remote, up to 12 people', quantity: 1, unitPrice: 900 },
   { description: 'Support hours', detail: 'Billed in hours, December', quantity: 6, unitPrice: 120 },
 ];

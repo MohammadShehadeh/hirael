@@ -51,9 +51,7 @@ export type BlockKind =
   | 'bento'
   | 'chat'
   | 'location'
-  | 'menu'
   | 'help-center'
-  | 'legal'
   | 'invoice'
   | 'inbox';
 
@@ -135,16 +133,6 @@ export const REGISTRY: RegistryEntryMeta[] = [
     files: [{ path: 'components/number-range.tsx' }],
     registryDependencies: ['slider', 'input-group', 'use-controllable-state'],
     dependencies: [],
-  },
-  {
-    name: 'event-calendar',
-    title: 'Event Calendar',
-    description:
-      'Month and week calendar for events. Drag an event to another day, or to another time in week view, and it keeps its length. Prev, next and today buttons, a view toggle, a "more" link on full days, and click handlers for events and empty slots.',
-    category: 'pickers',
-    files: [{ path: 'components/event-calendar.tsx' }],
-    registryDependencies: ['button', 'segmented-control', 'use-controllable-state'],
-    dependencies: ['@dnd-kit/core', 'date-fns', 'lucide-react'],
   },
   {
     name: 'year-picker',
@@ -1389,25 +1377,6 @@ export const REGISTRY: RegistryEntryMeta[] = [
     cssVars: STATUS_CSS_VARS,
   },
   {
-    name: 'menu-01',
-    title: 'Menu 01',
-    subtitle: 'Restaurant Menu',
-    description:
-      'A restaurant menu with course links that follow your scroll, dietary filters, prices and dietary tags. Add dishes as you read and the order panel keeps a running total with service, ready to place for pickup.',
-    blockTagline: 'Course links, Dietary filters, Running total',
-    category: 'blocks',
-    blockKind: 'menu',
-    files: [
-      {
-        path: 'blocks/menu-01/menu-01.tsx',
-        target: 'components/blocks/menu-01.tsx',
-      },
-    ],
-    registryDependencies: ['badge', 'button', 'separator', 'toggle'],
-    dependencies: ['lucide-react'],
-    cssVars: STATUS_CSS_VARS,
-  },
-  {
     name: 'help-center-01',
     title: 'Help Center 01',
     subtitle: 'Help Center Home',
@@ -1423,44 +1392,6 @@ export const REGISTRY: RegistryEntryMeta[] = [
       },
     ],
     registryDependencies: ['accordion', 'button', 'input-group'],
-    dependencies: ['lucide-react'],
-    cssVars: STATUS_CSS_VARS,
-  },
-  {
-    name: 'legal-01',
-    title: 'Legal 01',
-    subtitle: 'Terms of Service',
-    description:
-      'A terms of service page: the short version in plain words up top, numbered sections, a table of contents that follows your scroll, the last-updated date, and a print button.',
-    blockTagline: 'Plain summary, Section contents, Print',
-    category: 'blocks',
-    blockKind: 'legal',
-    files: [
-      {
-        path: 'blocks/legal-01/legal-01.tsx',
-        target: 'components/blocks/legal-01.tsx',
-      },
-    ],
-    registryDependencies: ['button'],
-    dependencies: ['lucide-react'],
-    cssVars: STATUS_CSS_VARS,
-  },
-  {
-    name: 'agent-run-01',
-    title: 'Agent Run 01',
-    subtitle: 'Agent Run Trace',
-    description:
-      'An AI agent run laid out as a trace: each thinking step and tool call on a shared timeline, with total time, tokens and cost. Select a step for its input and output. The run pauses before sending email until you allow or deny it, and the answer changes with your choice.',
-    blockTagline: 'Step timeline, Tool approval, Token cost',
-    category: 'blocks',
-    blockKind: 'ai',
-    files: [
-      {
-        path: 'blocks/agent-run-01/agent-run-01.tsx',
-        target: 'components/blocks/agent-run-01.tsx',
-      },
-    ],
-    registryDependencies: ['button', 'tool-call'],
     dependencies: ['lucide-react'],
     cssVars: STATUS_CSS_VARS,
   },
@@ -4555,16 +4486,6 @@ export const REGISTRY: RegistryEntryMeta[] = [
     cssVars: STATUS_CSS_VARS,
   },
   {
-    name: 'flow-canvas',
-    title: 'Flow Canvas',
-    description:
-      'Node editor for workflows and agent pipelines, built on React Flow and themed from your tokens. A card node with icon, kind, status dot and handles, plus a dotted background, zoom controls, a minimap and a panel for your own actions. Drag to connect, select and press Delete to remove.',
-    category: 'data',
-    files: [{ path: 'components/flow-canvas.tsx' }],
-    dependencies: ['@xyflow/react'],
-    cssVars: STATUS_CSS_VARS,
-  },
-  {
     name: 'kanban',
     title: 'Kanban',
     description:
@@ -5691,16 +5612,6 @@ export const REGISTRY: RegistryEntryMeta[] = [
     dependencies: ['lucide-react'],
   },
   {
-    name: 'markdown',
-    title: 'Markdown',
-    description:
-      'Renders Markdown from a model or a user with your theme: headings, lists, task lists, tables on the shadcn Table, quotes, links that open in a new tab and code blocks with their language and a copy button. While streaming it closes half-written code blocks, bold and links, and shows a caret.',
-    category: 'ai',
-    files: [{ path: 'components/markdown.tsx' }],
-    registryDependencies: ['copy-button', 'table'],
-    dependencies: ['react-markdown', 'remark-gfm'],
-  },
-  {
     name: 'reasoning',
     title: 'Reasoning',
     description:
@@ -6072,9 +5983,7 @@ export const BLOCK_KIND_LABELS: Record<BlockKind, string> = {
   ecommerce: 'E-commerce',
   booking: 'Booking',
   location: 'Locations',
-  menu: 'Menu',
   'help-center': 'Help center',
-  legal: 'Legal',
   invoice: 'Invoice',
   inbox: 'Inbox',
   profile: 'Profile',
@@ -6136,9 +6045,7 @@ export const BLOCKS_BY_KIND = (() => {
     ecommerce: [],
     booking: [],
     location: [],
-    menu: [],
     'help-center': [],
-    legal: [],
     invoice: [],
     inbox: [],
     profile: [],
@@ -6186,9 +6093,7 @@ export const BLOCK_KIND_ORDER: BlockKind[] = [
   'logo-cloud',
   'contact',
   'location',
-  'menu',
   'help-center',
-  'legal',
   'careers',
   'blog',
   'ecommerce',
@@ -6265,9 +6170,7 @@ export const BLOCK_KIND_SLUGS: Record<BlockKind, string> = {
   ecommerce: 'ecommerce',
   booking: 'booking',
   location: 'location',
-  menu: 'menu',
   'help-center': 'help-center',
-  legal: 'legal',
   invoice: 'invoice',
   inbox: 'inbox',
   profile: 'profile',

@@ -171,28 +171,12 @@ export const CATEGORY_REGISTRY: CategoryMeta[] = [
       'Store and office locators: a searchable list beside a map, open-now status from real hours, and directions for each place.',
   },
   {
-    slug: 'menu',
-    group: 'site',
-    title: 'Menu',
-    blockKind: 'menu',
-    description:
-      'Restaurant and cafe menus: sections you can jump between, dietary filters, prices and an order you can build as you read.',
-  },
-  {
     slug: 'help-center',
     group: 'site',
     title: 'Help Center',
     blockKind: 'help-center',
     description:
       'Help center pages: a search that filters articles as you type, topics with article counts, popular questions and a way to reach support.',
-  },
-  {
-    slug: 'legal',
-    group: 'site',
-    title: 'Legal',
-    blockKind: 'legal',
-    description:
-      'Terms and privacy pages: a plain summary up top, numbered sections, a table of contents that follows your scroll, and a last-updated date.',
   },
   {
     slug: 'careers',

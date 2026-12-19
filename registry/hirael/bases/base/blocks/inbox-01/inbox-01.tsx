@@ -66,7 +66,7 @@ const MAILS: Mail[] = [
     id: 'm4',
     from: 'GitHub',
     email: 'noreply@github.example',
-    subject: 'Pull request merged: event calendar week view',
+    subject: 'Pull request merged: data grid range paste',
     body: 'Your pull request was merged into main. 14 files changed, 3 checks passed.',
     received: 'Yesterday',
     folder: 'inbox',

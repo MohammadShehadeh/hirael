@@ -1,18 +1,16 @@
 // Runs in `pnpm og:shots`, after `pnpm build`. Screenshots every block and template preview from the
-// built site, in dark and light, into public/previews/<theme>/. The catalog shows them as thumbnails
-// and the social cards frame the dark ones. Run it again when an item changes how it looks, and commit
-// the images: the deploy build has no browser to take them.
+// built site into content/og-shots/, where their social cards frame them. Run it again when an item
+// changes how it looks, and commit the images: the deploy build has no browser to take them.
 //
-//   pnpm og:shots                  every block and template, both themes
-//   pnpm og:shots --items=a,b      only these items
-//   pnpm og:shots --themes=light   only this theme
+//   pnpm og:shots                every block and template
+//   pnpm og:shots --items=a,b    only these items
 
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import path from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
 
-import { OG_SHOT_SIZE, SHOTS_DIR, SHOT_THEMES, needsOgShot, ogShotPath, type ShotTheme } from '@/lib/og-shots';
+import { OG_SHOTS_DIR, OG_SHOT_SIZE, needsOgShot, ogShotPath } from '@/lib/og-shots';
 import { REGISTRY, entryEmbedHref, type RegistryEntryMeta } from '@/registry/hirael/registry-meta';
 
 import { ROOT } from './shared.mts';
@@ -98,17 +96,13 @@ const waitUntilStill = async (page: Page) => {
   }
 };
 
-const capture = async (browser: Browser, origin: string, entry: RegistryEntryMeta, theme: ShotTheme) => {
+const capture = async (browser: Browser, origin: string, entry: RegistryEntryMeta) => {
   const page = await browser.newPage({ viewport: VIEWPORT, deviceScaleFactor: SCALE });
   try {
-    await page.goto(`${origin}${entryEmbedHref(entry)}?static=1&fit=1&theme=${theme}`, {
-      waitUntil: 'load',
+    await page.goto(`${origin}${entryEmbedHref(entry)}?static=1&fit=1&theme=dark`, {
+      waitUntil: 'networkidle',
       timeout: NAVIGATION_TIMEOUT_MS,
     });
-    // A live map keeps fetching tiles, so the network may never go quiet; the still-frame check below decides.
-    await page
-      .waitForLoadState('networkidle', { timeout: NAVIGATION_TIMEOUT_MS })
-      .catch(() => console.warn(`  ${entry.name} (${theme}): network never went idle, captured anyway`));
     await page.evaluate(async () => {
       await document.fonts.ready;
     });
@@ -124,7 +118,7 @@ const capture = async (browser: Browser, origin: string, entry: RegistryEntryMet
         undefined,
         { timeout: ANIMATION_TIMEOUT_MS },
       )
-      .catch(() => console.warn(`  ${entry.name} (${theme}): an entrance is still running, captured anyway`));
+      .catch(() => console.warn(`  ${entry.name}: an entrance is still running, captured anyway`));
     await page.waitForTimeout(SHADER_SETTLE_MS);
     // With fit=1 the page is only as tall as the block, so a small one centres instead of sitting on top.
     await page.evaluate(() => {
@@ -133,7 +127,7 @@ const capture = async (browser: Browser, origin: string, entry: RegistryEntryMet
       if (gap > 0) document.body.style.paddingTop = `${gap / 2}px`;
     });
     await waitUntilStill(page);
-    await page.screenshot({ path: ogShotPath(entry.name, theme), type: 'jpeg', quality: 80, scale: 'device' });
+    await page.screenshot({ path: ogShotPath(entry.name), type: 'jpeg', quality: 80, scale: 'device' });
   } finally {
     await page.close();
   }
@@ -152,26 +146,18 @@ if (!existsSync(OUT_DIR)) {
   process.exit(1);
 }
 
-const selectedThemes = (): ShotTheme[] => {
-  if (!args.themes) return [...SHOT_THEMES];
-  const names = args.themes.split(',');
-
-  return SHOT_THEMES.filter((theme) => names.includes(theme));
-};
-
 const entries = selectedEntries();
-const jobs = selectedThemes().flatMap((theme) => entries.map((entry) => ({ entry, theme })));
-for (const theme of SHOT_THEMES) mkdirSync(path.join(SHOTS_DIR, theme), { recursive: true });
+mkdirSync(OG_SHOTS_DIR, { recursive: true });
 const server = await serveOut();
 const browser = await chromium.launch();
 
 try {
   const origin = serverOrigin(server);
-  for (let index = 0; index < jobs.length; index += CONCURRENCY) {
-    const batch = jobs.slice(index, index + CONCURRENCY);
-    await Promise.all(batch.map(({ entry, theme }) => capture(browser, origin, entry, theme)));
+  for (let index = 0; index < entries.length; index += CONCURRENCY) {
+    const batch = entries.slice(index, index + CONCURRENCY);
+    await Promise.all(batch.map((entry) => capture(browser, origin, entry)));
     console.log(
-      `  ${Math.min(index + CONCURRENCY, jobs.length)}/${jobs.length} ${batch.map(({ entry, theme }) => `${entry.name} (${theme})`).join(', ')}`,
+      `  ${Math.min(index + CONCURRENCY, entries.length)}/${entries.length} ${batch.map((entry) => entry.name).join(', ')}`,
     );
   }
 } finally {
@@ -179,4 +165,4 @@ try {
   server.close();
 }
 
-console.log(`✓ ${jobs.length} screenshot(s) in ${path.relative(ROOT, SHOTS_DIR)}`);
+console.log(`✓ ${entries.length} screenshot(s) in ${path.relative(ROOT, OG_SHOTS_DIR)}`);

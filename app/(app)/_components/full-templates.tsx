@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 
-import { ShotThumbnail } from '@/components/block-showcase';
+import { BlockPreview } from '@/components/block-preview';
 import { SectionHeading } from '@/components/page-header';
 import { REGISTRY_BY_NAME, TEMPLATES, entryHref } from '@/registry/hirael/registry-meta';
 import { Button } from '@/registry/hirael/bases/radix/ui/button';
@@ -28,7 +28,7 @@ export const FullTemplates = () => {
                 href={entryHref(entry)}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card/55 transition-colors outline-none hover:border-foreground/40 focus-visible:border-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
-                <ShotThumbnail name={entry.name} className="aspect-video border-b border-border" />
+                <BlockPreview entry={entry} />
                 <div className="flex flex-col gap-1.5 p-5">
                   <span className="flex items-center justify-between gap-2">
                     <span className="text-base font-medium tracking-tight">{entry.title}</span>

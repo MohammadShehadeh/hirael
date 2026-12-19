@@ -94,8 +94,9 @@ const inGamut = (rgb: Rgb) => rgb.every((c) => c >= -1e-4 && c <= 1 + 1e-4);
 const oklchToSrgb = (color: Oklch): Rgb => {
   let lo = 0;
   let hi = color.c;
-  if (inGamut(oklchToLinearSrgb(color))) lo = color.c;
-  else {
+  if (inGamut(oklchToLinearSrgb(color))) {
+    lo = color.c;
+  } else {
     for (let i = 0; i < 24; i++) {
       const mid = (lo + hi) / 2;
       if (inGamut(oklchToLinearSrgb({ ...color, c: mid }))) lo = mid;

@@ -155,8 +155,9 @@ const Survey04 = () => {
   ];
 
   const handleChangeItem = (next: string) => {
-    if (isQuestionId(next))
+    if (isQuestionId(next)) {
       setDirection(ORDER.indexOf(next) < ORDER.findIndex((id) => id === item) ? 'back' : 'forward');
+    }
     setItem(next);
   };
 

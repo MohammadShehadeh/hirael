@@ -303,9 +303,11 @@ const withinOneEdit = (a: string, b: string) => {
       continue;
     }
     if (++edits > 1) return false;
-    if (a.length > b.length) i++;
-    else if (a.length < b.length) j++;
-    else {
+    if (a.length > b.length) {
+      i++;
+    } else if (a.length < b.length) {
+      j++;
+    } else {
       i++;
       j++;
     }

@@ -73,7 +73,7 @@ const TOPICS: Topic[] = [
   },
 ];
 
-const ARTICLES = TOPICS.flatMap((topic) => topic.articles.map((title) => ({ title, topic: topic.title })));
+const allArticles = TOPICS.flatMap((topic) => topic.articles.map((title) => ({ title, topic: topic.title })));
 
 const POPULAR = [
   {
@@ -117,7 +117,7 @@ interface SearchResultsProps {
 
 const SearchResults = ({ query, onClear }: SearchResultsProps) => {
   const needle = query.trim().toLowerCase();
-  const results = ARTICLES.filter((article) => article.title.toLowerCase().includes(needle));
+  const results = allArticles.filter((article) => article.title.toLowerCase().includes(needle));
 
   return (
     <div className={cn(SWAP, 'mx-auto flex w-full max-w-xl flex-col gap-3')}>
@@ -250,7 +250,7 @@ const HelpCenter01 = () => {
             </InputGroup>
           </div>
           <p style={stagger(2)} className={cn(ENTER, 'text-sm text-muted-foreground')}>
-            {ARTICLES.length} articles in {TOPICS.length} topics
+            {allArticles.length} articles in {TOPICS.length} topics
           </p>
         </div>
         {query.trim() && <SearchResults key="results" query={query} onClear={() => setQuery('')} />}

@@ -291,7 +291,7 @@ const usePlaceSearch = (query: string) => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       setState((current) => ({ status: 'loading', previous: listedPlaces(current) }));
-      geocode(trimmed, controller.signal)
+      void geocode(trimmed, controller.signal)
         .then((places) => setState({ status: 'done', places }))
         .catch(() => {
           if (!controller.signal.aborted) setState({ status: 'done', places: [] });
@@ -353,7 +353,7 @@ export interface LocationPickerSearchProps extends Omit<React.ComponentProps<'in
   onPlaceSelect?: (place: Place) => void;
 }
 
-const LIST_STEPS = new Map([
+const listSteps = new Map([
   ['ArrowDown', 1],
   ['ArrowUp', -1],
 ]);
@@ -364,7 +364,6 @@ interface ResultKeysOptions {
   onClose: () => void;
 }
 
-/** Arrow keys move through the results, Enter picks one and Escape closes the list. */
 const useResultKeys = ({ places, onPick, onClose }: ResultKeysOptions) => {
   const [highlighted, setHighlighted] = React.useState(0);
 
@@ -382,7 +381,7 @@ const useResultKeys = ({ places, onPick, onClose }: ResultKeysOptions) => {
       return;
     }
 
-    const step = LIST_STEPS.get(event.key);
+    const step = listSteps.get(event.key);
     if (!step) return;
 
     event.preventDefault();
@@ -460,7 +459,6 @@ export interface LocationPickerLocateProps extends React.ComponentProps<typeof B
   errorMessage?: string;
 }
 
-/** Moves the pin to the visitor's position, once they allow it. */
 const LocationPickerLocate = ({
   children = 'Use my location',
   errorMessage = 'Couldn’t get your location',

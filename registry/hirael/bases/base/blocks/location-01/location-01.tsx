@@ -111,7 +111,7 @@ const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frid
 const WEEKDAY_INDEX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
 // One formatter per store, built once: each reads the clock in that store's own time zone.
-const STORE_CLOCKS = new Map(
+const storeClocks = new Map(
   STORES.map((store) => [
     store.id,
     new Intl.DateTimeFormat('en-US', {
@@ -126,9 +126,8 @@ const STORE_CLOCKS = new Map(
 
 const clock = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
 
-/** The weekday and hour it is right now where the store is. */
 const localTime = (store: Store, now: number) => {
-  const formatter = STORE_CLOCKS.get(store.id);
+  const formatter = storeClocks.get(store.id);
   if (!formatter) throw new Error(`No clock for store ${store.id}`);
 
   const parts = formatter.formatToParts(now);

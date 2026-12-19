@@ -53,6 +53,8 @@ const eslintConfig = [
       'react-hooks/refs': 'warn',
       // Automatic JSX runtime: JSX doesn't read `React`, so an unused `import * as React` should be reported.
       'react/jsx-uses-react': 'off',
+      // A one-line if takes no braces; a body on the next line always does, and an if/else chain matches.
+      curly: ['error', 'multi-line', 'consistent'],
     },
   },
   {

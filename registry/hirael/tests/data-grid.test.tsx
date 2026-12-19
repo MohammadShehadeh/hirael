@@ -22,48 +22,61 @@ const ROWS = [
   { name: 'Paper', qty: 10, paid: true },
 ];
 
+describe.each(Object.entries(registry))('DataGrid values (%s)', (_, { parseCellValue, serializeRange }) => {
+  it('should parse typed text into the column type', () => {
+    expect(parseCellValue({ key: 'n', header: 'N', type: 'number' }, '$1,250.5')).toBe(1250.5);
+    expect(parseCellValue({ key: 'n', header: 'N', type: 'number' }, 'abc')).toBeNull();
+    expect(parseCellValue({ key: 's', header: 'S', type: 'select', options: ['A'] }, 'B')).toBeNull();
+    expect(parseCellValue({ key: 'c', header: 'C', type: 'checkbox' }, 'yes')).toBe(true);
+  });
+  it('should copy a range as tab separated rows', () => {
+    expect(serializeRange(ROWS, COLUMNS, { top: 0, bottom: 1, left: 0, right: 1 })).toBe('Pens\t4\nPaper\t10');
+  });
+});
+
+describe.each(Object.entries(registry))('DataGrid editing (%s)', (_, { DataGrid, DataGridTable }) => {
+  it('should edit a cell by typing and move down on Enter', async () => {
+    const user = userEvent.setup();
+    const onRowsChange = vi.fn();
+    render(
+      <DataGrid columns={COLUMNS} defaultRows={ROWS} onRowsChange={onRowsChange}>
+        <DataGridTable />
+      </DataGrid>,
+    );
+    await user.click(screen.getByText('4'));
+    await user.keyboard('7{Enter}');
+    expect(onRowsChange).toHaveBeenLastCalledWith([{ ...ROWS[0], qty: 7 }, ROWS[1]]);
+    expect(screen.getByText('10').closest('td')).toHaveAttribute('data-active');
+  });
+  it('should cancel an edit on Escape', async () => {
+    const user = userEvent.setup();
+    const onRowsChange = vi.fn();
+    render(
+      <DataGrid columns={COLUMNS} defaultRows={ROWS} onRowsChange={onRowsChange}>
+        <DataGridTable />
+      </DataGrid>,
+    );
+    await user.click(screen.getByText('Pens'));
+    await user.keyboard('Pencils{Escape}');
+    expect(onRowsChange).not.toHaveBeenCalled();
+    expect(screen.getByText('Pens')).toBeInTheDocument();
+  });
+  it('should clear the selected cells', async () => {
+    const user = userEvent.setup();
+    render(
+      <DataGrid columns={COLUMNS} defaultRows={ROWS}>
+        <DataGridTable />
+      </DataGrid>,
+    );
+    await user.click(screen.getByText('Pens'));
+    await user.keyboard('{Delete}');
+    expect(screen.queryByText('Pens')).not.toBeInTheDocument();
+  });
+});
+
 describe.each(Object.entries(registry))(
-  'DataGrid (%s)',
-  (_, { DataGrid, DataGridAddRow, DataGridSelectionSummary, DataGridTable, parseCellValue, serializeRange }) => {
-    it('should parse typed text into the column type', () => {
-      expect(parseCellValue({ key: 'n', header: 'N', type: 'number' }, '$1,250.5')).toBe(1250.5);
-      expect(parseCellValue({ key: 'n', header: 'N', type: 'number' }, 'abc')).toBeNull();
-      expect(parseCellValue({ key: 's', header: 'S', type: 'select', options: ['A'] }, 'B')).toBeNull();
-      expect(parseCellValue({ key: 'c', header: 'C', type: 'checkbox' }, 'yes')).toBe(true);
-    });
-
-    it('should copy a range as tab separated rows', () => {
-      expect(serializeRange(ROWS, COLUMNS, { top: 0, bottom: 1, left: 0, right: 1 })).toBe('Pens\t4\nPaper\t10');
-    });
-
-    it('should edit a cell by typing and move down on Enter', async () => {
-      const user = userEvent.setup();
-      const onRowsChange = vi.fn();
-      render(
-        <DataGrid columns={COLUMNS} defaultRows={ROWS} onRowsChange={onRowsChange}>
-          <DataGridTable />
-        </DataGrid>,
-      );
-      await user.click(screen.getByText('4'));
-      await user.keyboard('7{Enter}');
-      expect(onRowsChange).toHaveBeenLastCalledWith([{ ...ROWS[0], qty: 7 }, ROWS[1]]);
-      expect(screen.getByText('10').closest('td')).toHaveAttribute('data-active');
-    });
-
-    it('should cancel an edit on Escape', async () => {
-      const user = userEvent.setup();
-      const onRowsChange = vi.fn();
-      render(
-        <DataGrid columns={COLUMNS} defaultRows={ROWS} onRowsChange={onRowsChange}>
-          <DataGridTable />
-        </DataGrid>,
-      );
-      await user.click(screen.getByText('Pens'));
-      await user.keyboard('Pencils{Escape}');
-      expect(onRowsChange).not.toHaveBeenCalled();
-      expect(screen.getByText('Pens')).toBeInTheDocument();
-    });
-
+  'DataGrid selection and rows (%s)',
+  (_, { DataGrid, DataGridAddRow, DataGridSelectionSummary, DataGridTable }) => {
     it('should sum the selected numbers', async () => {
       const user = userEvent.setup();
       render(
@@ -76,19 +89,6 @@ describe.each(Object.entries(registry))(
       await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
       expect(screen.getByText('2 selected, sum 14')).toBeInTheDocument();
     });
-
-    it('should clear the selected cells', async () => {
-      const user = userEvent.setup();
-      render(
-        <DataGrid columns={COLUMNS} defaultRows={ROWS}>
-          <DataGridTable />
-        </DataGrid>,
-      );
-      await user.click(screen.getByText('Pens'));
-      await user.keyboard('{Delete}');
-      expect(screen.queryByText('Pens')).not.toBeInTheDocument();
-    });
-
     it('should append a row', async () => {
       const user = userEvent.setup();
       render(

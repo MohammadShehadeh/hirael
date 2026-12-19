@@ -68,7 +68,6 @@ interface SessionHandlers {
   onStop: (blob: Blob, duration: number) => void;
 }
 
-/** Starts recording the stream and samples its level every `SAMPLE_MS` until the recorder stops. */
 const openSession = (stream: MediaStream, { onLevel, onStop }: SessionHandlers): Session => {
   const context = new AudioContext();
   const analyser = context.createAnalyser();
@@ -99,7 +98,6 @@ const openSession = (stream: MediaStream, { onLevel, onStop }: SessionHandlers):
 
 const silentLevels = () => Array<number>(BARS).fill(0);
 
-/** The live recording session, closed if the component unmounts mid-take. */
 const useSession = () => {
   const sessionRef = React.useRef<Session | null>(null);
 
@@ -124,8 +122,6 @@ interface UseVoiceRecorderOptions {
   onRecordingComplete?: (recording: VoiceRecording) => void;
 }
 
-/** Microphone recording with live input levels, for building your own recorder UI. */
-/** The microphone stream, or the status that explains why there isn't one. */
 const requestMicrophone = async (): Promise<MediaStream | 'unsupported' | 'denied'> => {
   if (!isRecordingSupported()) return 'unsupported';
 
@@ -141,7 +137,7 @@ const closeSession = (session: Session) => {
   releaseSession(session);
 };
 
-/** Holds the last recording and revokes its object URL whenever it's replaced. */
+// Each replaced recording revokes its object URL, or the audio blob stays in memory.
 const useRecording = () => {
   const [recording, setRecording] = React.useState<VoiceRecording | null>(null);
 
@@ -153,7 +149,6 @@ const useRecording = () => {
   return [recording, replaceRecording] as const;
 };
 
-/** The live waveform while recording, settling into the whole take's shape when it ends. */
 const useWaveform = () => {
   const [levels, setLevels] = React.useState(silentLevels);
   const [elapsed, setElapsed] = React.useState(0);
@@ -179,6 +174,7 @@ const useWaveform = () => {
   return { levels, elapsed, record, settle, reset };
 };
 
+/** Microphone recording with live input levels, for building your own recorder UI. */
 export const useVoiceRecorder = ({ maxDuration = 120_000, onRecordingComplete }: UseVoiceRecorderOptions = {}) => {
   const [status, setStatus] = React.useState<VoiceRecorderStatus>('idle');
   const [recording, replaceRecording] = useRecording();
@@ -412,7 +408,6 @@ export interface VoiceRecorderMessageProps extends React.ComponentProps<'p'> {
   unsupportedMessage?: string;
 }
 
-/** Explains why recording can't start; renders nothing otherwise. */
 const VoiceRecorderMessage = ({
   deniedMessage = 'Microphone access was blocked. Allow it in the browser to record.',
   unsupportedMessage = 'This browser can’t record audio.',

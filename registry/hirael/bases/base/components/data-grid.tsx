@@ -147,7 +147,7 @@ const ARROW_DELTAS: Record<string, CellPosition> = {
   ArrowRight: { row: 0, col: 1 },
 };
 
-/** What a key press means for the grid while no cell is being edited. Arrows mirror in right-to-left layouts. */
+// Arrows mirror in right-to-left layouts.
 const commandForKey = (event: React.KeyboardEvent, column: DataGridColumn, isRtl: boolean): GridCommand => {
   const arrow = ARROW_DELTAS[event.key];
   if (arrow) {
@@ -237,7 +237,6 @@ const DataGrid = ({
   );
 };
 
-/** Selecting, writing and the edit lifecycle, shared by the grid's key handling and its cells. */
 const useGridActions = () => {
   const { columns, rows, setRows, selection, setSelection, editing, setEditing, draft, setDraft, gridRef } =
     useDataGrid();
@@ -437,7 +436,6 @@ const DataGridHeader = ({ columns }: DataGridHeaderProps) => (
   </thead>
 );
 
-/** Keyboard, clipboard and focus handling for the grid element. */
 const useGridHandlers = (actions: GridActions) => {
   const { columns, rows, selection, setSelection, editing } = useDataGrid();
   const range = selection ? rangeOf(selection) : null;

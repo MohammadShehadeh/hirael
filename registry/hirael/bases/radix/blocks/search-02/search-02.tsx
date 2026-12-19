@@ -251,8 +251,9 @@ const Search02 = () => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target;
-      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select')))
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest('input, textarea, select'))) {
         return;
+      }
       event.preventDefault();
       inputRef.current?.focus();
     };

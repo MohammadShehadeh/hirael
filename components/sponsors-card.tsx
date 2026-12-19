@@ -19,9 +19,7 @@ const tileClassName =
 // preview the full width, so the card moves to the bottom of the sidebar there.
 const sponsorsPlacement = (pathname: string): 'rail' | 'column' | 'sidebar' => {
   if (/^\/blocks\/[^/]+(\/[^/]+)?$/.test(pathname) || /^\/templates\/[^/]+$/.test(pathname)) return 'sidebar';
-  if (/^\/(components|utilities)\/[^/]+\/[^/]+$/.test(pathname) || /^\/docs(\/[^/]+)?$/.test(pathname)) {
-    return 'column';
-  }
+  if (/^\/(components|utilities)\/[^/]+\/[^/]+$/.test(pathname) || /^\/docs(\/[^/]+)?$/.test(pathname)) return 'column';
 
   return 'rail';
 };

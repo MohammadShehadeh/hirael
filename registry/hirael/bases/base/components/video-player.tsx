@@ -210,8 +210,9 @@ const VideoPlayer = ({ idleDelay = 2500, className, children, onPointerMove, ...
     props.onKeyDown?.(event);
     wake();
     if (event.defaultPrevented) return;
-    if (event.target instanceof Element && event.target.closest("button, input, textarea, select, [role='slider']"))
+    if (event.target instanceof Element && event.target.closest("button, input, textarea, select, [role='slider']")) {
       return;
+    }
     if (event.key === ' ' || event.key === 'k') {
       event.preventDefault();
       toggle();

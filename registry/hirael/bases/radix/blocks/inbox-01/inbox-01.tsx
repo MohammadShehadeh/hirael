@@ -141,7 +141,6 @@ interface Toast {
   undo?: Mail[];
 }
 
-/** A short-lived status message that clears itself. */
 const useToast = () => {
   const [toast, setToast] = React.useState<Toast | null>(null);
 
@@ -419,7 +418,6 @@ const ToastBar = ({ toast, onUndo }: ToastBarProps) => (
   </div>
 );
 
-/** The mail list with the actions that change it; archive and delete keep a snapshot for Undo. */
 const useMailbox = () => {
   const [mails, setMails] = React.useState(MAILS);
   const [toast, setToast] = useToast();

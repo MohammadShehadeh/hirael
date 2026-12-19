@@ -56,7 +56,6 @@ const pairWords = (removed: DiffLine[], added: DiffLine[]) => {
   }
 };
 
-/** Every line of the comparison in order, numbered on the side or sides it exists on. */
 export const computeDiffLines = (oldValue: string, newValue: string): DiffLine[] => {
   // Without a final newline the last line would differ from the same text followed by more lines.
   const withNewline = (value: string) => (value === '' || value.endsWith('\n') ? value : `${value}\n`);

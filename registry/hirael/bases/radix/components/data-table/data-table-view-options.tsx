@@ -9,6 +9,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from '@/registry/hirael/bases/radix/ui/command';
 import type { DataTableFeatures } from './data-table-features';
 import { Popover, PopoverContent, PopoverTrigger } from '@/registry/hirael/bases/radix/ui/popover';
@@ -59,9 +60,9 @@ export const DataTableViewOptions = <TData extends RowData>({
               {columns.map((column) => (
                 <CommandItem key={column.id} onSelect={() => column.toggleVisibility(!column.getIsVisible())}>
                   <span className="truncate">{column.columnDef.meta?.label ?? column.id}</span>
-                  <Check
-                    className={cn('ms-auto size-4 shrink-0', column.getIsVisible() ? 'opacity-100' : 'opacity-0')}
-                  />
+                  <CommandShortcut>
+                    <Check className={cn('size-4', column.getIsVisible() ? 'opacity-100' : 'opacity-0')} />
+                  </CommandShortcut>
                 </CommandItem>
               ))}
             </CommandGroup>

@@ -11,6 +11,7 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
+  CommandShortcut,
 } from '@/registry/hirael/bases/base/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/registry/hirael/bases/base/ui/popover';
 import { Separator } from '@/registry/hirael/bases/base/ui/separator';
@@ -143,7 +144,9 @@ export const DataTableFacetedFilter = <TData extends RowData, TValue extends Cel
                     {option.icon && <option.icon />}
                     <span className="truncate">{option.label}</span>
                     {option.count != null && option.count > 0 && (
-                      <span className="ms-auto text-xs tabular-nums">{option.count}</span>
+                      <CommandShortcut>
+                        <span className="tracking-normal tabular-nums">{option.count}</span>
+                      </CommandShortcut>
                     )}
                   </CommandItem>
                 );

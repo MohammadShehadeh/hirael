@@ -1,13 +1,9 @@
 ---
-title: App templates, a data grid, an event calendar and eight new blocks
+title: A data grid, an event calendar and eight new blocks
 version: 8.11.0
 date: 2026-12-19
-description: 'Four app templates that follow your theme, seven new components from a data grid to a location picker, eight new blocks, and screenshot thumbnails across the catalog.'
+description: 'Seven new components from a data grid to a location picker, eight new blocks, and screenshot thumbnails across the catalog.'
 added:
-  - saas-app
-  - storefront
-  - chat-app
-  - docs-site
   - data-grid
   - event-calendar
   - diff-viewer
@@ -24,6 +20,8 @@ added:
   - legal-01
   - agent-run-01
 updated:
+  - command-palette
+  - data-table
   - pricing-01
   - pricing-03
   - portfolio
@@ -31,19 +29,6 @@ updated:
 
 Added:
 
-- **Templates for apps, not only landing pages.** All four use your own theme
-  and font, so they match the rest of your product as soon as you install them.
-  - **SaaS App**: an overview with metrics and a revenue chart, a customers
-    table with filters and a detail panel, a project board, a calendar,
-    billing with plans and invoices, and settings with team invites.
-  - **Storefront**: a catalog with categories and sorting, product pages with
-    colours, sizes and reviews, a bag with a promo code, and a checkout.
-  - **Chat App**: grouped and pinned conversations, file and voice
-    attachments, a model picker, and answers that stream with their reasoning,
-    tool calls and sources.
-  - **Docs Site**: search across pages and headings, live component previews,
-    install commands for each package manager, props tables, a changelog, and
-    a contents list that follows your place.
 - **Data Grid**, a table you edit like a spreadsheet: type on a cell to edit it,
   move with the arrow keys, and copy and paste ranges to and from Excel or
   Google Sheets.
@@ -77,3 +62,8 @@ Fixed:
 - Template previews load only the fonts they use.
 - **Portfolio**: the rotating role in the hero uses the same font as the rest
   of the sentence.
+- **Command Palette** opens with any shadcn style. Newer styles, and the Base UI
+  version on this site, threw an error when it opened. Shortcuts and arrows sit
+  at the end of each row again.
+- **Data Table**: in the Base UI version, the filter counts and the column
+  checkmarks sit at the end of each row instead of in the middle.

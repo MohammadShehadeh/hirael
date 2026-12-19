@@ -137,6 +137,7 @@
   font-family: --theme(--font-serif);
   font-weight: 400;
   letter-spacing: --theme(--tracking-tight);
+  text-wrap: balance;
   font-feature-settings:
     'liga' 1,
     'calt' 1;

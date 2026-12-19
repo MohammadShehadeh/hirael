@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Check } from 'lucide-react';
 
+import { Badge } from '@/registry/hirael/bases/radix/ui/badge';
 import { Button } from '@/registry/hirael/bases/radix/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/registry/hirael/bases/radix/ui/card';
 import { Separator } from '@/registry/hirael/bases/radix/ui/separator';
@@ -124,16 +125,17 @@ const Pricing01 = () => {
                       }
                     : undefined),
                 }}
-                className={cn(ENTER, 'relative')}
+                className={ENTER}
               >
-                {tier.featured && (
-                  <span className="absolute end-6 -top-2.5 inline-flex items-center rounded-full border border-border bg-background px-2.5 py-0.5 text-xs text-foreground uppercase">
-                    Most popular
-                  </span>
-                )}
-
                 <CardHeader className="flex flex-col">
-                  <h3 className="text-xs font-normal text-muted-foreground uppercase">{tier.name}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs font-normal text-muted-foreground uppercase">{tier.name}</h3>
+                    {tier.featured && (
+                      <Badge variant="outline" className="ms-auto">
+                        Most popular
+                      </Badge>
+                    )}
+                  </div>
                   <div key={billing} data-slot="pricing-price" className={cn(SWAP, 'flex flex-col gap-1')}>
                     <div className="flex items-baseline gap-1">
                       <span dir="ltr" className="text-4xl font-semibold tracking-[-0.04em] tabular-nums">

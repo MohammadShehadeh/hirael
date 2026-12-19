@@ -163,6 +163,38 @@ export const CATEGORY_REGISTRY: CategoryMeta[] = [
     description: 'Contact sections with split form-and-info layouts, map embeds and inline support panels.',
   },
   {
+    slug: 'location',
+    group: 'site',
+    title: 'Locations',
+    blockKind: 'location',
+    description:
+      'Store and office locators: a searchable list beside a map, open-now status from real hours, and directions for each place.',
+  },
+  {
+    slug: 'menu',
+    group: 'site',
+    title: 'Menu',
+    blockKind: 'menu',
+    description:
+      'Restaurant and cafe menus: sections you can jump between, dietary filters, prices and an order you can build as you read.',
+  },
+  {
+    slug: 'help-center',
+    group: 'site',
+    title: 'Help Center',
+    blockKind: 'help-center',
+    description:
+      'Help center pages: a search that filters articles as you type, topics with article counts, popular questions and a way to reach support.',
+  },
+  {
+    slug: 'legal',
+    group: 'site',
+    title: 'Legal',
+    blockKind: 'legal',
+    description:
+      'Terms and privacy pages: a plain summary up top, numbered sections, a table of contents that follows your scroll, and a last-updated date.',
+  },
+  {
     slug: 'careers',
     group: 'site',
     title: 'Careers',
@@ -183,6 +215,22 @@ export const CATEGORY_REGISTRY: CategoryMeta[] = [
     title: 'Image Gallery',
     blockKind: 'image-gallery',
     description: 'Image galleries in masonry, grid and carousel layouts that keep their rhythm as images change.',
+  },
+  {
+    slug: 'invoice',
+    group: 'app',
+    title: 'Invoice',
+    blockKind: 'invoice',
+    description:
+      'Invoices that work: line items that add up with tax and discount, a status that changes when it is paid, a payment link and a print-ready layout.',
+  },
+  {
+    slug: 'inbox',
+    group: 'app',
+    title: 'Inbox',
+    blockKind: 'inbox',
+    description:
+      'Mail and message inboxes: folders with unread counts, a searchable list, a reading pane with reply, and star, archive and undo.',
   },
   {
     slug: 'booking',

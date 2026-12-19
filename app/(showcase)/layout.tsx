@@ -1,5 +1,4 @@
 import { DocsHeader } from '@/components/docs-header';
-import { DocsTabsBar } from '@/components/docs-tabs-bar';
 import { DocsSidebar } from '@/components/sidebar';
 import { SiteFooterCompact } from '@/components/site-footer';
 import { RepoStarsProvider } from '@/components/repo-stars';
@@ -23,7 +22,6 @@ export default async function ShowcaseLayout({ children }: ShowcaseLayoutProps) 
     <RepoStarsProvider value={stars}>
       <div className="flex min-h-svh flex-col">
         <DocsHeader stars={stars} releases={releases} />
-        <DocsTabsBar />
         <div className="mx-auto flex w-full max-w-page flex-1">
           <DocsSidebar releases={releases} />
           <div className="relative flex min-w-0 flex-1 flex-col">

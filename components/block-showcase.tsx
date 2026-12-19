@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type * as React from 'react';
 
 import { cn } from '@/lib/utils';
+import { shotUrl } from '@/lib/og-shots';
 import { CATEGORIES_BY_GROUP } from '@/components/block-categories';
 import { SectionLabel } from '@/components/page-header';
 import { BLOCKS_BY_KIND } from '@/registry/hirael/registry-meta';
@@ -769,6 +770,90 @@ export const BlockShowcase = () => {
                     </div>
                     <div className="@container relative z-10 flex-1 overflow-hidden border-t border-border/70">
                       {ART[category.slug] ?? FALLBACK_ART}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+};
+
+interface ShotThumbnailProps {
+  name: string;
+  className?: string;
+}
+
+/** A block or template's screenshot in the visitor's theme; the other theme's image stays hidden and unloaded. */
+export const ShotThumbnail = ({ name, className }: ShotThumbnailProps) => {
+  return (
+    <div className={cn('relative aspect-[1088/466] overflow-hidden bg-muted', className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static export, images are unoptimized */}
+      <img
+        src={shotUrl(name, 'light')}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="size-full object-cover object-top transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] dark:hidden"
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- static export, images are unoptimized */}
+      <img
+        src={shotUrl(name, 'dark')}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        className="hidden size-full object-cover object-top transition-transform duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.02] dark:block"
+      />
+    </div>
+  );
+};
+
+/** The /blocks index: each category shown by a screenshot of its first block. */
+export const BlockCatalog = () => {
+  return (
+    <div className="flex flex-col gap-12 sm:gap-14">
+      {CATEGORIES_BY_GROUP.map(({ group, label, categories }) => {
+        const blockCount = categories.reduce(
+          (sum, category) => sum + (category.blockKind ? BLOCKS_BY_KIND[category.blockKind].length : 0),
+          0,
+        );
+
+        return (
+          <section key={group} className="flex flex-col gap-5">
+            <div className="flex items-baseline justify-between border-b border-border pb-3">
+              <SectionLabel>{label}</SectionLabel>
+              <span className="text-xs text-muted-foreground uppercase tabular-nums">{blockCount} blocks</span>
+            </div>
+            <div className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 xl:grid-cols-3">
+              {categories.map((category) => {
+                const blocks = category.blockKind ? BLOCKS_BY_KIND[category.blockKind] : [];
+                const cover = blocks[0];
+
+                return (
+                  <Link
+                    key={category.slug}
+                    href={`/blocks/${category.slug}`}
+                    aria-label={`Browse ${category.title} blocks, ${blocks.length} in total`}
+                    className="group flex flex-col gap-3 rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  >
+                    {cover ? (
+                      <ShotThumbnail
+                        name={cover.name}
+                        className="rounded-lg border border-border transition-colors group-hover:border-foreground/25"
+                      />
+                    ) : (
+                      <div className="aspect-[1088/466] rounded-lg border border-dashed border-border">
+                        {FALLBACK_ART}
+                      </div>
+                    )}
+                    <div className="flex items-baseline gap-2 px-0.5">
+                      <h3 className="truncate text-sm font-medium">{category.title}</h3>
+                      <span className="ms-auto text-xs text-muted-foreground tabular-nums">
+                        {blocks.length} {blocks.length === 1 ? 'block' : 'blocks'}
+                      </span>
                     </div>
                   </Link>
                 );

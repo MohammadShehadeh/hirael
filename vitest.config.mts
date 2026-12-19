@@ -5,6 +5,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   // Items carry no hand-written memoization, so tests must render them compiled, as the site and consumers do.
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
+  // Items that import a library's stylesheet would make Vite load postcss.config.mjs, which is written for Next
+  // and fails here. Tests never render styles, so an inline config stands in.
+  css: { postcss: { plugins: [] } },
   resolve: {
     tsconfigPaths: true,
     // `server-only` throws outside a React Server bundle; build-time lib code is plain Node under test.

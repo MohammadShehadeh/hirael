@@ -53,7 +53,7 @@ registry/hirael/
   registry-meta.ts the list of everything Hirael publishes
   tests/           component tests
 content/changelog/ one file per release
-content/og-shots/  screenshots for the social cards of blocks and templates
+public/previews/   screenshots of blocks and templates, light and dark
 app/, components/, lib/  the website itself
 ```
 
@@ -85,10 +85,11 @@ with `category: 'templates'`. Neither needs a separate demo file. If you're
 unsure which one something is: a general control is a component, and something
 built for one kind of product is a block.
 
-Blocks and templates also need a screenshot for the card that shows when a
-page is shared. After `pnpm build`, run `pnpm og:shots --items=<name>` and
-commit the image it writes to `content/og-shots/`. Run it again when an item
-changes how it looks. `pnpm test` fails while one is missing.
+Blocks and templates also need screenshots: the catalog shows them as
+thumbnails, and the dark one goes on the card that shows when a page is
+shared. After `pnpm build`, run `pnpm og:shots --items=<name>` and commit the
+two images it writes to `public/previews/`. Run it again when an item changes
+how it looks. `pnpm test` fails while one is missing.
 
 ## Guidelines
 

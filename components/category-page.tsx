@@ -132,7 +132,7 @@ export const CategoryPage = ({ category }: CategoryPageProps) => {
         <RoadmapState category={category} />
       ) : (
         <>
-          <div className="sticky top-11 z-20 -mx-4 border-y border-border bg-background/85 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          <div className="sticky top-14 z-20 -mx-4 border-y border-border bg-background/85 px-4 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
             <TocChips items={blocks.map((b) => ({ id: b.name, label: b.title }))} />
           </div>
 

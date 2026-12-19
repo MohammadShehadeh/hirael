@@ -49,7 +49,13 @@ export type BlockKind =
   | 'survey'
   | 'charts'
   | 'bento'
-  | 'chat';
+  | 'chat'
+  | 'location'
+  | 'menu'
+  | 'help-center'
+  | 'legal'
+  | 'invoice'
+  | 'inbox';
 
 export type RegistryFileType =
   | 'registry:ui'
@@ -129,6 +135,16 @@ export const REGISTRY: RegistryEntryMeta[] = [
     files: [{ path: 'components/number-range.tsx' }],
     registryDependencies: ['slider', 'input-group', 'use-controllable-state'],
     dependencies: [],
+  },
+  {
+    name: 'event-calendar',
+    title: 'Event Calendar',
+    description:
+      'Month and week calendar for events. Drag an event to another day, or to another time in week view, and it keeps its length. Prev, next and today buttons, a view toggle, a "more" link on full days, and click handlers for events and empty slots.',
+    category: 'pickers',
+    files: [{ path: 'components/event-calendar.tsx' }],
+    registryDependencies: ['button', 'segmented-control', 'use-controllable-state'],
+    dependencies: ['@dnd-kit/core', 'date-fns', 'lucide-react'],
   },
   {
     name: 'year-picker',
@@ -448,7 +464,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
         target: 'components/blocks/pricing-01.tsx',
       },
     ],
-    registryDependencies: ['button', 'card', 'separator', 'toggle-group'],
+    registryDependencies: ['badge', 'button', 'card', 'separator', 'toggle-group'],
     dependencies: ['lucide-react'],
   },
   {
@@ -1297,6 +1313,158 @@ export const REGISTRY: RegistryEntryMeta[] = [
     cssVars: STATUS_CSS_VARS,
   },
   {
+    name: 'ecommerce-08',
+    title: 'Ecommerce 08',
+    subtitle: 'Order Tracking',
+    description:
+      'An order tracking page: a five-stage progress bar, the courier’s event timeline, a tracking number to copy, delivery instructions you can edit in place, text updates to switch on, and the items with what was paid.',
+    blockTagline: 'Delivery progress, Event timeline, Delivery notes',
+    category: 'blocks',
+    blockKind: 'ecommerce',
+    files: [
+      {
+        path: 'blocks/ecommerce-08/ecommerce-08.tsx',
+        target: 'components/blocks/ecommerce-08.tsx',
+      },
+    ],
+    registryDependencies: ['button', 'copy-button', 'label', 'separator', 'switch', 'textarea', 'timeline'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'invoice-01',
+    title: 'Invoice 01',
+    subtitle: 'Payable Invoice',
+    description:
+      'An invoice whose numbers add up: line items, a discount, tax on what is left and the total. Mark it paid or undo it, send a reminder, copy the payment link, and print it to a clean page with the buttons hidden.',
+    blockTagline: 'Line items, Paid status, Print layout',
+    category: 'blocks',
+    blockKind: 'invoice',
+    files: [
+      {
+        path: 'blocks/invoice-01/invoice-01.tsx',
+        target: 'components/blocks/invoice-01.tsx',
+      },
+    ],
+    registryDependencies: ['badge', 'button', 'copy-button', 'separator', 'table'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'inbox-01',
+    title: 'Inbox 01',
+    subtitle: 'Mail Inbox',
+    description:
+      'A three-pane mail inbox: folders with unread counts, a list you can search, and a reading pane with star, archive, delete and a reply box. Archive and delete can be undone, and on phones the list and the message take turns.',
+    blockTagline: 'Folders, Reading pane, Undo',
+    category: 'blocks',
+    blockKind: 'inbox',
+    files: [
+      {
+        path: 'blocks/inbox-01/inbox-01.tsx',
+        target: 'components/blocks/inbox-01.tsx',
+      },
+    ],
+    registryDependencies: ['avatar', 'button', 'input-group', 'textarea'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'location-01',
+    title: 'Location 01',
+    subtitle: 'Store Locator',
+    description:
+      'A store locator: search by city or address beside a map with a pin for each place. Open or closed comes from each store’s hours in its own time zone, Open now filters the list, and the chosen store shows directions and a phone link.',
+    blockTagline: 'Map pins, Open now, Directions',
+    category: 'blocks',
+    blockKind: 'location',
+    files: [
+      {
+        path: 'blocks/location-01/location-01.tsx',
+        target: 'components/blocks/location-01.tsx',
+      },
+    ],
+    registryDependencies: ['button', 'input-group', 'label', 'location-picker', 'switch'],
+    dependencies: ['lucide-react', 'maplibre-gl'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'menu-01',
+    title: 'Menu 01',
+    subtitle: 'Restaurant Menu',
+    description:
+      'A restaurant menu with course links that follow your scroll, dietary filters, prices and dietary tags. Add dishes as you read and the order panel keeps a running total with service, ready to place for pickup.',
+    blockTagline: 'Course links, Dietary filters, Running total',
+    category: 'blocks',
+    blockKind: 'menu',
+    files: [
+      {
+        path: 'blocks/menu-01/menu-01.tsx',
+        target: 'components/blocks/menu-01.tsx',
+      },
+    ],
+    registryDependencies: ['badge', 'button', 'separator', 'toggle'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'help-center-01',
+    title: 'Help Center 01',
+    subtitle: 'Help Center Home',
+    description:
+      'A help center home page: a search that filters articles as you type and highlights the match, topic cards with article counts, a contact card for when nothing helps, and popular questions in an accordion.',
+    blockTagline: 'Article search, Topics, Popular questions',
+    category: 'blocks',
+    blockKind: 'help-center',
+    files: [
+      {
+        path: 'blocks/help-center-01/help-center-01.tsx',
+        target: 'components/blocks/help-center-01.tsx',
+      },
+    ],
+    registryDependencies: ['accordion', 'button', 'input-group'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'legal-01',
+    title: 'Legal 01',
+    subtitle: 'Terms of Service',
+    description:
+      'A terms of service page: the short version in plain words up top, numbered sections, a table of contents that follows your scroll, the last-updated date, and a print button.',
+    blockTagline: 'Plain summary, Section contents, Print',
+    category: 'blocks',
+    blockKind: 'legal',
+    files: [
+      {
+        path: 'blocks/legal-01/legal-01.tsx',
+        target: 'components/blocks/legal-01.tsx',
+      },
+    ],
+    registryDependencies: ['button'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'agent-run-01',
+    title: 'Agent Run 01',
+    subtitle: 'Agent Run Trace',
+    description:
+      'An AI agent run laid out as a trace: each thinking step and tool call on a shared timeline, with total time, tokens and cost. Select a step for its input and output. The run pauses before sending email until you allow or deny it, and the answer changes with your choice.',
+    blockTagline: 'Step timeline, Tool approval, Token cost',
+    category: 'blocks',
+    blockKind: 'ai',
+    files: [
+      {
+        path: 'blocks/agent-run-01/agent-run-01.tsx',
+        target: 'components/blocks/agent-run-01.tsx',
+      },
+    ],
+    registryDependencies: ['button', 'tool-call'],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
     name: 'booking-01',
     title: 'Booking 01',
     subtitle: 'Session Booking Flow',
@@ -1972,6 +2140,16 @@ export const REGISTRY: RegistryEntryMeta[] = [
     files: [{ path: 'components/masonry.tsx' }],
     registryDependencies: ['compose-refs'],
     dependencies: [],
+  },
+  {
+    name: 'voice-recorder',
+    title: 'Voice Recorder',
+    description:
+      'Records from the microphone with a live waveform and timer, stops on its own at a maximum length, then plays the clip back or discards it. Explains a blocked microphone or a browser that can’t record. useVoiceRecorder is exported for your own layout.',
+    category: 'files',
+    files: [{ path: 'components/voice-recorder.tsx' }],
+    registryDependencies: ['button'],
+    dependencies: ['lucide-react'],
   },
   {
     name: 'audio-player',
@@ -2802,6 +2980,238 @@ export const REGISTRY: RegistryEntryMeta[] = [
     dependencies: ['lucide-react'],
   },
   {
+    name: 'saas-app',
+    title: 'SaaS App',
+    description:
+      'A SaaS admin app that follows your theme. A collapsible sidebar shell with a command palette, notifications and an account menu. An overview with KPI cards, a revenue chart with ranges, plan usage meters and an activity timeline. A customers table with search, filters, sorting, trends and a detail sheet. A sprint board you can drag, a week calendar of meetings, billing with plans, usage and invoices, and tabbed settings for the workspace, team invites and notifications.',
+    category: 'templates',
+    files: [
+      {
+        path: 'templates/saas-app/saas-app.tsx',
+        target: 'components/templates/saas-app/saas-app.tsx',
+      },
+      {
+        path: 'templates/saas-app/overview.tsx',
+        target: 'components/templates/saas-app/overview.tsx',
+      },
+      {
+        path: 'templates/saas-app/customers.tsx',
+        target: 'components/templates/saas-app/customers.tsx',
+      },
+      {
+        path: 'templates/saas-app/projects.tsx',
+        target: 'components/templates/saas-app/projects.tsx',
+      },
+      {
+        path: 'templates/saas-app/schedule.tsx',
+        target: 'components/templates/saas-app/schedule.tsx',
+      },
+      {
+        path: 'templates/saas-app/billing.tsx',
+        target: 'components/templates/saas-app/billing.tsx',
+      },
+      {
+        path: 'templates/saas-app/settings.tsx',
+        target: 'components/templates/saas-app/settings.tsx',
+      },
+      {
+        path: 'templates/saas-app/data.ts',
+        target: 'components/templates/saas-app/data.ts',
+      },
+    ],
+    registryDependencies: [
+      'avatar-stack',
+      'badge',
+      'button',
+      'chart',
+      'command-palette',
+      'confirm',
+      'description-list',
+      'direction',
+      'dropdown-menu',
+      'event-calendar',
+      'field',
+      'input',
+      'input-group',
+      'kanban',
+      'label',
+      'meter',
+      'metric-card',
+      'native-select',
+      'popover',
+      'progress',
+      'segmented-control',
+      'separator',
+      'sheet',
+      'sidebar',
+      'sparkline',
+      'switch',
+      'table',
+      'tabs',
+      'timeline',
+    ],
+    dependencies: ['lucide-react', 'recharts'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'storefront',
+    title: 'Storefront',
+    description:
+      'A shop that follows your theme. An announcement bar, a hero, category tiles and a product grid with category, search and sort. Product pages with colour swatches that swap the photo, sizes, quantity, details, star ratings, reviews and related products. A bag drawer with a promo code and a free-shipping meter, and a checkout with country-aware address fields, shipping methods, card input and an order summary.',
+    category: 'templates',
+    files: [
+      {
+        path: 'templates/storefront/storefront.tsx',
+        target: 'components/templates/storefront/storefront.tsx',
+      },
+      {
+        path: 'templates/storefront/catalog.tsx',
+        target: 'components/templates/storefront/catalog.tsx',
+      },
+      {
+        path: 'templates/storefront/product-card.tsx',
+        target: 'components/templates/storefront/product-card.tsx',
+      },
+      {
+        path: 'templates/storefront/product-view.tsx',
+        target: 'components/templates/storefront/product-view.tsx',
+      },
+      {
+        path: 'templates/storefront/cart.tsx',
+        target: 'components/templates/storefront/cart.tsx',
+      },
+      {
+        path: 'templates/storefront/checkout.tsx',
+        target: 'components/templates/storefront/checkout.tsx',
+      },
+      {
+        path: 'templates/storefront/data.ts',
+        target: 'components/templates/storefront/data.ts',
+      },
+    ],
+    registryDependencies: [
+      'accordion',
+      'address-input',
+      'alert',
+      'announcement-bar',
+      'badge',
+      'breadcrumb',
+      'button',
+      'credit-card-input',
+      'field',
+      'input',
+      'input-group',
+      'native-select',
+      'number-field',
+      'progress',
+      'radio-group',
+      'rating',
+      'separator',
+      'sheet',
+      'toggle-group',
+    ],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'chat-app',
+    title: 'Chat App',
+    description:
+      'An AI chat app that follows your theme. A collapsible sidebar with pinned and dated chats you can search, rename and delete, and a share dialog. Replies stream in with a reasoning trace, tool calls, markdown with code and tables, sources, copy, feedback and regenerate. The composer takes file attachments, voice notes and a model picker, and suggestions start a new chat.',
+    category: 'templates',
+    files: [
+      {
+        path: 'templates/chat-app/chat-app.tsx',
+        target: 'components/templates/chat-app/chat-app.tsx',
+      },
+      {
+        path: 'templates/chat-app/use-chat.ts',
+        target: 'components/templates/chat-app/use-chat.ts',
+      },
+      {
+        path: 'templates/chat-app/message.tsx',
+        target: 'components/templates/chat-app/message.tsx',
+      },
+      {
+        path: 'templates/chat-app/composer.tsx',
+        target: 'components/templates/chat-app/composer.tsx',
+      },
+      {
+        path: 'templates/chat-app/data.ts',
+        target: 'components/templates/chat-app/data.ts',
+      },
+    ],
+    registryDependencies: [
+      'button',
+      'confirm',
+      'copy-button',
+      'dialog',
+      'direction',
+      'dropdown-menu',
+      'file-card',
+      'input',
+      'markdown',
+      'model-selector',
+      'reasoning',
+      'sidebar',
+      'sources',
+      'text-shimmer',
+      'tool-call',
+      'voice-recorder',
+    ],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
+    name: 'docs-site',
+    title: 'Docs Site',
+    description:
+      'A documentation site that follows your theme. A header with sections and a command-palette search over pages and headings, a grouped sidebar, and a contents list that tracks your place. Pages carry breadcrumbs, copy-page, callouts, live component previews, install commands for each package manager, markdown with code and tables, props tables, a changelog timeline, a was-this-helpful prompt and previous and next links.',
+    category: 'templates',
+    files: [
+      {
+        path: 'templates/docs-site/docs-site.tsx',
+        target: 'components/templates/docs-site/docs-site.tsx',
+      },
+      {
+        path: 'templates/docs-site/doc-article.tsx',
+        target: 'components/templates/docs-site/doc-article.tsx',
+      },
+      {
+        path: 'templates/docs-site/doc-previews.tsx',
+        target: 'components/templates/docs-site/doc-previews.tsx',
+      },
+      {
+        path: 'templates/docs-site/doc-search.tsx',
+        target: 'components/templates/docs-site/doc-search.tsx',
+      },
+      {
+        path: 'templates/docs-site/data.ts',
+        target: 'components/templates/docs-site/data.ts',
+      },
+    ],
+    registryDependencies: [
+      'badge',
+      'breadcrumb',
+      'button',
+      'callout',
+      'code-block',
+      'command-palette',
+      'copy-button',
+      'data-grid',
+      'event-calendar',
+      'markdown',
+      'rating',
+      'table',
+      'tabs',
+      'textarea',
+      'timeline',
+      'toc',
+    ],
+    dependencies: ['lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
     name: 'akor',
     title: 'AKOR',
     description:
@@ -3412,6 +3822,16 @@ export const REGISTRY: RegistryEntryMeta[] = [
     files: [{ path: 'components/unsaved-guard.tsx' }],
     registryDependencies: ['confirm'],
     dependencies: [],
+  },
+  {
+    name: 'data-grid',
+    title: 'Data Grid',
+    description:
+      'Spreadsheet-style grid you edit in place: arrow keys move between cells, typing or Enter starts an edit, Tab and Enter commit and move on, Escape cancels. Text, number, select and checkbox columns, shift to select a range, Delete to clear it, copy and paste with spreadsheets, a running sum of the selection, and Add row.',
+    category: 'data',
+    files: [{ path: 'components/data-grid.tsx' }],
+    registryDependencies: ['button', 'checkbox', 'native-select', 'use-controllable-state'],
+    dependencies: ['lucide-react'],
   },
   {
     name: 'data-table',
@@ -4367,6 +4787,16 @@ export const REGISTRY: RegistryEntryMeta[] = [
     cssVars: STATUS_CSS_VARS,
   },
   {
+    name: 'flow-canvas',
+    title: 'Flow Canvas',
+    description:
+      'Node editor for workflows and agent pipelines, built on React Flow and themed from your tokens. A card node with icon, kind, status dot and handles, plus a dotted background, zoom controls, a minimap and a panel for your own actions. Drag to connect, select and press Delete to remove.',
+    category: 'data',
+    files: [{ path: 'components/flow-canvas.tsx' }],
+    dependencies: ['@xyflow/react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
     name: 'kanban',
     title: 'Kanban',
     description:
@@ -4420,6 +4850,17 @@ export const REGISTRY: RegistryEntryMeta[] = [
     cssVars: STATUS_CSS_VARS,
   },
   {
+    name: 'diff-viewer',
+    title: 'Diff Viewer',
+    description:
+      'Compares two versions of a text in one column or side by side, marks the changed words inside an edited line, folds long unchanged runs behind a button and counts additions and removals.',
+    category: 'display',
+    files: [{ path: 'components/diff-viewer.tsx' }],
+    registryDependencies: ['segmented-control', 'use-controllable-state'],
+    dependencies: ['diff', 'lucide-react'],
+    cssVars: STATUS_CSS_VARS,
+  },
+  {
     name: 'cron-editor',
     title: 'Cron Editor',
     description:
@@ -4448,6 +4889,16 @@ export const REGISTRY: RegistryEntryMeta[] = [
     files: [{ path: 'components/command-palette.tsx' }],
     registryDependencies: ['command', 'kbd', 'button', 'use-controllable-state'],
     dependencies: ['lucide-react'],
+  },
+  {
+    name: 'location-picker',
+    title: 'Location Picker',
+    description:
+      'Map for choosing a point: click or drag the pin, search for a place with arrow-key results, or use the visitor’s location. Built on MapLibre with free OpenStreetMap tiles and the Photon geocoder, no key needed; swap either for your own. The map follows your light or dark theme and loads only when it renders.',
+    category: 'pickers',
+    files: [{ path: 'components/location-picker.tsx' }],
+    registryDependencies: ['button', 'input-group', 'spinner', 'use-controllable-state'],
+    dependencies: ['lucide-react', 'maplibre-gl', 'zod'],
   },
   {
     name: 'address-input',
@@ -5472,6 +5923,16 @@ export const REGISTRY: RegistryEntryMeta[] = [
     dependencies: ['lucide-react'],
   },
   {
+    name: 'markdown',
+    title: 'Markdown',
+    description:
+      'Renders Markdown from a model or a user with your theme: headings, lists, task lists, tables on the shadcn Table, quotes, links that open in a new tab and code blocks with their language and a copy button. While streaming it closes half-written code blocks, bold and links, and shows a caret.',
+    category: 'ai',
+    files: [{ path: 'components/markdown.tsx' }],
+    registryDependencies: ['copy-button', 'table'],
+    dependencies: ['react-markdown', 'remark-gfm'],
+  },
+  {
     name: 'reasoning',
     title: 'Reasoning',
     description:
@@ -5842,6 +6303,12 @@ export const BLOCK_KIND_LABELS: Record<BlockKind, string> = {
   blog: 'Blog',
   ecommerce: 'E-commerce',
   booking: 'Booking',
+  location: 'Locations',
+  menu: 'Menu',
+  'help-center': 'Help center',
+  legal: 'Legal',
+  invoice: 'Invoice',
+  inbox: 'Inbox',
   profile: 'Profile',
   dashboard: 'Dashboard',
   integrations: 'Integrations',
@@ -5900,6 +6367,12 @@ export const BLOCKS_BY_KIND = (() => {
     blog: [],
     ecommerce: [],
     booking: [],
+    location: [],
+    menu: [],
+    'help-center': [],
+    legal: [],
+    invoice: [],
+    inbox: [],
     profile: [],
     dashboard: [],
     integrations: [],
@@ -5944,11 +6417,17 @@ export const BLOCK_KIND_ORDER: BlockKind[] = [
   'not-found',
   'logo-cloud',
   'contact',
+  'location',
+  'menu',
+  'help-center',
+  'legal',
   'careers',
   'blog',
   'ecommerce',
   'booking',
   'profile',
+  'invoice',
+  'inbox',
   'dashboard',
   'integrations',
   'image-gallery',
@@ -6017,6 +6496,12 @@ export const BLOCK_KIND_SLUGS: Record<BlockKind, string> = {
   blog: 'blog',
   ecommerce: 'ecommerce',
   booking: 'booking',
+  location: 'location',
+  menu: 'menu',
+  'help-center': 'help-center',
+  legal: 'legal',
+  invoice: 'invoice',
+  inbox: 'inbox',
   profile: 'profile',
   dashboard: 'dashboard',
   integrations: 'integrations',

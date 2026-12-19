@@ -49,3 +49,7 @@
 # absolute URL, so it's cached for a week and refreshed in the background.
 /media/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+# Catalog thumbnails keep their name when re-shot, so they're cached like media.
+/previews/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { CircleAlert, Hash } from 'lucide-react';
 
+import { cn } from '@/lib/utils';
 import { BlockSiblings } from '@/components/block-siblings';
 import { BlockViewer } from '@/components/block-viewer';
 import { Breadcrumbs, type Crumb } from '@/components/breadcrumbs';
@@ -138,7 +139,7 @@ interface SectionProps {
 
 const Section = ({ id, label, children }: SectionProps) => {
   return (
-    <section id={id} className="flex scroll-mt-16 flex-col gap-4">
+    <section id={id} className="flex scroll-mt-20 flex-col gap-4">
       <a
         href={`#${id}`}
         className="group/anchor inline-flex w-fit items-center gap-1.5"
@@ -512,16 +513,18 @@ export const ComponentPage = (props: ComponentPageProps) => {
   const sections = buildSections(props, base);
   const tocItems: TocItem[] = sections.map(({ id, label }) => ({ id, label }));
   const { prev, next } = entrySiblings(entry);
+  // A block or template preview is a whole section, so it takes the width a table of contents would.
+  const isFullWidth = entry.category === 'blocks' || entry.category === 'templates';
 
   return (
     <div className="container py-10 sm:py-12 md:py-14">
-      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-10">
+      <div className={cn(!isFullWidth && 'xl:grid xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-10')}>
         <div className="flex min-w-0 flex-col gap-10 sm:gap-12">
           <ComponentHeader entry={entry} base={base} breadcrumb={breadcrumb} addedAt={extras?.addedAt} />
 
           <BlockSiblings entry={entry} />
 
-          <TocChips items={tocItems} className="xl:hidden" />
+          {!isFullWidth && <TocChips items={tocItems} className="xl:hidden" />}
 
           {sections.map((section) => (
             <Section key={section.id} id={section.id} label={section.label}>
@@ -538,12 +541,14 @@ export const ComponentPage = (props: ComponentPageProps) => {
           )}
         </div>
 
-        <aside className="hidden xl:block">
-          <div className="sticky top-16 flex flex-col gap-8">
-            <Toc items={tocItems} />
-            <SponsorsCard />
-          </div>
-        </aside>
+        {!isFullWidth && (
+          <aside className="hidden xl:block">
+            <div className="sticky top-20 flex flex-col gap-8">
+              <Toc items={tocItems} />
+              <SponsorsCard />
+            </div>
+          </aside>
+        )}
       </div>
     </div>
   );

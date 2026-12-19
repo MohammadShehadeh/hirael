@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
-import { BlockPreview } from '@/components/block-preview';
+import { ShotThumbnail } from '@/components/block-showcase';
 import { TEMPLATES, entryFileLabel, entryHref, type RegistryEntryMeta } from '@/registry/hirael/registry-meta';
 
 interface TemplateCardProps {
@@ -14,7 +14,7 @@ const TemplateCard = ({ entry }: TemplateCardProps) => {
       href={entryHref(entry)}
       className="group flex flex-col overflow-hidden rounded-sm border border-border bg-background transition-colors outline-none hover:border-foreground focus-visible:border-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
-      <BlockPreview entry={entry} />
+      <ShotThumbnail name={entry.name} className="aspect-video border-b border-border" />
 
       <div className="flex flex-1 flex-col gap-2 p-4 sm:p-5">
         <h2 className="text-base font-medium tracking-tight">{entry.title}</h2>

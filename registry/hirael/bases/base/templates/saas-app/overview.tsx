@@ -36,7 +36,7 @@ import { ACTIVITY, CUSTOMERS, initialsOf, money, REVENUE, USAGE } from './data';
 
 const ENTER =
   'animate-in fade-in slide-in-from-bottom-2 duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] fill-mode-both motion-reduce:animate-none';
-const PANEL = 'flex flex-col gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground';
+const PANEL = 'flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground';
 
 // Axis text is Latin; an inherited RTL direction would flip its text-anchor into the plot.
 const PLOT_TEXT = 'tabular-nums [&_svg_text]:[direction:ltr]';
@@ -277,7 +277,7 @@ const TopAccounts = () => (
 export const Overview = () => (
   <div className="flex flex-col gap-6">
     <KpiRow />
-    <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <RevenueChart />
       <PlanUsage />
     </div>

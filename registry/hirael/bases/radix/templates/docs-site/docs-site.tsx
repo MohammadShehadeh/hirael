@@ -117,7 +117,9 @@ const DocsHeader = ({ isNavOpen, onNavToggle, onOpen }: DocsHeaderProps) => (
         <BookOpen aria-hidden className="size-4" />
         Hirael Docs
       </button>
-      <Badge variant="outline">v8.11</Badge>
+      <span className="max-sm:hidden">
+        <Badge variant="outline">v8.11</Badge>
+      </span>
       <nav aria-label="Sections" className="ms-4 hidden items-center gap-1 md:flex">
         <Button type="button" variant="ghost" size="sm" onClick={() => onOpen('introduction')}>
           Guides
@@ -129,7 +131,7 @@ const DocsHeader = ({ isNavOpen, onNavToggle, onOpen }: DocsHeaderProps) => (
           Changelog
         </Button>
       </nav>
-      <div className="ms-auto flex w-full max-w-64 justify-end">
+      <div className="ms-auto flex max-w-64 min-w-0 flex-1 justify-end">
         <DocSearch onSelect={onOpen} />
       </div>
     </div>

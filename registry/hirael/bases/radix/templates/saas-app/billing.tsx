@@ -13,7 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 
 import { INVOICES, money, USAGE, type InvoiceStatus, type PlanName } from './data';
 
-const PANEL = 'flex flex-col gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground';
+const PANEL = 'flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-5 text-card-foreground';
 
 type Cycle = 'monthly' | 'yearly';
 

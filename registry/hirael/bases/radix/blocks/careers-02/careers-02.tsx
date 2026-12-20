@@ -108,9 +108,11 @@ const validate = (state: FormState): FormErrors => {
   if (!state.name.trim()) errors.name = 'Add your name.';
   if (!state.email.trim()) errors.email = 'Add an email so we can reply.';
   else if (!EMAIL_PATTERN.test(state.email.trim())) errors.email = 'That email is missing something.';
-  if (!state.portfolio.trim()) errors.portfolio = 'Add a link to your portfolio.';
-  else if (!isUrl(state.portfolio.trim()))
+  if (!state.portfolio.trim()) {
+    errors.portfolio = 'Add a link to your portfolio.';
+  } else if (!isUrl(state.portfolio.trim())) {
     errors.portfolio = 'That link does not look right. Try mohammadshehadeh.com.';
+  }
   if (state.cv.length === 0) errors.cv = 'Attach your CV as a PDF.';
   if (state.note.length > NOTE_MAX) errors.note = `Keep the note under ${NOTE_MAX} characters.`;
 

@@ -27,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { DOC_EXTRA_LINKS, DOC_PAGES, docHref } from '@/lib/docs-nav';
 import { CATEGORIES_BY_GROUP, type CategoryGroup } from '@/components/block-categories';
 import { CommandMenu } from '@/components/command-menu';
+import { SidebarSponsors } from '@/components/sponsors-card';
 import {
   BLOCKS_BY_KIND,
   CATEGORY_LABELS,
@@ -370,8 +371,11 @@ export const DocsSidebarNav = ({ releases, className, onNavigate }: DocsSidebarN
 
 export const DocsSidebar = ({ releases }: DocsSidebarProps) => {
   return (
-    <aside className="sticky top-11 hidden h-[calc(100svh-2.75rem)] w-sidebar shrink-0 overflow-y-auto border-e border-border md:block">
-      <DocsSidebarNav releases={releases} className="p-4" />
+    <aside className="sticky top-14 hidden h-[calc(100svh-3.5rem)] w-sidebar shrink-0 overflow-y-auto border-e border-border md:block">
+      <div className="flex min-h-full flex-col gap-8 p-4">
+        <DocsSidebarNav releases={releases} />
+        <SidebarSponsors />
+      </div>
     </aside>
   );
 };

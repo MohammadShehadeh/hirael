@@ -18,8 +18,9 @@ export const ExampleEmbed = ({ base, component, example }: ExampleEmbedProps) =>
     !entry ||
     !(isComponentEntry(entry) || entry.category === 'utilities') ||
     !getExamples(entry.name).some((e) => e.slug === example)
-  )
+  ) {
     notFound();
+  }
 
   return (
     <>

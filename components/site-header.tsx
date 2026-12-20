@@ -30,11 +30,15 @@ const isActivePath = (pathname: string, href: string) => {
   return pathname === href || pathname.startsWith(`${href}/`);
 };
 
-const DesktopNav = () => {
+interface SectionNavProps {
+  className?: string;
+}
+
+export const SectionNav = ({ className }: SectionNavProps) => {
   const pathname = usePathname();
 
   return (
-    <nav className="col-start-2 hidden items-center gap-1 lg:flex">
+    <nav aria-label="Sections" className={cn('items-center gap-1', className)}>
       {NAV_LINKS.map((link) => {
         const isActive = isActivePath(pathname, link.href);
 
@@ -135,7 +139,7 @@ export const SiteHeader = ({ className, stars }: SiteHeaderProps) => (
         <Logo className="h-7 sm:h-8" />
       </Link>
 
-      <DesktopNav />
+      <SectionNav className="col-start-2 hidden lg:flex" />
 
       <div className="col-start-3 flex shrink-0 items-center gap-0.5 justify-self-end sm:gap-1.5">
         <GithubLink stars={stars} />

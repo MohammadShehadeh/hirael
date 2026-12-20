@@ -21,7 +21,9 @@ export const observeReveal = (node: Element, amount: number, handler: RevealHand
           const canReachAmount = record.boundingClientRect.height * amount <= viewport;
           if (record.isIntersecting && (record.intersectionRatio >= amount || !canReachAmount)) {
             handlers.get(record.target)?.(true);
-          } else if (!record.isIntersecting) handlers.get(record.target)?.(false);
+          } else if (!record.isIntersecting) {
+            handlers.get(record.target)?.(false);
+          }
         }
       },
       { threshold: [0, amount] },

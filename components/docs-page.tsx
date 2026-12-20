@@ -80,7 +80,7 @@ export const DocsPage = ({ doc }: DocsPageProps) => {
         </article>
 
         <aside className="hidden xl:block">
-          <div className="sticky top-16 flex flex-col gap-8">
+          <div className="sticky top-20 flex flex-col gap-8">
             <Toc items={doc.headings} />
             <SponsorsCard />
           </div>

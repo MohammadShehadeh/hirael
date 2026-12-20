@@ -295,9 +295,11 @@ const fetchItems = async (names: string[], itemUrl: string) => {
   for (const name of names) {
     const item = await fetchJson(itemUrl.replace('{name}', name));
     const parsed = item.ok ? registryItemSchema.safeParse(item.json) : null;
-    if (!item.ok) schemaProblems.push(`${name}: HTTP ${item.status}`);
-    else if (!parsed?.success) schemaProblems.push(`${name}: ${parsed?.error.issues[0]?.message}`);
-    else {
+    if (!item.ok) {
+      schemaProblems.push(`${name}: HTTP ${item.status}`);
+    } else if (!parsed?.success) {
+      schemaProblems.push(`${name}: ${parsed?.error.issues[0]?.message}`);
+    } else {
       if (parsed.data.name !== name) nameProblems.push(`${name}: payload is named "${parsed.data.name}"`);
       items.push({
         name,

@@ -15,10 +15,14 @@ const OPEN_SLOTS = 2;
 const tileClassName =
   'flex h-11 items-center justify-center rounded-md px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40';
 
-const hasOwnRightColumn = (pathname: string) =>
-  /^\/(components|blocks|utilities)\/[^/]+\/[^/]+$/.test(pathname) ||
-  /^\/templates\/[^/]+$/.test(pathname) ||
-  /^\/docs(\/[^/]+)?$/.test(pathname);
+// Item and doc pages carry their own column with the table of contents. Block and template pages give the
+// preview the full width, so the card moves to the bottom of the sidebar there.
+const sponsorsPlacement = (pathname: string): 'rail' | 'column' | 'sidebar' => {
+  if (/^\/blocks\/[^/]+(\/[^/]+)?$/.test(pathname) || /^\/templates\/[^/]+$/.test(pathname)) return 'sidebar';
+  if (/^\/(components|utilities)\/[^/]+\/[^/]+$/.test(pathname) || /^\/docs(\/[^/]+)?$/.test(pathname)) return 'column';
+
+  return 'rail';
+};
 
 const SponsorTiles = () => {
   if (SPONSORS.length === 0) {
@@ -112,11 +116,18 @@ export const SponsorsCard = ({ className }: SponsorsCardProps) => {
 
 export const SponsorsRail = () => {
   const pathname = usePathname();
-  if (hasOwnRightColumn(pathname)) return null;
+  if (sponsorsPlacement(pathname) !== 'rail') return null;
 
   return (
-    <aside className="sticky top-11 hidden h-[calc(100svh-2.75rem)] w-rail shrink-0 overflow-y-auto p-4 xl:block">
+    <aside className="sticky top-14 hidden h-[calc(100svh-3.5rem)] w-rail shrink-0 overflow-y-auto p-4 xl:block">
       <SponsorsCard />
     </aside>
   );
+};
+
+export const SidebarSponsors = () => {
+  const pathname = usePathname();
+  if (sponsorsPlacement(pathname) !== 'sidebar') return null;
+
+  return <SponsorsCard className="mt-auto" />;
 };

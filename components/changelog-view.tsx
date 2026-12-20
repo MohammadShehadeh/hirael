@@ -53,7 +53,7 @@ const ReleaseSection = ({ entry, hasDivider, isLatest }: ReleaseSectionProps) =>
       hasDivider && 'mt-14 border-t border-border pt-14 sm:mt-16 sm:pt-16',
     )}
   >
-    <div className="flex flex-wrap items-center gap-3 md:sticky md:top-16 md:flex-col md:items-start md:gap-2.5">
+    <div className="flex flex-wrap items-center gap-3 md:sticky md:top-20 md:flex-col md:items-start md:gap-2.5">
       <p className="text-xs text-muted-foreground uppercase">
         <time dateTime={entry.isoDate}>{entry.displayDate}</time>
       </p>
@@ -88,20 +88,14 @@ export type ChangelogViewProps = Changelog;
 
 export const ChangelogView = ({ entries, lastUpdated, latestSlug }: ChangelogViewProps) => {
   return (
-    <article className="relative container py-16 sm:py-20">
-      <div className="relative">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 -top-24 h-64 bg-[radial-gradient(ellipse_50%_60%_at_50%_0%,var(--halo),transparent_70%)]"
-        />
-        <PageHeader
-          kicker="Changelog"
-          title="Release notes"
-          blurb="Every Hirael release, newest first, with the components and blocks it added and the fixes it shipped."
-        >
-          {lastUpdated ? <p className="text-xs text-muted-foreground uppercase">Updated {lastUpdated}</p> : null}
-        </PageHeader>
-      </div>
+    <article className="relative container py-10 sm:py-12 md:py-14">
+      <PageHeader
+        kicker="Changelog"
+        title="Release notes"
+        blurb="Every Hirael release, newest first, with the components and blocks it added and the fixes it shipped."
+      >
+        {lastUpdated ? <p className="text-xs text-muted-foreground uppercase">Updated {lastUpdated}</p> : null}
+      </PageHeader>
 
       {entries.length === 0 ? (
         <p className="mt-16 text-sm text-muted-foreground">No releases recorded yet.</p>

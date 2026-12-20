@@ -11,7 +11,8 @@ const ALIASES: Record<string, string[]> = {
   typeahead: ['autocomplete', 'select'],
   suggestions: ['autocomplete'],
   toast: ['notifications', 'notification'],
-  inbox: ['notifications', 'message', 'chat'],
+  inbox: ['notifications', 'message', 'chat', 'mail'],
+  email: ['inbox', 'mail'],
   loader: ['shimmer', 'pull'],
   loading: ['shimmer', 'pull'],
   skeleton: ['shimmer'],
@@ -21,11 +22,24 @@ const ALIASES: Record<string, string[]> = {
   calendar: ['date'],
   datepicker: ['date'],
   grid: ['masonry', 'bento'],
-  datagrid: ['table'],
-  spreadsheet: ['table'],
+  datagrid: ['data', 'grid', 'table'],
+  spreadsheet: ['data', 'grid', 'table'],
   wizard: ['stepper', 'onboarding'],
   steps: ['stepper'],
   onboarding: ['tour'],
+  map: ['location'],
+  geocoder: ['location'],
+  locator: ['location'],
+  diff: ['diff', 'viewer'],
+  recorder: ['voice'],
+  microphone: ['voice'],
+  audio: ['voice', 'player'],
+  receipt: ['invoice'],
+  bill: ['invoice'],
+  shipping: ['ecommerce', 'tracking'],
+  delivery: ['ecommerce', 'tracking'],
+  faq: ['help', 'faq'],
+  docs: ['help'],
   shortcut: ['kbd'],
   keyboard: ['kbd'],
   alert: ['callout', 'confirm'],
@@ -121,7 +135,7 @@ const ALIASES: Record<string, string[]> = {
   plans: ['pricing', 'subscription'],
   payment: ['credit', 'billing'],
   money: ['currency'],
-  compare: ['comparison'],
+  compare: ['comparison', 'diff'],
   vs: ['comparison', 'versus'],
   versus: ['comparison'],
   logos: ['logo'],
@@ -138,7 +152,7 @@ const ALIASES: Record<string, string[]> = {
   benchmarks: ['comparison'],
   hiring: ['careers'],
   shop: ['ecommerce', 'product', 'cart'],
-  store: ['ecommerce', 'product'],
+  store: ['ecommerce', 'product', 'location'],
   checkout: ['cart'],
   posts: ['blog'],
   articles: ['blog'],
@@ -289,9 +303,11 @@ const withinOneEdit = (a: string, b: string) => {
       continue;
     }
     if (++edits > 1) return false;
-    if (a.length > b.length) i++;
-    else if (a.length < b.length) j++;
-    else {
+    if (a.length > b.length) {
+      i++;
+    } else if (a.length < b.length) {
+      j++;
+    } else {
       i++;
       j++;
     }

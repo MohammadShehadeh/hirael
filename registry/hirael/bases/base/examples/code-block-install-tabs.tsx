@@ -15,7 +15,7 @@ const CodeBlockInstallTabs = () => {
   const t = useT();
 
   return (
-    <div className="grid w-full max-w-2xl gap-3">
+    <div className="grid w-full max-w-2xl grid-cols-1 gap-3">
       <p className="text-xs text-muted-foreground uppercase">
         {t({ en: 'One command per package manager', ar: 'أمر لكل مدير حزم' })}
       </p>

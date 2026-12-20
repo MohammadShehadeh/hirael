@@ -69,11 +69,12 @@ const LazyDemo = ({ name, inert, compact }: LazyDemoProps) => {
       ref={ref}
       inert={inert}
       className={cn(
-        'relative flex items-center justify-center overflow-hidden bg-dot-grid p-5',
+        'relative flex items-center-safe justify-center overflow-hidden bg-dot-grid p-5',
         compact ? 'aspect-video' : 'h-60',
       )}
     >
-      <div className="relative z-10 flex max-h-full w-full items-center justify-center mask-[linear-gradient(to_bottom,transparent,black_7%,black_93%,transparent)]">
+      {/* A demo taller than the card starts at its first example and fades out below, instead of being cut at both ends. */}
+      <div className="relative z-10 flex max-h-full w-full items-center-safe justify-center mask-[linear-gradient(to_bottom,black_85%,transparent)]">
         {isNear && <RegistryDemo name={name} base={base} fallback={<DemoSkeleton />} />}
       </div>
     </div>

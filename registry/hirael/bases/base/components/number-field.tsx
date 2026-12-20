@@ -367,11 +367,15 @@ const NumberFieldInput = ({
     if (e.defaultPrevented || e.nativeEvent.isComposing) return;
     const up = e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home';
     let handled = true;
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') ctx.stepBy(up ? 1 : -1, e.shiftKey ? ctx.largeStep : ctx.step);
-    else if (e.key === 'PageUp' || e.key === 'PageDown') ctx.stepBy(up ? 1 : -1, ctx.largeStep);
-    else if (e.key === 'Home' || e.key === 'End') handled = ctx.setToBound(up ? 'min' : 'max');
-    else if (e.key === 'Escape') handled = ctx.revert();
-    else {
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      ctx.stepBy(up ? 1 : -1, e.shiftKey ? ctx.largeStep : ctx.step);
+    } else if (e.key === 'PageUp' || e.key === 'PageDown') {
+      ctx.stepBy(up ? 1 : -1, ctx.largeStep);
+    } else if (e.key === 'Home' || e.key === 'End') {
+      handled = ctx.setToBound(up ? 'min' : 'max');
+    } else if (e.key === 'Escape') {
+      handled = ctx.revert();
+    } else {
       handled = false;
       // Flush so an implicit form submit on this Enter reads the committed value.
       if (e.key === 'Enter' && !ctx.readOnly) flushSync(ctx.commit);

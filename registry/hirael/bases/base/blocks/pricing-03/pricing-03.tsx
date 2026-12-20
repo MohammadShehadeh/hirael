@@ -146,18 +146,17 @@ const Pricing03 = () => {
                       }
                     : undefined),
                 }}
-                className={cn(ENTER, 'relative h-full text-start')}
+                className={cn(ENTER, 'h-full text-start')}
               >
-                {plan.popular && (
-                  <span className="absolute end-6 -top-2.5 inline-flex items-center rounded-full border border-border bg-background px-2.5 py-0.5 text-xs text-foreground uppercase">
-                    Most popular
-                  </span>
-                )}
-
                 <CardHeader>
                   <div className="flex items-center gap-2">
                     <Icon aria-hidden className="size-4 text-muted-foreground" />
                     <CardTitle>{plan.name}</CardTitle>
+                    {plan.popular && (
+                      <Badge variant="outline" className="ms-auto">
+                        Most popular
+                      </Badge>
+                    )}
                   </div>
                   <CardDescription>{plan.description}</CardDescription>
                   <div data-slot="pricing-price" className="flex min-h-14 flex-col justify-end gap-1 pt-1">

@@ -6,14 +6,22 @@ import { ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/registry/hirael/bases/base/ui/button';
 import {
-  CommandDialog,
+  Command,
   CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
   CommandList,
   CommandSeparator,
+  CommandShortcut,
 } from '@/registry/hirael/bases/base/ui/command';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/registry/hirael/bases/base/ui/dialog';
 import { Kbd } from '@/registry/hirael/bases/base/ui/kbd';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
 
@@ -267,12 +275,45 @@ const CommandPaletteTrigger = ({ className, children, onClick, ...props }: React
   );
 };
 
-export type CommandPaletteDialogProps = Omit<React.ComponentProps<typeof CommandDialog>, 'open' | 'onOpenChange'>;
+export interface CommandPaletteDialogProps extends Omit<
+  React.ComponentProps<typeof Dialog>,
+  'open' | 'onOpenChange' | 'children'
+> {
+  /** Announced to screen readers when the palette opens. */
+  title?: string;
+  /** Announced after the title. */
+  description?: string;
+  className?: string;
+  showCloseButton?: boolean;
+  children?: React.ReactNode;
+}
 
-const CommandPaletteDialog = (props: CommandPaletteDialogProps) => {
+// Newer shadcn styles dropped the Command root from CommandDialog, so the palette renders its own
+// and works whichever style the consumer installed.
+const CommandPaletteDialog = ({
+  title = 'Command Palette',
+  description = 'Search for a command to run...',
+  className,
+  showCloseButton = false,
+  children,
+  ...props
+}: CommandPaletteDialogProps) => {
   const ctx = usePalette();
 
-  return <CommandDialog open={ctx.open} onOpenChange={ctx.setOpen} showCloseButton={false} {...props} />;
+  return (
+    <Dialog open={ctx.open} onOpenChange={ctx.setOpen} {...props}>
+      <DialogHeader className="sr-only">
+        <DialogTitle>{title}</DialogTitle>
+        <DialogDescription>{description}</DialogDescription>
+      </DialogHeader>
+      <DialogContent
+        className={cn('top-1/3 translate-y-0 overflow-hidden rounded-xl! p-0', className)}
+        showCloseButton={showCloseButton}
+      >
+        <Command>{children}</Command>
+      </DialogContent>
+    </Dialog>
+  );
 };
 
 const CommandPaletteBack = ({ className, onClick, ...props }: React.ComponentProps<'button'>) => {
@@ -410,8 +451,16 @@ const CommandPaletteItem = ({
       {...props}
     >
       {children ?? label}
-      {page && <ChevronRight className="ms-auto size-3.5 text-muted-foreground rtl:rotate-180" />}
-      {shortcut && !page && <Kbd className="ms-auto">{shortcut}</Kbd>}
+      {page && (
+        <CommandShortcut>
+          <ChevronRight className="size-3.5 text-muted-foreground rtl:rotate-180" />
+        </CommandShortcut>
+      )}
+      {shortcut && !page && (
+        <CommandShortcut>
+          <Kbd>{shortcut}</Kbd>
+        </CommandShortcut>
+      )}
     </CommandItem>
   );
 };

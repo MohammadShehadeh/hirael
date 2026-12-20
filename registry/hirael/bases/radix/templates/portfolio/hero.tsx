@@ -180,13 +180,10 @@ export const Hero = ({ start = true }: HeroProps) => {
         </h1>
         <p className="lead-rise mb-3 [transform:translateY(20px)] text-lg text-[hsl(var(--text))] motion-reduce:[transform:none] sm:text-xl">
           A{' '}
-          <span
-            key={roleIndex}
-            className="animate-role-fade-in font-display inline-block text-[hsl(var(--text))] italic"
-          >
+          <span key={roleIndex} className="animate-role-fade-in inline-block text-[hsl(var(--text))]">
             {ROLES[roleIndex]}
           </span>{' '}
-          lives in Chicago.
+          lives in Amman.
         </p>
         <p className="lead-rise mb-12 max-w-md [transform:translateY(20px)] text-sm text-[hsl(var(--muted))] motion-reduce:[transform:none] md:text-base">
           Designing digital products, with care for the small details that make them feel finished.

@@ -502,7 +502,7 @@ const ProfileStep = ({ fullName, role, onFullNameChange, onRoleChange }: Profile
         </Field>
         <Field className="gap-2">
           <FieldLabel htmlFor="onboarding-role">What do you do?</FieldLabel>
-          <Select value={role} onValueChange={(value) => onRoleChange(value ?? '')}>
+          <Select items={ROLES} value={role} onValueChange={(value) => onRoleChange(value ?? '')}>
             <SelectTrigger id="onboarding-role" className="w-full">
               <SelectValue placeholder="Pick a role" />
             </SelectTrigger>

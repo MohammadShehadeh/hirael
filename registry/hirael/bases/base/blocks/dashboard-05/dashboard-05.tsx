@@ -331,6 +331,7 @@ const Dashboard05 = () => {
               <h2 className="font-serif text-3xl font-medium tracking-tight">All systems steady.</h2>
             </div>
             <Select
+              items={RANGES}
               value={range}
               onValueChange={(v) => {
                 if (isRange(v)) setRange(v);

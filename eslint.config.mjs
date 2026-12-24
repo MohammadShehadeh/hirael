@@ -42,15 +42,31 @@ const NO_MEMO_FILES = [
   'registry/hirael/bases/*/examples/data-table-demo.tsx',
 ];
 
+const NO_HAND_MEMO = [
+  {
+    selector: "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name=/^(useMemo|useCallback|memo)$/]",
+    message: 'The React Compiler memoizes for you. Write the plain value or function.',
+  },
+  {
+    selector: "MemberExpression[object.name='React'][property.name=/^(useMemo|useCallback|memo)$/]",
+    message: 'The React Compiler memoizes for you. Write the plain value or function.',
+  },
+];
+
+const INLINE_TYPE = ':matches(ObjectPattern, Identifier) > TSTypeAnnotation > TSTypeLiteral';
+const NO_INLINE_PARAM_TYPE = {
+  selector: `:function > ${INLINE_TYPE}, :function > AssignmentPattern > ${INLINE_TYPE}`,
+  message: 'Declare the shape as a named interface above, then reference it.',
+};
+
 const eslintConfig = [
   { ignores: ['.next/**', 'out/**', 'public/r/**'] },
   // eslint-plugin-react (inside eslint-config-next) still calls context APIs ESLint 10 removed.
   ...fixupConfigRules([...nextCoreWebVitals, ...nextTypescript]),
   {
     rules: {
-      // Warnings while older registry code migrates to the React Compiler rules; don't add new ones.
-      'react-hooks/set-state-in-effect': 'warn',
-      'react-hooks/refs': 'warn',
+      'react-hooks/set-state-in-effect': 'error',
+      'react-hooks/refs': 'error',
       // Automatic JSX runtime: JSX doesn't read `React`, so an unused `import * as React` should be reported.
       'react/jsx-uses-react': 'off',
       // A one-line if takes no braces; a body on the next line always does, and an if/else chain matches.
@@ -123,10 +139,11 @@ const eslintConfig = [
     },
   },
   {
-    // ui/ mirrors shadcn verbatim, unused imports included.
+    // ui/ mirrors shadcn verbatim, unused imports and the carousel's effect included.
     files: ['registry/hirael/bases/*/ui/**'],
     rules: {
       '@typescript-eslint/no-unused-vars': 'off',
+      'react-hooks/set-state-in-effect': 'off',
     },
   },
   {
@@ -135,18 +152,14 @@ const eslintConfig = [
     files: ['**/*.{ts,tsx}'],
     ignores: ['registry/hirael/bases/*/ui/**', 'registry/hirael/hooks/use-highlighted-code.ts', ...NO_MEMO_FILES],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            "ImportDeclaration[source.value='react'] > ImportSpecifier[imported.name=/^(useMemo|useCallback|memo)$/]",
-          message: 'The React Compiler memoizes for you. Write the plain value or function.',
-        },
-        {
-          selector: "MemberExpression[object.name='React'][property.name=/^(useMemo|useCallback|memo)$/]",
-          message: 'The React Compiler memoizes for you. Write the plain value or function.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...NO_HAND_MEMO, NO_INLINE_PARAM_TYPE],
+    },
+  },
+  {
+    // A later `no-restricted-syntax` replaces the list instead of adding to it, so these files name their own.
+    files: [...NO_MEMO_FILES, 'registry/hirael/hooks/use-highlighted-code.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', NO_INLINE_PARAM_TYPE],
     },
   },
   {
@@ -172,10 +185,25 @@ const eslintConfig = [
     plugins: { '@stylistic': stylistic },
     rules: {
       '@stylistic/padding-line-between-statements': ['error', { blankLine: 'always', prev: '*', next: 'return' }],
+      // A file reads top to bottom: private pieces sit above what uses them, and the export list comes last.
+      '@typescript-eslint/no-use-before-define': ['error', { ignoreTypeReferences: false }],
+      // One decision per expression. A chain becomes guard returns, a lookup map or a small component.
+      'no-nested-ternary': 'error',
+      'no-else-return': ['error', { allowElseIf: false }],
       '@typescript-eslint/no-unused-vars': [
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true },
       ],
+    },
+  },
+  {
+    // Mutual recursion has no order to follow: a list renders items, and an item renders a nested list.
+    files: [
+      'registry/hirael/bases/*/components/toc.tsx',
+      'registry/hirael/bases/*/blocks/app-shell-06/app-shell-06.tsx',
+    ],
+    rules: {
+      '@typescript-eslint/no-use-before-define': 'off',
     },
   },
 ];

@@ -6230,14 +6230,13 @@ export const COMPONENTS_ORDERED: RegistryEntryMeta[] = COMPONENT_CATEGORY_ORDER.
 
 export const BLOCKS_ORDERED: RegistryEntryMeta[] = BLOCK_KIND_ORDER.flatMap((kind) => BLOCKS_BY_KIND[kind]);
 
-const catalogListFor = (entry: RegistryEntryMeta): RegistryEntryMeta[] =>
-  entry.category === 'templates'
-    ? TEMPLATES
-    : entry.category === 'blocks'
-      ? BLOCKS_ORDERED
-      : entry.category === 'utilities'
-        ? UTILITIES
-        : COMPONENTS_ORDERED;
+const catalogListFor = (entry: RegistryEntryMeta): RegistryEntryMeta[] => {
+  if (entry.category === 'templates') return TEMPLATES;
+  if (entry.category === 'blocks') return BLOCKS_ORDERED;
+  if (entry.category === 'utilities') return UTILITIES;
+
+  return COMPONENTS_ORDERED;
+};
 
 interface EntryPosition {
   index: number;

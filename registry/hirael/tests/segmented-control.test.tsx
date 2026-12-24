@@ -33,6 +33,12 @@ class ResizeObserverStub {
   disconnect() {}
 }
 
+interface SetupProps {
+  dir?: 'rtl';
+  defaultValue?: string;
+  disabled?: boolean;
+}
+
 describe.each(Object.entries(registry))('SegmentedControl (%s)', (_, components) => {
   const { SegmentedControl, SegmentedControlItem, DirectionProvider } = components;
 
@@ -44,7 +50,7 @@ describe.each(Object.entries(registry))('SegmentedControl (%s)', (_, components)
     vi.unstubAllGlobals();
   });
 
-  const setup = (props: { dir?: 'rtl'; defaultValue?: string; disabled?: boolean } = {}) => {
+  const setup = (props: SetupProps = {}) => {
     const onValueChange = vi.fn();
     render(
       <DirectionProvider dir={props.dir ?? 'ltr'}>

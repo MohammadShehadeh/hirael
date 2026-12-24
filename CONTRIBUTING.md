@@ -136,6 +136,15 @@ your desired date") and avoid em dashes. Translate demo text with
 code, so explain why, not what. Prop JSDoc stays, because it builds the API
 tables.
 
+**Readable top to bottom.** People copy this source into their own projects, so
+a file should read in one pass. Define each private piece above the part that
+uses it and put the export list last. Don't nest ternaries or write `else`
+after a `return`: use an early return, a lookup object or a small private
+component. Declare a function's object parameter as an interface right above
+it. The linter checks all of these except where the interface sits. It doesn't
+check length either, but aim for functions of about 60 lines: split a longer one
+into private components, hooks and pure functions in the same file.
+
 **Performance.** Hirael is written for the React Compiler. The website, the
 tests and every item are compiled, and consumers need it enabled in their app.
 Don't write `useMemo`, `useCallback` or `memo`; the linter rejects them. The

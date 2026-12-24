@@ -19,6 +19,8 @@ updated:
   - pricing-01
   - pricing-03
   - portfolio
+  - message-thread
+  - ai-chat-01
 ---
 
 Added:
@@ -39,6 +41,12 @@ Changed:
 
 - Block and template pages use the full width of the screen.
 - Big headings no longer leave a single word alone on the last line.
+- Long components and blocks are split into smaller private pieces, and nested
+  conditions are flattened. Nothing looks or behaves differently, but a file
+  you install again will differ more than usual.
+- **Data Table**: a column filter `variant` that the types don't allow now
+  throws in the filter function, as it already did in the toolbar. It used to
+  filter as text.
 
 Fixed:
 
@@ -52,3 +60,6 @@ Fixed:
   at the end of each row again.
 - **Data Table**: in the Base UI version, the filter counts and the column
   checkmarks sit at the end of each row instead of in the middle.
+- **Message Thread**: calling `scrollToBottom` while the thread is already at
+  the bottom no longer makes it ignore the next scroll up. **AI Chat 01** gets
+  the same guard.

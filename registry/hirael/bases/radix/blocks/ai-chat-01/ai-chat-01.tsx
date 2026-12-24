@@ -258,9 +258,7 @@ const prefersReducedMotion = () => {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 };
 
-type AiChatMessagesProps = React.ComponentProps<'div'>;
-
-const AiChatMessages = ({ className, children, ...props }: AiChatMessagesProps) => {
+const useStickToBottom = () => {
   const viewportRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
   const pinnedRef = React.useRef(true);
@@ -271,7 +269,8 @@ const AiChatMessages = ({ className, children, ...props }: AiChatMessagesProps) 
     const el = viewportRef.current;
     if (!el) return;
     pinnedRef.current = true;
-    autoScrollingRef.current = true;
+    // Already at the bottom means no scroll event will come to clear the flag.
+    autoScrollingRef.current = el.scrollHeight - el.scrollTop - el.clientHeight > 1;
     el.scrollTo({
       top: el.scrollHeight,
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
@@ -301,6 +300,14 @@ const AiChatMessages = ({ className, children, ...props }: AiChatMessagesProps) 
 
     return () => observer.disconnect();
   }, []);
+
+  return { viewportRef, contentRef, atBottom, scrollToBottom, onScroll };
+};
+
+type AiChatMessagesProps = React.ComponentProps<'div'>;
+
+const AiChatMessages = ({ className, children, ...props }: AiChatMessagesProps) => {
+  const { viewportRef, contentRef, atBottom, scrollToBottom, onScroll } = useStickToBottom();
 
   return (
     <div

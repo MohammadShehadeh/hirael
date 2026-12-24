@@ -180,7 +180,11 @@ const CONTRIBUTION_TOTAL = CONTRIBUTIONS.reduce((sum, day) => sum + day.value, 0
 const count = new Intl.NumberFormat('en-US');
 const tooltipDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
-const ProjectCard = ({ project }: { project: Project }) => {
+interface ProjectCardProps {
+  project: Project;
+}
+
+const ProjectCard = ({ project }: ProjectCardProps) => {
   return (
     <a
       href="#"

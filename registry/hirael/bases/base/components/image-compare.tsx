@@ -181,6 +181,12 @@ const ImageCompareAfter = ({ className, style, children, ...props }: ImageCompar
   );
 };
 
+const transitionFor = (vertical: boolean, dragging: boolean) => {
+  if (dragging) return 'none';
+
+  return vertical ? 'top 200ms ease-out' : 'inset-inline-start 200ms ease-out';
+};
+
 export interface ImageCompareHandleProps extends React.ComponentProps<'div'> {
   /** Accessible name of the slider. Defaults to "Comparison slider". */
   'aria-label'?: string;
@@ -277,7 +283,7 @@ const ImageCompareHandle = ({
       style={{
         ...style,
         ...(vertical ? { top: `${position}%` } : { insetInlineStart: `${position}%` }),
-        transition: dragging ? 'none' : vertical ? 'top 200ms ease-out' : 'inset-inline-start 200ms ease-out',
+        transition: transitionFor(vertical, dragging),
       }}
       className={cn(
         'group absolute z-20 flex touch-none items-center justify-center outline-none',

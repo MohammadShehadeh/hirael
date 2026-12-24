@@ -4,6 +4,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as base from '@/registry/hirael/bases/base/components/signature-pad';
 import * as radix from '@/registry/hirael/bases/radix/components/signature-pad';
 
+interface PadOptions {
+  penColor?: string;
+}
+
 // jsdom has no canvas, and the point is how many pads get built, so the library is a recorder.
 const pads = vi.hoisted(() => [] as { penColor?: string; minWidth?: number; maxWidth?: number; data: unknown[] }[]);
 vi.mock('signature_pad', () => ({
@@ -12,7 +16,7 @@ vi.mock('signature_pad', () => ({
     minWidth?: number;
     maxWidth?: number;
     data: unknown[] = [];
-    constructor(_canvas: HTMLCanvasElement, options: { penColor?: string } = {}) {
+    constructor(_canvas: HTMLCanvasElement, options: PadOptions = {}) {
       this.penColor = options.penColor;
       pads.push(this);
     }

@@ -409,6 +409,36 @@ const planOverview = (status: PlanStatus): PlanOverview => {
   }
 };
 
+interface PlanActionProps {
+  kind: PlanStatus['kind'];
+  onReactivate: () => void;
+  onCancel: () => void;
+}
+
+const PlanAction = ({ kind, onReactivate, onCancel }: PlanActionProps) => {
+  if (kind === 'paused') {
+    return (
+      <Button type="button" variant="outline" className="shrink-0" onClick={onReactivate}>
+        Resume now
+      </Button>
+    );
+  }
+
+  if (kind === 'canceling') {
+    return (
+      <Button type="button" className="shrink-0" onClick={onReactivate}>
+        Undo cancellation
+      </Button>
+    );
+  }
+
+  return (
+    <Button type="button" variant="outline" className="shrink-0" onClick={onCancel}>
+      Cancel plan
+    </Button>
+  );
+};
+
 const Survey03 = () => {
   const [status, setStatus] = React.useState<PlanStatus>({ kind: 'active' });
   const [feedback, setFeedback] = React.useState<Feedback | null>(null);
@@ -505,24 +535,11 @@ const Survey03 = () => {
             <p aria-live="polite" className="text-sm text-muted-foreground">
               {summary}
             </p>
-            {status.kind === 'paused' ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="shrink-0"
-                onClick={() => setStatus({ kind: 'active' })}
-              >
-                Resume now
-              </Button>
-            ) : status.kind === 'canceling' ? (
-              <Button type="button" className="shrink-0" onClick={() => setStatus({ kind: 'active' })}>
-                Undo cancellation
-              </Button>
-            ) : (
-              <Button type="button" variant="outline" className="shrink-0" onClick={handleOpenDialog}>
-                Cancel plan
-              </Button>
-            )}
+            <PlanAction
+              kind={status.kind}
+              onReactivate={() => setStatus({ kind: 'active' })}
+              onCancel={handleOpenDialog}
+            />
           </div>
         </div>
       </div>

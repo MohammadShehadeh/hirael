@@ -31,14 +31,12 @@ const prefersReducedMotion = () => {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 };
 
-interface MessageThreadProps extends React.ComponentProps<'div'> {
-  /** Keep the newest message in view while content streams in. */
-  follow?: boolean;
-  /** How close to the bottom (px) still counts as "at the bottom". */
-  threshold?: number;
+interface StickToBottomOptions {
+  follow: boolean;
+  threshold: number;
 }
 
-const MessageThread = ({ follow = true, threshold = 48, className, children, ...props }: MessageThreadProps) => {
+const useStickToBottom = ({ follow, threshold }: StickToBottomOptions) => {
   const viewportRef = React.useRef<HTMLDivElement>(null);
   const contentRef = React.useRef<HTMLDivElement>(null);
   const pinnedRef = React.useRef(true);
@@ -49,7 +47,8 @@ const MessageThread = ({ follow = true, threshold = 48, className, children, ...
     const el = viewportRef.current;
     if (!el) return;
     pinnedRef.current = true;
-    autoScrollingRef.current = true;
+    // Already at the bottom means no scroll event will come to clear the flag.
+    autoScrollingRef.current = el.scrollHeight - el.scrollTop - el.clientHeight > 1;
     el.scrollTo({
       top: el.scrollHeight,
       behavior: prefersReducedMotion() ? 'auto' : 'smooth',
@@ -84,6 +83,18 @@ const MessageThread = ({ follow = true, threshold = 48, className, children, ...
     return () => observer.disconnect();
   }, [follow]);
 
+  return { viewportRef, contentRef, atBottom, scrollToBottom, onScroll };
+};
+
+interface MessageThreadProps extends React.ComponentProps<'div'> {
+  /** Keep the newest message in view while content streams in. */
+  follow?: boolean;
+  /** How close to the bottom (px) still counts as "at the bottom". */
+  threshold?: number;
+}
+
+const MessageThread = ({ follow = true, threshold = 48, className, children, ...props }: MessageThreadProps) => {
+  const { viewportRef, contentRef, atBottom, scrollToBottom, onScroll } = useStickToBottom({ follow, threshold });
   const context = { atBottom, scrollToBottom };
 
   return (
@@ -379,6 +390,13 @@ const MessageToolCall = ({
   );
 };
 
+const reasoningLabel = (isThinking: boolean, duration: number | undefined) => {
+  if (isThinking) return 'Thinking';
+  if (duration != null) return `Thought for ${duration}s`;
+
+  return 'Reasoning';
+};
+
 interface MessageReasoningProps extends Omit<React.ComponentProps<typeof Collapsible>, 'children'> {
   /** Seconds spent thinking; renders "Thought for 4s". */
   duration?: number;
@@ -402,7 +420,7 @@ const MessageReasoning = ({
   const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
   const open = openProp ?? internalOpen;
 
-  const text = label ?? (isThinking ? 'Thinking' : duration != null ? `Thought for ${duration}s` : 'Reasoning');
+  const text = label ?? reasoningLabel(isThinking, duration);
 
   return (
     <Collapsible

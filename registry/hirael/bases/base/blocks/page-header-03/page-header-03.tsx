@@ -427,6 +427,86 @@ const NewInvoiceDialog = ({ onCreate }: NewInvoiceDialogProps) => {
   );
 };
 
+interface InvoiceListProps {
+  invoices: readonly Invoice[];
+}
+
+const InvoiceList = ({ invoices }: InvoiceListProps) => {
+  return (
+    <div data-slot="page-header-03-list" className="flex flex-col">
+      <div
+        aria-hidden
+        className="hidden grid-cols-[6rem_1fr_6rem_6rem_7rem] gap-4 border-b border-border pb-2 text-xs text-muted-foreground uppercase sm:grid"
+      >
+        <span>Number</span>
+        <span>Customer</span>
+        <span>Due</span>
+        <span>Status</span>
+        <span className="text-end">Amount</span>
+      </div>
+      <ul className="flex flex-col divide-y divide-border">
+        {invoices.map((invoice, index) => (
+          <li
+            key={invoice.id}
+            data-slot="page-header-03-row"
+            style={stagger(Math.min(index, 8), 30)}
+            className={cn(
+              SWAP,
+              'grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-sm sm:grid-cols-[6rem_1fr_6rem_6rem_7rem]',
+            )}
+          >
+            <span className="order-3 text-muted-foreground tabular-nums sm:order-none sm:text-foreground">
+              {invoice.id}
+            </span>
+            <span className="order-1 truncate font-medium sm:order-none">{invoice.customer}</span>
+            <span className="hidden text-muted-foreground tabular-nums sm:block">{formatDate(invoice.due)}</span>
+            <span className="order-2 justify-self-end sm:order-none sm:justify-self-start">
+              <InvoiceStatus status={invoice.status} />
+            </span>
+            <span className="order-4 text-end tabular-nums sm:order-none">{money.format(invoice.amount)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+interface InvoiceGridProps {
+  invoices: readonly Invoice[];
+}
+
+const InvoiceGrid = ({ invoices }: InvoiceGridProps) => {
+  return (
+    <ul data-slot="page-header-03-grid" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {invoices.map((invoice, index) => (
+        <li
+          key={invoice.id}
+          data-slot="page-header-03-tile"
+          style={stagger(Math.min(index, 8), 30)}
+          className={cn(SWAP, 'flex flex-col gap-4 rounded-lg border border-border bg-card p-4')}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate text-sm font-medium">{invoice.customer}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">{invoice.id}</span>
+            </div>
+            <InvoiceStatus status={invoice.status} />
+          </div>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="text-lg font-semibold tabular-nums">{money.format(invoice.amount)}</span>
+            <span className="text-xs text-muted-foreground tabular-nums">Due {formatDate(invoice.due)}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const RESULTS_VIEW: Record<View, typeof InvoiceList> = {
+  list: InvoiceList,
+  grid: InvoiceGrid,
+};
+
 const PageHeader03 = () => {
   const [invoices, setInvoices] = React.useState<readonly Invoice[]>(INVOICES);
   const [query, setQuery] = React.useState('');
@@ -475,6 +555,8 @@ const PageHeader03 = () => {
 
   const plural = (n: number) => (n === 1 ? 'invoice' : 'invoices');
   const statusLabel = status === 'all' ? '' : STATUS_LABEL[status].toLowerCase();
+  const statusScope = statusLabel ? ` in ${statusLabel} invoices` : '';
+  const ResultsView = RESULTS_VIEW[view];
 
   return (
     <section data-slot="page-header-03" className="bg-background py-16 sm:py-20">
@@ -579,7 +661,7 @@ const PageHeader03 = () => {
                 <EmptyTitle>No invoices match</EmptyTitle>
                 <EmptyDescription>
                   {needle
-                    ? `Nothing matches "${query.trim()}"${statusLabel ? ` in ${statusLabel} invoices` : ''}.`
+                    ? `Nothing matches "${query.trim()}"${statusScope}.`
                     : `There are no ${statusLabel} invoices.`}{' '}
                   Try another search or clear the filters.
                 </EmptyDescription>
@@ -591,69 +673,8 @@ const PageHeader03 = () => {
               </EmptyContent>
             </Empty>
           </div>
-        ) : view === 'list' ? (
-          <div data-slot="page-header-03-list" key={`list-${sort}-${status}`} className="flex flex-col">
-            <div
-              aria-hidden
-              className="hidden grid-cols-[6rem_1fr_6rem_6rem_7rem] gap-4 border-b border-border pb-2 text-xs text-muted-foreground uppercase sm:grid"
-            >
-              <span>Number</span>
-              <span>Customer</span>
-              <span>Due</span>
-              <span>Status</span>
-              <span className="text-end">Amount</span>
-            </div>
-            <ul className="flex flex-col divide-y divide-border">
-              {filtered.map((invoice, index) => (
-                <li
-                  key={invoice.id}
-                  data-slot="page-header-03-row"
-                  style={stagger(Math.min(index, 8), 30)}
-                  className={cn(
-                    SWAP,
-                    'grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-3 text-sm sm:grid-cols-[6rem_1fr_6rem_6rem_7rem]',
-                  )}
-                >
-                  <span className="order-3 text-muted-foreground tabular-nums sm:order-none sm:text-foreground">
-                    {invoice.id}
-                  </span>
-                  <span className="order-1 truncate font-medium sm:order-none">{invoice.customer}</span>
-                  <span className="hidden text-muted-foreground tabular-nums sm:block">{formatDate(invoice.due)}</span>
-                  <span className="order-2 justify-self-end sm:order-none sm:justify-self-start">
-                    <InvoiceStatus status={invoice.status} />
-                  </span>
-                  <span className="order-4 text-end tabular-nums sm:order-none">{money.format(invoice.amount)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         ) : (
-          <ul
-            data-slot="page-header-03-grid"
-            key={`grid-${sort}-${status}`}
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
-          >
-            {filtered.map((invoice, index) => (
-              <li
-                key={invoice.id}
-                data-slot="page-header-03-tile"
-                style={stagger(Math.min(index, 8), 30)}
-                className={cn(SWAP, 'flex flex-col gap-4 rounded-lg border border-border bg-card p-4')}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate text-sm font-medium">{invoice.customer}</span>
-                    <span className="text-xs text-muted-foreground tabular-nums">{invoice.id}</span>
-                  </div>
-                  <InvoiceStatus status={invoice.status} />
-                </div>
-                <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-lg font-semibold tabular-nums">{money.format(invoice.amount)}</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">Due {formatDate(invoice.due)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <ResultsView key={`${view}-${sort}-${status}`} invoices={filtered} />
         )}
       </div>
     </section>

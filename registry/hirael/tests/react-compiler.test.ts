@@ -20,6 +20,11 @@ const compilableSources = (dir: string) =>
 // Compiling the whole registry takes seconds, well past Vitest's default timeout.
 const TIMEOUT = 120_000;
 
+interface CompilerEvent {
+  kind: string;
+  detail?: { reason?: string };
+}
+
 const bailouts = (file: string) => {
   const failures: string[] = [];
   transformSync(readFileSync(path.join(ROOT, file), 'utf8'), {
@@ -33,7 +38,7 @@ const bailouts = (file: string) => {
         {
           panicThreshold: 'none',
           logger: {
-            logEvent: (_: string | null, event: { kind: string; detail?: { reason?: string } }) => {
+            logEvent: (_: string | null, event: CompilerEvent) => {
               if (event.kind === 'CompileError' || event.kind === 'PipelineError') {
                 failures.push(`${file}: ${event.detail?.reason ?? event.kind}`);
               }

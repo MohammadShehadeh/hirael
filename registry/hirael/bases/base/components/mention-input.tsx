@@ -76,6 +76,8 @@ const getActiveMention = (text: string, caret: number, triggers: string[]): Acti
   return null;
 };
 
+const ZERO_WIDTH_SPACE = '\u200B';
+
 const measureCaret = (textarea: HTMLTextAreaElement, index: number) => {
   const style = window.getComputedStyle(textarea);
   const mirror = document.createElement('div');
@@ -91,7 +93,7 @@ const measureCaret = (textarea: HTMLTextAreaElement, index: number) => {
   mirror.style.width = `${textarea.offsetWidth}px`;
   mirror.textContent = textarea.value.slice(0, index);
   const marker = document.createElement('span');
-  marker.textContent = '​';
+  marker.textContent = ZERO_WIDTH_SPACE;
   mirror.appendChild(marker);
   (textarea.parentElement ?? document.body).appendChild(mirror);
   const rect = {
@@ -170,29 +172,7 @@ export const useMentionInput = () => {
   return ctx;
 };
 
-export interface MentionInputProps extends Omit<React.ComponentProps<'div'>, 'defaultValue' | 'onChange'> {
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
-  items?: MentionItem[];
-  onSearch?: (query: string, trigger: string) => Promise<MentionItem[]>;
-  trigger?: string | string[];
-  placeholder?: string;
-  disabled?: boolean;
-  maxRows?: number;
-  onMention?: (item: MentionItem) => void;
-  emptyMessage?: string;
-  loadingMessage?: string;
-  listLabel?: string;
-  name?: string;
-}
-
-const NO_ITEMS: MentionItem[] = [];
-
-type MentionInputTextareaProps = Omit<
-  React.ComponentProps<'textarea'>,
-  'value' | 'defaultValue' | 'name' | 'placeholder' | 'disabled'
->;
+const optionId = (id: string, index: number) => `${id}-option-${index}`;
 
 /** The consumer's handler runs first; the part's own is skipped once the event is default-prevented. */
 const runHandlers = <E extends React.SyntheticEvent>(
@@ -204,6 +184,44 @@ const runHandlers = <E extends React.SyntheticEvent>(
   if (!event.defaultPrevented) ours?.(event);
 };
 
+interface MentionHighlightsProps {
+  className?: string;
+}
+
+/** A textarea cannot style part of its text, so the highlights are painted on a copy of it laid underneath. */
+const MentionHighlights = ({ className }: MentionHighlightsProps) => {
+  const { backdropRef, segments } = useMentionInput();
+
+  return (
+    <div
+      ref={backdropRef}
+      aria-hidden
+      data-slot="mention-input-backdrop"
+      className={cn(
+        metrics,
+        className,
+        'pointer-events-none absolute inset-0 overflow-hidden border-transparent text-transparent',
+      )}
+    >
+      {segments.map((seg, i) => (
+        <span
+          key={i}
+          data-slot={seg.mention ? 'mention-input-mention' : undefined}
+          className={cn(seg.mention && 'rounded-[3px] bg-primary/15 box-decoration-clone')}
+        >
+          {seg.text}
+        </span>
+      ))}
+      {ZERO_WIDTH_SPACE}
+    </div>
+  );
+};
+
+type MentionInputTextareaProps = Omit<
+  React.ComponentProps<'textarea'>,
+  'value' | 'defaultValue' | 'name' | 'placeholder' | 'disabled'
+>;
+
 const MentionInputTextarea = ({
   className,
   ref,
@@ -214,66 +232,34 @@ const MentionInputTextarea = ({
   onBlur,
   ...props
 }: MentionInputTextareaProps) => {
-  const {
-    id,
-    listboxId,
-    open,
-    filteredItems,
-    activeIndex,
-    value,
-    segments,
-    disabled,
-    placeholder,
-    name,
-    backdropRef,
-    textareaRef,
-    textareaProps,
-  } = useMentionInput();
-  const composedRef = composeRefs(textareaRef, ref);
+  const ctx = useMentionInput();
+  const composedRef = composeRefs(ctx.textareaRef, ref);
 
   return (
     <>
-      <div
-        ref={backdropRef}
-        aria-hidden
-        data-slot="mention-input-backdrop"
-        className={cn(
-          metrics,
-          className,
-          'pointer-events-none absolute inset-0 overflow-hidden border-transparent text-transparent',
-        )}
-      >
-        {segments.map((seg, i) => (
-          <span
-            key={i}
-            data-slot={seg.mention ? 'mention-input-mention' : undefined}
-            className={cn(seg.mention && 'rounded-[3px] bg-primary/15 box-decoration-clone')}
-          >
-            {seg.text}
-          </span>
-        ))}
-        {'​'}
-      </div>
+      <MentionHighlights className={className} />
       <textarea
         ref={composedRef}
         rows={1}
-        name={name}
-        value={value}
-        placeholder={placeholder}
-        disabled={disabled}
+        name={ctx.name}
+        value={ctx.value}
+        placeholder={ctx.placeholder}
+        disabled={ctx.disabled}
         role="combobox"
-        aria-expanded={open}
+        aria-expanded={ctx.open}
         aria-haspopup="listbox"
         aria-autocomplete="list"
-        aria-controls={listboxId}
-        aria-activedescendant={open && filteredItems[activeIndex] ? `${id}-option-${activeIndex}` : undefined}
+        aria-controls={ctx.listboxId}
+        aria-activedescendant={
+          ctx.open && ctx.filteredItems[ctx.activeIndex] ? optionId(ctx.id, ctx.activeIndex) : undefined
+        }
         data-slot="mention-input-textarea"
         {...props}
-        onChange={(event) => runHandlers(event, onChange, textareaProps.onChange)}
-        onSelect={(event) => runHandlers(event, onSelect, textareaProps.onSelect)}
-        onScroll={(event) => runHandlers(event, onScroll, textareaProps.onScroll)}
-        onKeyDown={(event) => runHandlers(event, onKeyDown, textareaProps.onKeyDown)}
-        onBlur={(event) => runHandlers(event, onBlur, textareaProps.onBlur)}
+        onChange={(event) => runHandlers(event, onChange, ctx.textareaProps.onChange)}
+        onSelect={(event) => runHandlers(event, onSelect, ctx.textareaProps.onSelect)}
+        onScroll={(event) => runHandlers(event, onScroll, ctx.textareaProps.onScroll)}
+        onKeyDown={(event) => runHandlers(event, onKeyDown, ctx.textareaProps.onKeyDown)}
+        onBlur={(event) => runHandlers(event, onBlur, ctx.textareaProps.onBlur)}
         className={cn(
           metrics,
           'relative resize-none border-input bg-transparent transition-colors outline-none',
@@ -308,26 +294,14 @@ const MentionInputItem = ({
 
   return (
     <div
-      id={`${ctx.id}-option-${index}`}
+      id={optionId(ctx.id, index)}
       role="option"
       aria-selected={active}
       data-slot="mention-input-item"
       data-active={active || undefined}
-      onMouseDown={(e) => {
-        onMouseDown?.(e);
-        if (e.defaultPrevented) return;
-        e.preventDefault();
-      }}
-      onClick={(e) => {
-        onClick?.(e);
-        if (e.defaultPrevented) return;
-        ctx.select(item);
-      }}
-      onMouseMove={(e) => {
-        onMouseMove?.(e);
-        if (e.defaultPrevented) return;
-        ctx.setActiveIndex(index);
-      }}
+      onMouseDown={(event) => runHandlers(event, onMouseDown, (e) => e.preventDefault())}
+      onClick={(event) => runHandlers(event, onClick, () => ctx.select(item))}
+      onMouseMove={(event) => runHandlers(event, onMouseMove, () => ctx.setActiveIndex(index))}
       className={cn(
         'flex cursor-default flex-col gap-0.5 rounded-sm px-2 py-1.5',
         active && 'bg-accent text-accent-foreground',
@@ -346,6 +320,32 @@ const MentionInputItem = ({
       )}
     </div>
   );
+};
+
+const MentionSuggestions = () => {
+  const ctx = useMentionInput();
+
+  if (ctx.loading) {
+    return (
+      <div
+        data-slot="mention-input-loading"
+        className="flex items-center gap-2 px-2 py-2 text-xs text-muted-foreground"
+      >
+        <Spinner />
+        {ctx.loadingMessage}
+      </div>
+    );
+  }
+
+  if (ctx.filteredItems.length === 0) {
+    return (
+      <div data-slot="mention-input-empty" className="px-2 py-2 text-xs text-muted-foreground">
+        {ctx.emptyMessage}
+      </div>
+    );
+  }
+
+  return ctx.filteredItems.map((item, i) => <MentionInputItem key={item.id} item={item} index={i} />);
 };
 
 const MentionInputList = ({ className, style, children, ref, ...props }: React.ComponentProps<'div'>) => {
@@ -368,70 +368,34 @@ const MentionInputList = ({ className, style, children, ref, ...props }: React.C
       )}
       {...props}
     >
-      {children ??
-        (ctx.loading ? (
-          <div
-            data-slot="mention-input-loading"
-            className="flex items-center gap-2 px-2 py-2 text-xs text-muted-foreground"
-          >
-            <Spinner />
-            {ctx.loadingMessage}
-          </div>
-        ) : ctx.filteredItems.length === 0 ? (
-          <div data-slot="mention-input-empty" className="px-2 py-2 text-xs text-muted-foreground">
-            {ctx.emptyMessage}
-          </div>
-        ) : (
-          ctx.filteredItems.map((item, i) => <MentionInputItem key={item.id} item={item} index={i} />)
-        ))}
+      {children ?? <MentionSuggestions />}
     </div>
   );
 };
 
-const MentionInput = ({
-  value: valueProp,
-  defaultValue,
-  onValueChange,
-  items = NO_ITEMS,
-  onSearch,
-  trigger = '@',
-  placeholder,
-  disabled,
-  maxRows,
-  onMention,
-  emptyMessage = 'No results.',
-  loadingMessage = 'Searching…',
-  listLabel = 'Mention suggestions',
-  name,
-  className,
-  children,
-  ref,
-  ...props
-}: MentionInputProps) => {
-  const id = React.useId();
-  const listboxId = `${id}-listbox`;
+export interface MentionInputProps extends Omit<React.ComponentProps<'div'>, 'defaultValue' | 'onChange'> {
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  items?: MentionItem[];
+  onSearch?: (query: string, trigger: string) => Promise<MentionItem[]>;
+  trigger?: string | string[];
+  placeholder?: string;
+  disabled?: boolean;
+  maxRows?: number;
+  onMention?: (item: MentionItem) => void;
+  emptyMessage?: string;
+  loadingMessage?: string;
+  listLabel?: string;
+  name?: string;
+}
 
-  const triggers = Array.isArray(trigger) ? trigger : [trigger];
+const NO_ITEMS: MentionItem[] = [];
 
-  const [value, setValue] = useControllableState({
-    prop: valueProp,
-    defaultProp: defaultValue ?? '',
-    onChange: onValueChange,
-  });
+type SetMention = React.Dispatch<React.SetStateAction<ActiveMention | null>>;
 
-  const [mention, setMention] = React.useState<ActiveMention | null>(null);
-  const [activeIndex, setActiveIndex] = React.useState(0);
-  const [asyncItems, setAsyncItems] = React.useState<MentionItem[]>([]);
-  const [loading, setLoading] = React.useState(false);
-  const [selectedLabels, setSelectedLabels] = React.useState<string[]>([]);
-  const [pos, setPos] = React.useState<MentionPosition>({ top: 0, left: 0 });
-
-  const wrapperRef = React.useRef<HTMLDivElement | null>(null);
-  const composedWrapperRef = composeRefs(wrapperRef, ref);
-  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
-  const backdropRef = React.useRef<HTMLDivElement | null>(null);
-  const popupRef = React.useRef<HTMLDivElement | null>(null);
-  const dismissedRef = React.useRef(false);
+/** Focuses the textarea with the caret at a position on the next frame. A newer request replaces a pending one. */
+const useCaretFocus = () => {
   const focusFrameRef = React.useRef<number | null>(null);
 
   React.useEffect(
@@ -441,23 +405,30 @@ const MentionInput = ({
     [],
   );
 
-  const open = mention !== null && !disabled;
+  return (textarea: HTMLTextAreaElement, position: number) => {
+    if (focusFrameRef.current !== null) cancelAnimationFrame(focusFrameRef.current);
+    focusFrameRef.current = requestAnimationFrame(() => {
+      focusFrameRef.current = null;
+      textarea.focus();
+      textarea.setSelectionRange(position, position);
+    });
+  };
+};
 
-  const q = mention?.query.toLowerCase() ?? '';
-  let filtered = asyncItems;
-  if (!onSearch) {
-    filtered = mention
-      ? items.filter((it) => it.label.toLowerCase().includes(q) || it.description?.toLowerCase().includes(q))
-      : [];
-  }
+const matchingItems = (items: MentionItem[], query: string) => {
+  const q = query.toLowerCase();
 
-  const active = Math.min(activeIndex, Math.max(filtered.length - 1, 0));
+  return items.filter((it) => it.label.toLowerCase().includes(q) || it.description?.toLowerCase().includes(q));
+};
 
-  const known = new Set<string>();
-  for (const it of items) known.add(it.label.toLowerCase());
-  for (const label of selectedLabels) known.add(label.toLowerCase());
-
-  const segments = segmentValue(value, triggers, known);
+/** The items for the mention being typed: `items` filtered here, or what a debounced `onSearch` resolves to. */
+const useMentionSearch = (
+  mention: ActiveMention | null,
+  items: MentionItem[],
+  onSearch: MentionInputProps['onSearch'],
+) => {
+  const [asyncItems, setAsyncItems] = React.useState<MentionItem[]>([]);
+  const [loading, setLoading] = React.useState(false);
 
   const activeQuery = mention?.query;
   const activeTrigger = mention?.trigger;
@@ -466,13 +437,6 @@ const MentionInput = ({
   React.useEffect(() => {
     onSearchRef.current = onSearch;
   });
-
-  const queryKey = `${activeTrigger ?? ''}\u0000${activeQuery ?? ''}`;
-  const [lastQueryKey, setLastQueryKey] = React.useState(queryKey);
-  if (lastQueryKey !== queryKey) {
-    setLastQueryKey(queryKey);
-    setActiveIndex(0);
-  }
 
   React.useEffect(() => {
     if (!onSearchRef.current || activeQuery === undefined || activeTrigger === undefined) {
@@ -498,57 +462,15 @@ const MentionInput = ({
     };
   }, [activeQuery, activeTrigger]);
 
-  React.useLayoutEffect(() => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    ta.style.height = 'auto';
-    const style = window.getComputedStyle(ta);
-    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
-    const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
-    const max = maxRows
-      ? lineHeight * maxRows + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + borders
-      : Infinity;
-    ta.style.height = `${Math.min(ta.scrollHeight + borders, max)}px`;
-    ta.style.overflowY = ta.scrollHeight + borders > max ? 'auto' : 'hidden';
-    const backdrop = backdropRef.current;
-    if (backdrop) {
-      backdrop.scrollTop = ta.scrollTop;
-      backdrop.scrollLeft = ta.scrollLeft;
-    }
-  }, [value, maxRows]);
+  let filteredItems = asyncItems;
+  if (!onSearch) filteredItems = mention ? matchingItems(items, mention.query) : [];
 
-  React.useLayoutEffect(() => {
-    if (!mention) return;
-    const ta = textareaRef.current;
-    const wrap = wrapperRef.current;
-    const pop = popupRef.current;
-    if (!ta || !wrap || !pop) return;
-    const caret = measureCaret(ta, mention.start);
-    const caretTop = caret.top - ta.scrollTop;
-    const caretLeft = caret.left - ta.scrollLeft;
-    const popRect = pop.getBoundingClientRect();
-    const wrapRect = wrap.getBoundingClientRect();
-    let top = caretTop + caret.height + 4;
-    const spaceBelow = window.innerHeight - (wrapRect.top + top);
-    if (popRect.height > spaceBelow && wrapRect.top + caretTop - popRect.height - 4 > 0) {
-      top = caretTop - popRect.height - 4;
-    }
-    setPos({ top, left: Math.max(0, Math.min(caretLeft, wrap.clientWidth - popRect.width)) });
-  }, [mention, filtered.length, loading]);
+  return { filteredItems, loading };
+};
 
-  React.useEffect(() => {
-    if (!open) return;
-    const close = () => setMention(null);
-    window.addEventListener('resize', close);
-
-    return () => window.removeEventListener('resize', close);
-  }, [open]);
-
-  React.useEffect(() => {
-    if (!open) return;
-    const el = document.getElementById(`${id}-option-${active}`);
-    el?.scrollIntoView({ block: 'nearest' });
-  }, [open, active, id]);
+/** Picked labels are remembered so a mention found through `onSearch` still highlights, until the text drops it. */
+const useSelectedLabels = (value: string, triggers: string[]) => {
+  const [selectedLabels, setSelectedLabels] = React.useState<string[]>([]);
 
   const [lastText, setLastText] = React.useState(value);
   if (value !== lastText) {
@@ -562,35 +484,184 @@ const MentionInput = ({
     });
   }
 
-  const detect = (text: string, caret: number) => {
-    const next = dismissedRef.current ? null : getActiveMention(text, caret, triggers);
-    setMention((prev) => {
-      if (prev === null && next === null) return prev;
-      if (prev && next && prev.start === next.start && prev.trigger === next.trigger && prev.query === next.query) {
-        return prev;
-      }
-
-      return next;
-    });
+  const addSelectedLabel = (label: string) => {
+    setSelectedLabels((prev) => (prev.includes(label) ? prev : [...prev, label]));
   };
 
-  const select = (item: MentionItem) => {
+  return [selectedLabels, addSelectedLabel] as const;
+};
+
+const knownLabels = (items: MentionItem[], selectedLabels: string[]) => {
+  const known = new Set<string>();
+  for (const it of items) known.add(it.label.toLowerCase());
+  for (const label of selectedLabels) known.add(label.toLowerCase());
+
+  return known;
+};
+
+const syncBackdropScroll = (textarea: HTMLTextAreaElement, backdrop: HTMLDivElement | null) => {
+  if (!backdrop) return;
+  backdrop.scrollTop = textarea.scrollTop;
+  backdrop.scrollLeft = textarea.scrollLeft;
+};
+
+interface AutosizeTextareaOptions {
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  backdropRef: React.RefObject<HTMLDivElement | null>;
+  value: string;
+  maxRows: number | undefined;
+}
+
+const useAutosizeTextarea = ({ textareaRef, backdropRef, value, maxRows }: AutosizeTextareaOptions) => {
+  React.useLayoutEffect(() => {
     const ta = textareaRef.current;
-    if (!ta || !mention) return;
-    const caret = ta.selectionStart;
-    const inserted = `${mention.trigger}${item.label} `;
-    const next = value.slice(0, mention.start) + inserted + value.slice(caret);
-    setValue(next);
-    setSelectedLabels((prev) => (prev.includes(item.label) ? prev : [...prev, item.label]));
-    onMention?.(item);
-    setMention(null);
-    const position = mention.start + inserted.length;
-    if (focusFrameRef.current !== null) cancelAnimationFrame(focusFrameRef.current);
-    focusFrameRef.current = requestAnimationFrame(() => {
-      focusFrameRef.current = null;
-      ta.focus();
-      ta.setSelectionRange(position, position);
-    });
+    if (!ta) return;
+    ta.style.height = 'auto';
+    const style = window.getComputedStyle(ta);
+    const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+    const borders = parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
+    const max = maxRows
+      ? lineHeight * maxRows + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + borders
+      : Infinity;
+    ta.style.height = `${Math.min(ta.scrollHeight + borders, max)}px`;
+    ta.style.overflowY = ta.scrollHeight + borders > max ? 'auto' : 'hidden';
+    syncBackdropScroll(ta, backdropRef.current);
+  }, [textareaRef, backdropRef, value, maxRows]);
+};
+
+/** Under the caret, or above it when the popup would run past the bottom of the window and fits above. */
+const popupPosition = (
+  textarea: HTMLTextAreaElement,
+  wrapper: HTMLDivElement,
+  popup: HTMLDivElement,
+  index: number,
+): MentionPosition => {
+  const caret = measureCaret(textarea, index);
+  const caretTop = caret.top - textarea.scrollTop;
+  const caretLeft = caret.left - textarea.scrollLeft;
+  const popRect = popup.getBoundingClientRect();
+  const wrapRect = wrapper.getBoundingClientRect();
+  let top = caretTop + caret.height + 4;
+  const spaceBelow = window.innerHeight - (wrapRect.top + top);
+  if (popRect.height > spaceBelow && wrapRect.top + caretTop - popRect.height - 4 > 0) {
+    top = caretTop - popRect.height - 4;
+  }
+
+  return { top, left: Math.max(0, Math.min(caretLeft, wrapper.clientWidth - popRect.width)) };
+};
+
+interface PopupPositionOptions {
+  mention: ActiveMention | null;
+  count: number;
+  loading: boolean;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  wrapperRef: React.RefObject<HTMLDivElement | null>;
+  popupRef: React.RefObject<HTMLDivElement | null>;
+}
+
+const usePopupPosition = ({ mention, count, loading, textareaRef, wrapperRef, popupRef }: PopupPositionOptions) => {
+  const [pos, setPos] = React.useState<MentionPosition>({ top: 0, left: 0 });
+
+  // The result count and the loading row change the popup's size, so both measure again.
+  React.useLayoutEffect(() => {
+    if (!mention) return;
+    const ta = textareaRef.current;
+    const wrap = wrapperRef.current;
+    const pop = popupRef.current;
+    if (!ta || !wrap || !pop) return;
+    setPos(popupPosition(ta, wrap, pop, mention.start));
+  }, [mention, count, loading, textareaRef, wrapperRef, popupRef]);
+
+  return pos;
+};
+
+const useCloseOnResize = (open: boolean, setMention: SetMention) => {
+  React.useEffect(() => {
+    if (!open) return;
+    const close = () => setMention(null);
+    window.addEventListener('resize', close);
+
+    return () => window.removeEventListener('resize', close);
+  }, [open, setMention]);
+};
+
+interface ActiveOptionOptions {
+  id: string;
+  open: boolean;
+  mention: ActiveMention | null;
+  count: number;
+}
+
+/** The highlighted option: back to the first when the query changes, kept in range, and scrolled into view. */
+const useActiveOption = ({ id, open, mention, count }: ActiveOptionOptions) => {
+  const [activeIndex, setActiveIndex] = React.useState(0);
+  const active = Math.min(activeIndex, Math.max(count - 1, 0));
+
+  const queryKey = `${mention?.trigger ?? ''}\u0000${mention?.query ?? ''}`;
+  const [lastQueryKey, setLastQueryKey] = React.useState(queryKey);
+  if (lastQueryKey !== queryKey) {
+    setLastQueryKey(queryKey);
+    setActiveIndex(0);
+  }
+
+  React.useEffect(() => {
+    if (!open) return;
+    const el = document.getElementById(optionId(id, active));
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [open, active, id]);
+
+  return [active, setActiveIndex] as const;
+};
+
+/** The text with the mention being typed replaced by the picked label, and where the caret goes after it. */
+const withMentionInserted = (value: string, mention: ActiveMention, label: string, caret: number) => {
+  const inserted = `${mention.trigger}${label} `;
+
+  return {
+    text: value.slice(0, mention.start) + inserted + value.slice(caret),
+    caret: mention.start + inserted.length,
+  };
+};
+
+const isSameMention = (a: ActiveMention | null, b: ActiveMention | null) => {
+  if (a === null || b === null) return a === b;
+
+  return a.start === b.start && a.trigger === b.trigger && a.query === b.query;
+};
+
+/** One step from `current`, wrapping at both ends. */
+const nextOptionIndex = (current: number, step: 1 | -1, count: number) => {
+  return count ? (current + step + count) % count : 0;
+};
+
+interface TextareaHandlersOptions {
+  open: boolean;
+  triggers: string[];
+  filteredItems: MentionItem[];
+  activeIndex: number;
+  backdropRef: React.RefObject<HTMLDivElement | null>;
+  setActiveIndex: (index: number) => void;
+  setMention: SetMention;
+  setValue: (value: string) => void;
+  select: (item: MentionItem) => void;
+}
+
+const useTextareaHandlers = ({
+  open,
+  triggers,
+  filteredItems,
+  activeIndex,
+  backdropRef,
+  setActiveIndex,
+  setMention,
+  setValue,
+  select,
+}: TextareaHandlersOptions): MentionInputCtx['textareaProps'] => {
+  const dismissedRef = React.useRef(false);
+
+  const detect = (text: string, caret: number) => {
+    const next = dismissedRef.current ? null : getActiveMention(text, caret, triggers);
+    setMention((prev) => (isSameMention(prev, next) ? prev : next));
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -599,10 +670,9 @@ const MentionInput = ({
     if (e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
-      const n = filtered.length;
-      setActiveIndex(n ? (active + (e.key === 'ArrowDown' ? 1 : -1) + n) % n : 0);
+      setActiveIndex(nextOptionIndex(activeIndex, e.key === 'ArrowDown' ? 1 : -1, filteredItems.length));
     } else if (e.key === 'Enter' || e.key === 'Tab') {
-      const item = filtered[active];
+      const item = filteredItems[activeIndex];
       if (item) {
         e.preventDefault();
         select(item);
@@ -620,37 +690,99 @@ const MentionInput = ({
     detect(e.target.value, e.target.selectionStart);
   };
 
-  const handleSelect = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
-    detect(e.currentTarget.value, e.currentTarget.selectionStart);
-  };
-
   const handleScroll = (e: React.UIEvent<HTMLTextAreaElement>) => {
-    const backdrop = backdropRef.current;
-    if (backdrop) {
-      backdrop.scrollTop = e.currentTarget.scrollTop;
-      backdrop.scrollLeft = e.currentTarget.scrollLeft;
-    }
+    syncBackdropScroll(e.currentTarget, backdropRef.current);
     if (open) setMention(null);
   };
 
-  const handleBlur = () => setMention(null);
-
-  const textareaProps: MentionInputCtx['textareaProps'] = {
+  return {
     onChange: handleChange,
-    onSelect: handleSelect,
+    onSelect: (e) => detect(e.currentTarget.value, e.currentTarget.selectionStart),
     onScroll: handleScroll,
     onKeyDown: handleKeyDown,
-    onBlur: handleBlur,
+    onBlur: () => setMention(null),
   };
+};
+
+const MentionInput = ({
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  items = NO_ITEMS,
+  onSearch,
+  trigger = '@',
+  placeholder,
+  disabled,
+  maxRows,
+  onMention,
+  emptyMessage = 'No results.',
+  loadingMessage = 'Searching…',
+  listLabel = 'Mention suggestions',
+  name,
+  className,
+  children,
+  ref,
+  ...props
+}: MentionInputProps) => {
+  const id = React.useId();
+  const listboxId = `${id}-listbox`;
+  const triggers = Array.isArray(trigger) ? trigger : [trigger];
+
+  const [value, setValue] = useControllableState({
+    prop: valueProp,
+    defaultProp: defaultValue ?? '',
+    onChange: onValueChange,
+  });
+  const [mention, setMention] = React.useState<ActiveMention | null>(null);
+  const open = mention !== null && !disabled;
+
+  const wrapperRef = React.useRef<HTMLDivElement | null>(null);
+  const composedWrapperRef = composeRefs(wrapperRef, ref);
+  const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
+  const backdropRef = React.useRef<HTMLDivElement | null>(null);
+  const popupRef = React.useRef<HTMLDivElement | null>(null);
+
+  const focusCaretAt = useCaretFocus();
+  const { filteredItems, loading } = useMentionSearch(mention, items, onSearch);
+  const [selectedLabels, addSelectedLabel] = useSelectedLabels(value, triggers);
+  const segments = segmentValue(value, triggers, knownLabels(items, selectedLabels));
+
+  useAutosizeTextarea({ textareaRef, backdropRef, value, maxRows });
+  const pos = usePopupPosition({ mention, count: filteredItems.length, loading, textareaRef, wrapperRef, popupRef });
+  useCloseOnResize(open, setMention);
+  const [activeIndex, setActiveIndex] = useActiveOption({ id, open, mention, count: filteredItems.length });
+
+  const select = (item: MentionItem) => {
+    const ta = textareaRef.current;
+    if (!ta || !mention) return;
+    const next = withMentionInserted(value, mention, item.label, ta.selectionStart);
+    setValue(next.text);
+    addSelectedLabel(item.label);
+    onMention?.(item);
+    setMention(null);
+    focusCaretAt(ta, next.caret);
+  };
+
+  const textareaProps = useTextareaHandlers({
+    open,
+    triggers,
+    filteredItems,
+    activeIndex,
+    backdropRef,
+    setActiveIndex,
+    setMention,
+    setValue,
+    select,
+  });
 
   const ctx: MentionInputCtx = {
     id,
     listboxId,
     open,
     loading,
-    filteredItems: filtered,
-    activeIndex: active,
-    activeTrigger,
+    filteredItems,
+    activeIndex,
+    activeTrigger: mention?.trigger,
     pos,
     value,
     segments,

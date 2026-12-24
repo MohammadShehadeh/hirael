@@ -213,6 +213,7 @@ const SubscriptionPlansBlock = () => {
           const current = plan.id === currentId;
           const pending = plan.id === pendingId;
           const upgrade = index > currentIndex;
+          const switchLabel = `${upgrade ? 'Upgrade to' : 'Downgrade to'} ${plan.name}`;
 
           return (
             <SubscriptionPlan
@@ -222,13 +223,8 @@ const SubscriptionPlansBlock = () => {
               style={{ animationDelay: `${index * 60}ms` }}
               className={ENTER}
             >
-              {current ? (
-                <SubscriptionPlanBadge key="current" className={SWAP}>
-                  Current
-                </SubscriptionPlanBadge>
-              ) : plan.featured ? (
-                <SubscriptionPlanBadge key="featured">Popular</SubscriptionPlanBadge>
-              ) : null}
+              {current ? <SubscriptionPlanBadge className={SWAP}>Current</SubscriptionPlanBadge> : null}
+              {!current && plan.featured ? <SubscriptionPlanBadge>Popular</SubscriptionPlanBadge> : null}
               <SubscriptionPlanName>{plan.name}</SubscriptionPlanName>
               <SubscriptionPlanPrice cycle="mo">{plan.price}</SubscriptionPlanPrice>
               <SubscriptionPlanDescription>{plan.description}</SubscriptionPlanDescription>
@@ -252,7 +248,7 @@ const SubscriptionPlansBlock = () => {
                       Switching
                     </>
                   ) : (
-                    `${upgrade ? 'Upgrade to' : 'Downgrade to'} ${plan.name}`
+                    switchLabel
                   )}
                 </SubscriptionPlanAction>
               )}

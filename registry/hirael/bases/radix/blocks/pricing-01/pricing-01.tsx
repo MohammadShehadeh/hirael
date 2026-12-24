@@ -71,6 +71,25 @@ const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD
 const priceFor = (tier: Tier, billing: Billing) =>
   billing === 'yearly' ? Math.round((tier.monthly * PAID_MONTHS_PER_YEAR) / 12) : tier.monthly;
 
+interface BillingNoteProps {
+  monthly: number;
+  billing: Billing;
+}
+
+const BillingNote = ({ monthly, billing }: BillingNoteProps) => {
+  if (monthly === 0) return 'Free for as long as you like';
+  if (billing !== 'yearly') return 'Billed monthly, cancel any time';
+
+  return (
+    <>
+      <span dir="ltr" className="tabular-nums">
+        {money.format(monthly * PAID_MONTHS_PER_YEAR)}
+      </span>{' '}
+      billed once a year
+    </>
+  );
+};
+
 const Pricing01 = () => {
   const [billing, setBilling] = React.useState<Billing>('monthly');
 
@@ -144,18 +163,7 @@ const Pricing01 = () => {
                       <span className="text-xs text-muted-foreground">/ month</span>
                     </div>
                     <span className="text-xs text-muted-foreground">
-                      {tier.monthly === 0 ? (
-                        'Free for as long as you like'
-                      ) : billing === 'yearly' ? (
-                        <>
-                          <span dir="ltr" className="tabular-nums">
-                            {money.format(tier.monthly * PAID_MONTHS_PER_YEAR)}
-                          </span>{' '}
-                          billed once a year
-                        </>
-                      ) : (
-                        'Billed monthly, cancel any time'
-                      )}
+                      <BillingNote monthly={tier.monthly} billing={billing} />
                     </span>
                   </div>
                   <p className="pt-1 text-sm text-muted-foreground">{tier.blurb}</p>

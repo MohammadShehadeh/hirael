@@ -14,6 +14,8 @@ import type { CellData, Column, RowData } from '@tanstack/react-table';
 import { ChevronDown, ChevronsUpDown, ChevronUp, EyeOff, X } from 'lucide-react';
 import { useDataTableLabels } from './data-table-labels';
 
+const SORT_ICON = { asc: ChevronUp, desc: ChevronDown } as const;
+
 interface DataTableColumnHeaderProps<TData extends RowData, TValue extends CellData> extends React.ComponentProps<
   typeof DropdownMenuTrigger
 > {
@@ -37,6 +39,9 @@ export const DataTableColumnHeader = <TData extends RowData, TValue extends Cell
     );
   }
 
+  const sorted = column.getIsSorted();
+  const SortIcon = sorted ? SORT_ICON[sorted] : ChevronsUpDown;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -48,14 +53,7 @@ export const DataTableColumnHeader = <TData extends RowData, TValue extends Cell
         {...props}
       >
         {label}
-        {column.getCanSort() &&
-          (column.getIsSorted() === 'desc' ? (
-            <ChevronDown />
-          ) : column.getIsSorted() === 'asc' ? (
-            <ChevronUp />
-          ) : (
-            <ChevronsUpDown />
-          ))}
+        {column.getCanSort() && <SortIcon />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-28">
         {column.getCanSort() && (

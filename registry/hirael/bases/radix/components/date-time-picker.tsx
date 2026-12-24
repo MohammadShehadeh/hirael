@@ -218,6 +218,12 @@ const TimeColumn = ({ label, options, selected, onSelect }: TimeColumnProps) => 
 
 const DEFAULT_LABELS = { hour: 'Hour', minute: 'Minute', meridiem: 'AM or PM', am: 'AM', pm: 'PM' };
 
+const meridiemIndexOf = (value: Date | undefined) => {
+  if (!value) return undefined;
+
+  return value.getHours() >= 12 ? 1 : 0;
+};
+
 export interface DateTimePickerContentProps extends Omit<
   React.ComponentProps<typeof Calendar>,
   'mode' | 'selected' | 'onSelect' | 'required'
@@ -308,7 +314,7 @@ const DateTimePickerContent = ({
                 { value: 0, label: text.am },
                 { value: 1, label: text.pm },
               ]}
-              selected={value ? (pm ? 1 : 0) : undefined}
+              selected={meridiemIndexOf(value)}
               onSelect={(half) => update({ hour: ((hour ?? defaultTime[0]) % 12) + half * 12 })}
             />
           )}

@@ -566,6 +566,46 @@ interface Sent {
   model: string;
 }
 
+const sendStatusClass = cn(SWAP, 'flex min-w-0 items-center gap-2');
+
+interface SendStatusProps {
+  isStreaming: boolean;
+  lastSent: Sent | null;
+}
+
+/** Each state has its own key, so a change of state replays the swap animation. */
+const SendStatus = ({ isStreaming, lastSent }: SendStatusProps) => {
+  if (isStreaming) {
+    return (
+      <span key="streaming" className={sendStatusClass}>
+        <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none" />
+        Generating a reply, press Stop to cancel
+      </span>
+    );
+  }
+
+  if (!lastSent) {
+    return (
+      <span key="idle" className={sendStatusClass}>
+        Nothing sent yet
+      </span>
+    );
+  }
+
+  const modelLabel = MODELS.find((model) => model.id === lastSent.model)?.label;
+
+  return (
+    <span key="sent" className={sendStatusClass}>
+      <span className="tracking-[0.1em] uppercase">Sent</span>
+      <span className="truncate text-foreground">{lastSent.text || '(no text)'}</span>
+      <span className="shrink-0">
+        {lastSent.attachments} {lastSent.attachments === 1 ? 'attachment' : 'attachments'}
+      </span>
+      <span className="shrink-0">{modelLabel}</span>
+    </span>
+  );
+};
+
 const PromptInputBlock = () => {
   const [model, setModel] = React.useState(MODELS[0].id);
   const [isStreaming, setIsStreaming] = React.useState(false);
@@ -584,8 +624,6 @@ const PromptInputBlock = () => {
     setIsStreaming(true);
     timer.current = window.setTimeout(() => setIsStreaming(false), 2500);
   };
-
-  const modelLabel = MODELS.find((m) => m.id === lastSent?.model)?.label;
 
   return (
     <section data-slot="prompt-input-block" className="flex w-full justify-center bg-background p-6 sm:p-10">
@@ -615,31 +653,7 @@ const PromptInputBlock = () => {
         </PromptInput>
 
         <p aria-live="polite" className="flex min-h-5 items-center px-1 text-xs text-muted-foreground">
-          <span
-            key={isStreaming ? 'streaming' : lastSent ? 'sent' : 'idle'}
-            className={cn(SWAP, 'flex min-w-0 items-center gap-2')}
-          >
-            {isStreaming ? (
-              <>
-                <span
-                  aria-hidden
-                  className="size-1.5 animate-pulse rounded-full bg-primary motion-reduce:animate-none"
-                />
-                Generating a reply, press Stop to cancel
-              </>
-            ) : lastSent ? (
-              <>
-                <span className="tracking-[0.1em] uppercase">Sent</span>
-                <span className="truncate text-foreground">{lastSent.text || '(no text)'}</span>
-                <span className="shrink-0">
-                  {lastSent.attachments} {lastSent.attachments === 1 ? 'attachment' : 'attachments'}
-                </span>
-                <span className="shrink-0">{modelLabel}</span>
-              </>
-            ) : (
-              'Nothing sent yet'
-            )}
-          </span>
+          <SendStatus isStreaming={isStreaming} lastSent={lastSent} />
         </p>
       </div>
     </section>

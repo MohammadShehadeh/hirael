@@ -161,6 +161,38 @@ const SettingsPanelSessions = ({ className, ...props }: SettingsPanelSessionsPro
   return <ul data-slot="settings-panel-sessions" className={cn('divide-y divide-border', className)} {...props} />;
 };
 
+interface RevokeSessionDialogProps {
+  device: React.ReactNode;
+  revokeLabel: string;
+  onRevoke?: () => void;
+}
+
+const RevokeSessionDialog = ({ device, revokeLabel, onRevoke }: RevokeSessionDialogProps) => {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant="ghost" size="sm">
+          {revokeLabel}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent data-slot="settings-panel-session-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Sign out {device}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            That device is signed out right away and needs your password to get back in.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep signed in</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onRevoke}>
+            {revokeLabel}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
+
 interface SettingsPanelSessionProps extends Omit<React.ComponentProps<'li'>, 'children'> {
   device: React.ReactNode;
   location?: React.ReactNode;
@@ -211,29 +243,7 @@ const SettingsPanelSession = ({
           {lastActive ? <span className="truncate">{lastActive}</span> : null}
         </span>
       </div>
-      {current ? null : (
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button type="button" variant="ghost" size="sm">
-              {revokeLabel}
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent data-slot="settings-panel-session-dialog">
-            <AlertDialogHeader>
-              <AlertDialogTitle>Sign out {device}?</AlertDialogTitle>
-              <AlertDialogDescription>
-                That device is signed out right away and needs your password to get back in.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Keep signed in</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={onRevoke}>
-                {revokeLabel}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
+      {current ? null : <RevokeSessionDialog device={device} revokeLabel={revokeLabel} onRevoke={onRevoke} />}
     </li>
   );
 };
@@ -248,18 +258,6 @@ const SettingsPanelFooter = ({ className, ...props }: SettingsPanelFooterProps) 
       {...props}
     />
   );
-};
-
-export {
-  SettingsPanel,
-  SettingsPanelHeader,
-  SettingsPanelTitle,
-  SettingsPanelDescription,
-  SettingsPanelGroup,
-  SettingsPanelItem,
-  SettingsPanelSessions,
-  SettingsPanelSession,
-  SettingsPanelFooter,
 };
 
 interface Session {
@@ -296,7 +294,9 @@ const SESSIONS: readonly Session[] = [
   },
 ];
 
-type NotificationKey = 'digest' | 'mentions' | 'billing' | 'product';
+const NOTIFICATION_KEYS = ['digest', 'mentions', 'billing', 'product'] as const;
+
+type NotificationKey = (typeof NOTIFICATION_KEYS)[number];
 
 interface NotificationRow {
   key: NotificationKey;
@@ -383,53 +383,504 @@ const validatePassword = (current: string, next: string, confirm: string, submit
 
 type PasswordStatus = 'idle' | 'pending' | 'updated';
 
-const Settings02 = () => {
+interface PanelHeadingProps {
+  title: string;
+  description: string;
+}
+
+const PanelHeading = ({ title, description }: PanelHeadingProps) => {
+  return (
+    <div className="flex flex-col gap-1">
+      <SettingsPanelTitle>{title}</SettingsPanelTitle>
+      <SettingsPanelDescription>{description}</SettingsPanelDescription>
+    </div>
+  );
+};
+
+const usePasswordForm = () => {
   const [current, setCurrent] = React.useState('');
   const [next, setNext] = React.useState('');
   const [confirm, setConfirm] = React.useState('');
-  const [passwordSubmitted, setPasswordSubmitted] = React.useState(false);
-  const [passwordStatus, setPasswordStatus] = React.useState<PasswordStatus>('idle');
-  const passwordTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const passwordErrors = validatePassword(current, next, confirm, passwordSubmitted);
-  const passwordTouched = current.length > 0 || next.length > 0 || confirm.length > 0;
+  const [isSubmitted, setIsSubmitted] = React.useState(false);
+  const [status, setStatus] = React.useState<PasswordStatus>('idle');
+  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  React.useEffect(() => () => clearTimeout(passwordTimer.current), []);
+  React.useEffect(() => () => clearTimeout(timer.current), []);
 
-  const handlePasswordChange = (setter: (value: string) => void, value: string) => {
+  const handleChange = (setter: (value: string) => void, value: string) => {
     setter(value);
-    if (passwordStatus === 'updated') setPasswordStatus('idle');
+    if (status === 'updated') setStatus('idle');
   };
 
-  const handleUpdatePassword = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setPasswordSubmitted(true);
+    setIsSubmitted(true);
     if (Object.keys(validatePassword(current, next, confirm, true)).length > 0) return;
-    setPasswordStatus('pending');
-    passwordTimer.current = setTimeout(() => {
+
+    setStatus('pending');
+    timer.current = setTimeout(() => {
       setCurrent('');
       setNext('');
       setConfirm('');
-      setPasswordSubmitted(false);
-      setPasswordStatus('updated');
+      setIsSubmitted(false);
+      setStatus('updated');
     }, 900);
   };
 
-  const [showCodes, setShowCodes] = React.useState(false);
+  return {
+    current,
+    next,
+    confirm,
+    errors: validatePassword(current, next, confirm, isSubmitted),
+    status,
+    isTouched: current.length > 0 || next.length > 0 || confirm.length > 0,
+    onCurrentChange: (value: string) => handleChange(setCurrent, value),
+    onNextChange: (value: string) => handleChange(setNext, value),
+    onConfirmChange: (value: string) => handleChange(setConfirm, value),
+    onSubmit: handleSubmit,
+  };
+};
 
-  const [twoFactor, setTwoFactor] = React.useState(false);
+interface PasswordFieldProps {
+  /** Names the field in its ids: `settings-<field>-password` and `settings-<field>-error`. */
+  field: 'current' | 'new' | 'confirm';
+  label: string;
+  value: string;
+  error?: string;
+  autoComplete: 'current-password' | 'new-password';
+  minLength?: number;
+  onValueChange: (value: string) => void;
+  /** Sits inside the input after the field, e.g. the strength meter. */
+  children?: React.ReactNode;
+}
+
+const PasswordField = ({
+  field,
+  label,
+  value,
+  error,
+  autoComplete,
+  minLength,
+  onValueChange,
+  children,
+}: PasswordFieldProps) => {
+  const id = `settings-${field}-password`;
+  const errorId = `settings-${field}-error`;
+
+  return (
+    <Field className="gap-2" data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <PasswordInput id={id} value={value} onValueChange={onValueChange}>
+        <PasswordInputField
+          autoComplete={autoComplete}
+          minLength={minLength}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+        />
+        {children}
+      </PasswordInput>
+      <FieldError id={errorId}>{error}</FieldError>
+    </Field>
+  );
+};
+
+interface PasswordFooterProps {
+  status: PasswordStatus;
+  isTouched: boolean;
+}
+
+const PasswordFooter = ({ status, isTouched }: PasswordFooterProps) => {
+  return (
+    <SettingsPanelFooter>
+      <Button type="button" variant="link" size="sm" className="me-auto h-auto">
+        Forgot your password?
+      </Button>
+      {status === 'updated' ? (
+        <span role="status" className={cn(SWAP, 'flex items-center gap-1.5 text-xs text-success')}>
+          <Check aria-hidden className="size-3.5" />
+          Password updated
+        </span>
+      ) : null}
+      <Button
+        type="submit"
+        form="settings-password-form"
+        size="sm"
+        disabled={!isTouched || status === 'pending'}
+        aria-busy={status === 'pending' || undefined}
+      >
+        {status === 'pending' ? (
+          <>
+            <Spinner aria-hidden className="motion-reduce:animate-none" />
+            Updating
+          </>
+        ) : (
+          'Update password'
+        )}
+      </Button>
+    </SettingsPanelFooter>
+  );
+};
+
+type ChangePasswordPanelProps = ReturnType<typeof usePasswordForm>;
+
+const ChangePasswordPanel = ({
+  current,
+  next,
+  confirm,
+  errors,
+  status,
+  isTouched,
+  onCurrentChange,
+  onNextChange,
+  onConfirmChange,
+  onSubmit,
+}: ChangePasswordPanelProps) => {
+  return (
+    <SettingsPanel>
+      <SettingsPanelHeader>
+        <PanelHeading
+          title="Password"
+          description="Use at least 8 characters. A passphrase is easier to remember and harder to guess."
+        />
+      </SettingsPanelHeader>
+      <form id="settings-password-form" noValidate className="px-5 py-5" onSubmit={onSubmit}>
+        <FieldGroup className="gap-5">
+          <PasswordField
+            field="current"
+            label="Current password"
+            value={current}
+            error={errors.current}
+            autoComplete="current-password"
+            onValueChange={onCurrentChange}
+          />
+          <div className="grid gap-5 sm:grid-cols-2">
+            <PasswordField
+              field="new"
+              label="New password"
+              value={next}
+              error={errors.next}
+              autoComplete="new-password"
+              minLength={PASSWORD_MIN}
+              onValueChange={onNextChange}
+            >
+              <PasswordInputStrength />
+            </PasswordField>
+            <PasswordField
+              field="confirm"
+              label="Confirm new password"
+              value={confirm}
+              error={errors.confirm}
+              autoComplete="new-password"
+              onValueChange={onConfirmChange}
+            />
+          </div>
+        </FieldGroup>
+      </form>
+      <PasswordFooter status={status} isTouched={isTouched} />
+    </SettingsPanel>
+  );
+};
+
+const useTwoFactor = () => {
+  const [isEnabled, setIsEnabled] = React.useState(false);
+  const [areCodesShown, setAreCodesShown] = React.useState(false);
+
+  const handleEnabledChange = (checked: boolean) => {
+    setIsEnabled(checked);
+    if (!checked) setAreCodesShown(false);
+  };
+
+  return {
+    isEnabled,
+    areCodesShown,
+    onEnabledChange: handleEnabledChange,
+    onCodesToggle: () => setAreCodesShown((shown) => !shown),
+  };
+};
+
+interface RecoveryCodesProps {
+  isShown: boolean;
+  onToggle: () => void;
+}
+
+const RecoveryCodes = ({ isShown, onToggle }: RecoveryCodesProps) => {
+  return (
+    <div className={SWAP}>
+      <SettingsPanelItem
+        label="Recovery codes"
+        description="Ten one-time codes for when you lose your phone. 10 of 10 left."
+      >
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-expanded={isShown}
+          aria-controls="settings-recovery-codes"
+          onClick={onToggle}
+        >
+          {isShown ? 'Hide codes' : 'View codes'}
+        </Button>
+      </SettingsPanelItem>
+      {isShown ? (
+        <div id="settings-recovery-codes" className={cn(SWAP, 'flex flex-col gap-3 px-5 pb-4')}>
+          <ul
+            aria-label="Recovery codes"
+            dir="ltr"
+            className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-5"
+          >
+            {RECOVERY_CODES.map((code) => (
+              <li
+                key={code}
+                className="bg-background px-3 py-2 text-center text-sm tracking-wide text-foreground tabular-nums select-all"
+              >
+                {code}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">
+            Each code works once. Store them somewhere safe, like a password manager.
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+};
+
+type TwoFactorPanelProps = ReturnType<typeof useTwoFactor>;
+
+const TwoFactorPanel = ({ isEnabled, areCodesShown, onEnabledChange, onCodesToggle }: TwoFactorPanelProps) => {
+  return (
+    <SettingsPanel>
+      <SettingsPanelHeader>
+        <PanelHeading
+          title="Two-factor authentication"
+          description="A second step at sign-in, using an authenticator app."
+        />
+      </SettingsPanelHeader>
+      <SettingsPanelGroup>
+        <SettingsPanelItem
+          htmlFor="settings-2fa"
+          label="Authenticator app"
+          description={
+            isEnabled
+              ? 'Enabled. You will be asked for a code on new devices.'
+              : 'Codes from Google Authenticator, 1Password, or similar.'
+          }
+          badge={
+            isEnabled ? (
+              <Badge variant="secondary">
+                <ShieldCheck aria-hidden />
+                On
+              </Badge>
+            ) : (
+              <Badge variant="secondary">Recommended</Badge>
+            )
+          }
+        >
+          <Switch id="settings-2fa" checked={isEnabled} onCheckedChange={onEnabledChange} />
+        </SettingsPanelItem>
+        {isEnabled ? <RecoveryCodes isShown={areCodesShown} onToggle={onCodesToggle} /> : null}
+      </SettingsPanelGroup>
+    </SettingsPanel>
+  );
+};
+
+const useSessions = () => {
   const [sessions, setSessions] = React.useState<readonly Session[]>(SESSIONS);
-  const others = sessions.filter((s) => !s.current);
-  const [signOutAllOpen, setSignOutAllOpen] = React.useState(false);
+  const [isSignOutAllOpen, setIsSignOutAllOpen] = React.useState(false);
 
-  const [paused, setPaused] = React.useState(false);
+  const handleSignOutAll = () => {
+    setIsSignOutAllOpen(false);
+    setSessions((previous) => previous.filter((session) => session.current));
+  };
+
+  return {
+    sessions,
+    isSignOutAllOpen,
+    onSignOutAllOpenChange: setIsSignOutAllOpen,
+    onRevoke: (id: string) => setSessions((previous) => previous.filter((session) => session.id !== id)),
+    onSignOutAll: handleSignOutAll,
+  };
+};
+
+const describeOtherSessions = (count: number) => {
+  if (count === 0) return 'Only this device is signed in.';
+
+  return `${count} other ${count === 1 ? 'device' : 'devices'} signed in.`;
+};
+
+interface SignOutAllDialogProps {
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
+  /** No other device is signed in, so there is nothing to sign out. */
+  isDisabled: boolean;
+  onConfirm: () => void;
+}
+
+const SignOutAllDialog = ({ isOpen, onOpenChange, isDisabled, onConfirm }: SignOutAllDialogProps) => {
+  return (
+    <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+      <AlertDialogTrigger asChild>
+        <Button type="button" variant="outline" size="sm" disabled={isDisabled}>
+          Sign out all other devices
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent data-slot="settings-sign-out-all-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Sign out all other devices?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Every session except this one ends right away. Those devices need your password to sign back in.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+            Sign out all
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
+
+type SessionsPanelProps = ReturnType<typeof useSessions>;
+
+const SessionsPanel = ({
+  sessions,
+  isSignOutAllOpen,
+  onSignOutAllOpenChange,
+  onRevoke,
+  onSignOutAll,
+}: SessionsPanelProps) => {
+  const otherCount = sessions.filter((session) => !session.current).length;
+
+  return (
+    <SettingsPanel>
+      <SettingsPanelHeader>
+        <PanelHeading
+          title="Active sessions"
+          description="Devices signed in to your account. Revoke anything you do not recognise."
+        />
+        <span className="shrink-0 text-xs text-muted-foreground uppercase">
+          {sessions.length} {sessions.length === 1 ? 'device' : 'devices'}
+        </span>
+      </SettingsPanelHeader>
+      <SettingsPanelSessions>
+        {sessions.map((session) => (
+          <SettingsPanelSession
+            key={session.id}
+            device={session.device}
+            location={session.location}
+            lastActive={session.lastActive}
+            current={session.current}
+            icon={session.icon}
+            onRevoke={() => onRevoke(session.id)}
+          />
+        ))}
+      </SettingsPanelSessions>
+      <SettingsPanelFooter className="justify-between">
+        <span className="text-xs text-muted-foreground">{describeOtherSessions(otherCount)}</span>
+        <SignOutAllDialog
+          isOpen={isSignOutAllOpen}
+          onOpenChange={onSignOutAllOpenChange}
+          isDisabled={otherCount === 0}
+          onConfirm={onSignOutAll}
+        />
+      </SettingsPanelFooter>
+    </SettingsPanel>
+  );
+};
+
+const useNotificationSettings = () => {
+  const [isPaused, setIsPaused] = React.useState(false);
   const [prefs, setPrefs] = React.useState(NOTIFICATION_DEFAULTS);
   const [saved, setSaved] = React.useState({
-    paused: false,
+    isPaused: false,
     prefs: NOTIFICATION_DEFAULTS,
   });
-  // Object.keys widens to string[]; prefs has exactly the notification keys.
-  const notificationsDirty =
-    paused !== saved.paused || (Object.keys(prefs) as NotificationKey[]).some((k) => prefs[k] !== saved.prefs[k]);
+  const isDirty = isPaused !== saved.isPaused || NOTIFICATION_KEYS.some((key) => prefs[key] !== saved.prefs[key]);
+
+  const handleCancel = () => {
+    setIsPaused(saved.isPaused);
+    setPrefs(saved.prefs);
+  };
+
+  return {
+    isPaused,
+    prefs,
+    isDirty,
+    onPausedChange: setIsPaused,
+    onPrefChange: (key: NotificationKey, checked: boolean) => setPrefs((previous) => ({ ...previous, [key]: checked })),
+    onCancel: handleCancel,
+    onSave: () => setSaved({ isPaused, prefs }),
+  };
+};
+
+type NotificationsPanelProps = ReturnType<typeof useNotificationSettings>;
+
+const NotificationsPanel = ({
+  isPaused,
+  prefs,
+  isDirty,
+  onPausedChange,
+  onPrefChange,
+  onCancel,
+  onSave,
+}: NotificationsPanelProps) => {
+  return (
+    <SettingsPanel>
+      <SettingsPanelHeader>
+        <PanelHeading
+          title="Email notifications"
+          description="Sent to hello@mohammadshehadeh.com. Pausing keeps your choices for when you come back."
+        />
+        <Field orientation="horizontal" className="w-auto shrink-0 gap-2">
+          <FieldLabel htmlFor="settings-pause-all">Pause all</FieldLabel>
+          <Switch id="settings-pause-all" checked={isPaused} onCheckedChange={onPausedChange} />
+        </Field>
+      </SettingsPanelHeader>
+      {NOTIFICATION_GROUPS.map((group) => (
+        <SettingsPanelGroup key={group.label} label={group.label}>
+          {group.rows.map((row) => {
+            const id = `settings-notify-${row.key}`;
+
+            return (
+              <SettingsPanelItem
+                key={row.key}
+                htmlFor={id}
+                label={row.label}
+                description={row.description}
+                data-disabled={isPaused || undefined}
+              >
+                <Switch
+                  id={id}
+                  checked={!isPaused && prefs[row.key]}
+                  disabled={isPaused}
+                  onCheckedChange={(checked) => onPrefChange(row.key, checked)}
+                />
+              </SettingsPanelItem>
+            );
+          })}
+        </SettingsPanelGroup>
+      ))}
+      <SettingsPanelFooter>
+        <Button type="button" variant="ghost" size="sm" disabled={!isDirty} onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="button" size="sm" disabled={!isDirty} onClick={onSave}>
+          Save changes
+        </Button>
+      </SettingsPanelFooter>
+    </SettingsPanel>
+  );
+};
+
+const Settings02 = () => {
+  // Tab content unmounts while its tab is hidden; held here, what the panels edit survives a tab switch.
+  const passwordForm = usePasswordForm();
+  const twoFactor = useTwoFactor();
+  const sessions = useSessions();
+  const notifications = useNotificationSettings();
 
   return (
     <section data-slot="settings-02-block" className="min-h-svh w-full bg-background">
@@ -454,310 +905,33 @@ const Settings02 = () => {
 
           <TabsContent value="security" className={cn(SWAP, 'mt-4')}>
             <div className="flex flex-col gap-6">
-              <SettingsPanel>
-                <SettingsPanelHeader>
-                  <div className="flex flex-col gap-1">
-                    <SettingsPanelTitle>Password</SettingsPanelTitle>
-                    <SettingsPanelDescription>
-                      Use at least 8 characters. A passphrase is easier to remember and harder to guess.
-                    </SettingsPanelDescription>
-                  </div>
-                </SettingsPanelHeader>
-                <form id="settings-password-form" noValidate className="px-5 py-5" onSubmit={handleUpdatePassword}>
-                  <FieldGroup className="gap-5">
-                    <Field className="gap-2" data-invalid={passwordErrors.current ? true : undefined}>
-                      <FieldLabel htmlFor="settings-current-password">Current password</FieldLabel>
-                      <PasswordInput
-                        id="settings-current-password"
-                        value={current}
-                        onValueChange={(value) => handlePasswordChange(setCurrent, value)}
-                      >
-                        <PasswordInputField
-                          autoComplete="current-password"
-                          aria-invalid={passwordErrors.current ? true : undefined}
-                          aria-describedby={passwordErrors.current ? 'settings-current-error' : undefined}
-                        />
-                      </PasswordInput>
-                      <FieldError id="settings-current-error">{passwordErrors.current}</FieldError>
-                    </Field>
-                    <div className="grid gap-5 sm:grid-cols-2">
-                      <Field className="gap-2" data-invalid={passwordErrors.next ? true : undefined}>
-                        <FieldLabel htmlFor="settings-new-password">New password</FieldLabel>
-                        <PasswordInput
-                          id="settings-new-password"
-                          value={next}
-                          onValueChange={(value) => handlePasswordChange(setNext, value)}
-                        >
-                          <PasswordInputField
-                            autoComplete="new-password"
-                            minLength={PASSWORD_MIN}
-                            aria-invalid={passwordErrors.next ? true : undefined}
-                            aria-describedby={passwordErrors.next ? 'settings-new-error' : undefined}
-                          />
-                          <PasswordInputStrength />
-                        </PasswordInput>
-                        <FieldError id="settings-new-error">{passwordErrors.next}</FieldError>
-                      </Field>
-                      <Field className="gap-2" data-invalid={passwordErrors.confirm ? true : undefined}>
-                        <FieldLabel htmlFor="settings-confirm-password">Confirm new password</FieldLabel>
-                        <PasswordInput
-                          id="settings-confirm-password"
-                          value={confirm}
-                          onValueChange={(value) => handlePasswordChange(setConfirm, value)}
-                        >
-                          <PasswordInputField
-                            autoComplete="new-password"
-                            aria-invalid={passwordErrors.confirm ? true : undefined}
-                            aria-describedby={passwordErrors.confirm ? 'settings-confirm-error' : undefined}
-                          />
-                        </PasswordInput>
-                        <FieldError id="settings-confirm-error">{passwordErrors.confirm}</FieldError>
-                      </Field>
-                    </div>
-                  </FieldGroup>
-                </form>
-                <SettingsPanelFooter>
-                  <Button type="button" variant="link" size="sm" className="me-auto h-auto">
-                    Forgot your password?
-                  </Button>
-                  {passwordStatus === 'updated' ? (
-                    <span role="status" className={cn(SWAP, 'flex items-center gap-1.5 text-xs text-success')}>
-                      <Check aria-hidden className="size-3.5" />
-                      Password updated
-                    </span>
-                  ) : null}
-                  <Button
-                    type="submit"
-                    form="settings-password-form"
-                    size="sm"
-                    disabled={!passwordTouched || passwordStatus === 'pending'}
-                    aria-busy={passwordStatus === 'pending' || undefined}
-                  >
-                    {passwordStatus === 'pending' ? (
-                      <>
-                        <Spinner aria-hidden className="motion-reduce:animate-none" />
-                        Updating
-                      </>
-                    ) : (
-                      'Update password'
-                    )}
-                  </Button>
-                </SettingsPanelFooter>
-              </SettingsPanel>
-
-              <SettingsPanel>
-                <SettingsPanelHeader>
-                  <div className="flex flex-col gap-1">
-                    <SettingsPanelTitle>Two-factor authentication</SettingsPanelTitle>
-                    <SettingsPanelDescription>
-                      A second step at sign-in, using an authenticator app.
-                    </SettingsPanelDescription>
-                  </div>
-                </SettingsPanelHeader>
-                <SettingsPanelGroup>
-                  <SettingsPanelItem
-                    htmlFor="settings-2fa"
-                    label="Authenticator app"
-                    description={
-                      twoFactor
-                        ? 'Enabled. You will be asked for a code on new devices.'
-                        : 'Codes from Google Authenticator, 1Password, or similar.'
-                    }
-                    badge={
-                      twoFactor ? (
-                        <Badge variant="secondary">
-                          <ShieldCheck aria-hidden />
-                          On
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary">Recommended</Badge>
-                      )
-                    }
-                  >
-                    <Switch
-                      id="settings-2fa"
-                      checked={twoFactor}
-                      onCheckedChange={(checked) => {
-                        setTwoFactor(checked);
-                        if (!checked) setShowCodes(false);
-                      }}
-                    />
-                  </SettingsPanelItem>
-                  {twoFactor ? (
-                    <div className={SWAP}>
-                      <SettingsPanelItem
-                        label="Recovery codes"
-                        description="Ten one-time codes for when you lose your phone. 10 of 10 left."
-                      >
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          aria-expanded={showCodes}
-                          aria-controls="settings-recovery-codes"
-                          onClick={() => setShowCodes((open) => !open)}
-                        >
-                          {showCodes ? 'Hide codes' : 'View codes'}
-                        </Button>
-                      </SettingsPanelItem>
-                      {showCodes ? (
-                        <div id="settings-recovery-codes" className={cn(SWAP, 'flex flex-col gap-3 px-5 pb-4')}>
-                          <ul
-                            aria-label="Recovery codes"
-                            dir="ltr"
-                            className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-5"
-                          >
-                            {RECOVERY_CODES.map((code) => (
-                              <li
-                                key={code}
-                                className="bg-background px-3 py-2 text-center text-sm tracking-wide text-foreground tabular-nums select-all"
-                              >
-                                {code}
-                              </li>
-                            ))}
-                          </ul>
-                          <p className="text-xs text-muted-foreground">
-                            Each code works once. Store them somewhere safe, like a password manager.
-                          </p>
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </SettingsPanelGroup>
-              </SettingsPanel>
-
-              <SettingsPanel>
-                <SettingsPanelHeader>
-                  <div className="flex flex-col gap-1">
-                    <SettingsPanelTitle>Active sessions</SettingsPanelTitle>
-                    <SettingsPanelDescription>
-                      Devices signed in to your account. Revoke anything you do not recognise.
-                    </SettingsPanelDescription>
-                  </div>
-                  <span className="shrink-0 text-xs text-muted-foreground uppercase">
-                    {sessions.length} {sessions.length === 1 ? 'device' : 'devices'}
-                  </span>
-                </SettingsPanelHeader>
-                <SettingsPanelSessions>
-                  {sessions.map((s) => (
-                    <SettingsPanelSession
-                      key={s.id}
-                      device={s.device}
-                      location={s.location}
-                      lastActive={s.lastActive}
-                      current={s.current}
-                      icon={s.icon}
-                      onRevoke={() => setSessions((list) => list.filter((x) => x.id !== s.id))}
-                    />
-                  ))}
-                </SettingsPanelSessions>
-                <SettingsPanelFooter className="justify-between">
-                  <span className="text-xs text-muted-foreground">
-                    {others.length === 0
-                      ? 'Only this device is signed in.'
-                      : `${others.length} other ${others.length === 1 ? 'device' : 'devices'} signed in.`}
-                  </span>
-                  <AlertDialog open={signOutAllOpen} onOpenChange={setSignOutAllOpen}>
-                    <AlertDialogTrigger asChild>
-                      <Button type="button" variant="outline" size="sm" disabled={others.length === 0}>
-                        Sign out all other devices
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent data-slot="settings-sign-out-all-dialog">
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Sign out all other devices?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                          Every session except this one ends right away. Those devices need your password to sign back
-                          in.
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          variant="destructive"
-                          onClick={() => {
-                            setSignOutAllOpen(false);
-                            setSessions((list) => list.filter((x) => x.current));
-                          }}
-                        >
-                          Sign out all
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                </SettingsPanelFooter>
-              </SettingsPanel>
+              <ChangePasswordPanel {...passwordForm} />
+              <TwoFactorPanel {...twoFactor} />
+              <SessionsPanel {...sessions} />
             </div>
           </TabsContent>
 
           <TabsContent value="notifications" className={cn(SWAP, 'mt-4')}>
             <div className="flex flex-col gap-6">
-              <SettingsPanel>
-                <SettingsPanelHeader>
-                  <div className="flex flex-col gap-1">
-                    <SettingsPanelTitle>Email notifications</SettingsPanelTitle>
-                    <SettingsPanelDescription>
-                      Sent to hello@mohammadshehadeh.com. Pausing keeps your choices for when you come back.
-                    </SettingsPanelDescription>
-                  </div>
-                  <Field orientation="horizontal" className="w-auto shrink-0 gap-2">
-                    <FieldLabel htmlFor="settings-pause-all">Pause all</FieldLabel>
-                    <Switch id="settings-pause-all" checked={paused} onCheckedChange={setPaused} />
-                  </Field>
-                </SettingsPanelHeader>
-                {NOTIFICATION_GROUPS.map((group) => (
-                  <SettingsPanelGroup key={group.label} label={group.label}>
-                    {group.rows.map((row) => {
-                      const id = `settings-notify-${row.key}`;
-
-                      return (
-                        <SettingsPanelItem
-                          key={row.key}
-                          htmlFor={id}
-                          label={row.label}
-                          description={row.description}
-                          data-disabled={paused || undefined}
-                        >
-                          <Switch
-                            id={id}
-                            checked={!paused && prefs[row.key]}
-                            disabled={paused}
-                            onCheckedChange={(checked) => setPrefs((p) => ({ ...p, [row.key]: checked }))}
-                          />
-                        </SettingsPanelItem>
-                      );
-                    })}
-                  </SettingsPanelGroup>
-                ))}
-                <SettingsPanelFooter>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={!notificationsDirty}
-                    onClick={() => {
-                      setPaused(saved.paused);
-                      setPrefs(saved.prefs);
-                    }}
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={!notificationsDirty}
-                    onClick={() => setSaved({ paused, prefs })}
-                  >
-                    Save changes
-                  </Button>
-                </SettingsPanelFooter>
-              </SettingsPanel>
+              <NotificationsPanel {...notifications} />
             </div>
           </TabsContent>
         </Tabs>
       </div>
     </section>
   );
+};
+
+export {
+  SettingsPanel,
+  SettingsPanelHeader,
+  SettingsPanelTitle,
+  SettingsPanelDescription,
+  SettingsPanelGroup,
+  SettingsPanelItem,
+  SettingsPanelSessions,
+  SettingsPanelSession,
+  SettingsPanelFooter,
 };
 
 export default Settings02;

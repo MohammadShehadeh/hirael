@@ -184,31 +184,98 @@ const arrive = (trail: Trail, paused: boolean): Trail => {
   };
 };
 
-const KIND_BADGE: Record<EventKind, { label: string; variant: 'outline' | 'destructive' } | null> = {
+const flushQueue = (trail: Trail): Trail => ({
+  ...trail,
+  events: [...trail.queued, ...trail.events].slice(0, MAX_EVENTS),
+  queued: [],
+});
+
+interface KindBadge {
+  label: string;
+  variant: 'outline' | 'destructive';
+}
+
+const KIND_BADGE: Record<EventKind, KindBadge | null> = {
   info: null,
   sensitive: { label: 'Sensitive', variant: 'outline' },
   blocked: { label: 'Blocked', variant: 'destructive' },
 };
 
+interface AuditTrailStatusProps {
+  isPaused: boolean;
+  queuedCount: number;
+  todayCount: number;
+}
+
+const AuditTrailStatus = ({ isPaused, queuedCount, todayCount }: AuditTrailStatusProps) => {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
+      <span className="flex items-center gap-2 text-muted-foreground">
+        <span className="relative flex size-2">
+          {isPaused ? null : (
+            <span className="absolute inset-0 animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
+          )}
+          <span className={cn('relative size-2 rounded-full', isPaused ? 'bg-muted-foreground' : 'bg-success')} />
+        </span>
+        {isPaused ? (
+          <span key="paused" className={SWAP}>
+            Paused, {queuedCount} new {queuedCount === 1 ? 'event' : 'events'} waiting
+          </span>
+        ) : (
+          <span key="live">Streaming live</span>
+        )}
+      </span>
+      <span className="text-muted-foreground">
+        <span className="text-foreground">
+          <AnimatedNumber value={todayCount} startValue={INITIAL_TRAIL.today} duration={300} />
+        </span>{' '}
+        events today
+      </span>
+    </div>
+  );
+};
+
+interface AuditEventRowProps {
+  event: AuditEvent;
+}
+
+const AuditEventRow = ({ event }: AuditEventRowProps) => {
+  const badge = KIND_BADGE[event.kind];
+
+  return (
+    <li
+      data-slot="audit-trail-event"
+      data-kind={event.kind}
+      className={cn(event.seq >= INITIAL_TRAIL.seq && ARRIVE, 'flex gap-4 py-3 text-sm')}
+    >
+      <span className="w-16 shrink-0 pt-px text-xs text-muted-foreground tabular-nums">{formatClock(event.at)}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <p className="min-w-0">
+          <span className="font-medium">{event.actor}</span> {event.action}{' '}
+          <span className="font-medium break-words">{event.target}</span>
+        </p>
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {event.place}
+          {badge ? <Badge variant={badge.variant}>{badge.label}</Badge> : null}
+        </span>
+      </div>
+    </li>
+  );
+};
+
 const AuditTrail = (props: TileProps) => {
   const [trail, setTrail] = React.useState<Trail>(INITIAL_TRAIL);
-  const [paused, setPaused] = React.useState(false);
+  const [isPaused, setIsPaused] = React.useState(false);
 
   React.useEffect(() => {
-    const id = window.setInterval(() => setTrail((current) => arrive(current, paused)), 2200);
+    const id = window.setInterval(() => setTrail((current) => arrive(current, isPaused)), 2200);
 
     return () => window.clearInterval(id);
-  }, [paused]);
+  }, [isPaused]);
 
   const handleTogglePause = () => {
-    if (paused) {
-      setTrail((current) => ({
-        ...current,
-        events: [...current.queued, ...current.events].slice(0, MAX_EVENTS),
-        queued: [],
-      }));
-    }
-    setPaused(!paused);
+    if (isPaused) setTrail(flushQueue);
+    setIsPaused(!isPaused);
   };
 
   return (
@@ -217,69 +284,24 @@ const AuditTrail = (props: TileProps) => {
       title="Every action, as it happens"
       description="Sign-ins, exports, key rotations and access grants land here within a second. Kept for 7 years."
       action={
-        <Button variant="outline" size="sm" aria-pressed={paused} onClick={handleTogglePause}>
-          {paused ? <Play aria-hidden /> : <Pause aria-hidden />}
-          {paused ? 'Resume' : 'Pause'}
+        <Button variant="outline" size="sm" aria-pressed={isPaused} onClick={handleTogglePause}>
+          {isPaused ? <Play aria-hidden /> : <Pause aria-hidden />}
+          {isPaused ? 'Resume' : 'Pause'}
         </Button>
       }
       {...props}
     >
       <div className="flex flex-1 flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
-          <span className="flex items-center gap-2 text-muted-foreground">
-            <span className="relative flex size-2">
-              {paused ? null : (
-                <span className="absolute inset-0 animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
-              )}
-              <span className={cn('relative size-2 rounded-full', paused ? 'bg-muted-foreground' : 'bg-success')} />
-            </span>
-            {paused ? (
-              <span key="paused" className={SWAP}>
-                Paused, {trail.queued.length} new {trail.queued.length === 1 ? 'event' : 'events'} waiting
-              </span>
-            ) : (
-              <span key="live">Streaming live</span>
-            )}
-          </span>
-          <span className="text-muted-foreground">
-            <span className="text-foreground">
-              <AnimatedNumber value={trail.today} startValue={INITIAL_TRAIL.today} duration={300} />
-            </span>{' '}
-            events today
-          </span>
-        </div>
+        <AuditTrailStatus isPaused={isPaused} queuedCount={trail.queued.length} todayCount={trail.today} />
 
         <ol
           aria-live="polite"
           aria-label="Audit events"
           className="flex flex-col divide-y divide-border border-y border-border"
         >
-          {trail.events.map((event) => {
-            const badge = KIND_BADGE[event.kind];
-
-            return (
-              <li
-                key={event.seq}
-                data-slot="audit-trail-event"
-                data-kind={event.kind}
-                className={cn(event.seq >= INITIAL_TRAIL.seq && ARRIVE, 'flex gap-4 py-3 text-sm')}
-              >
-                <span className="w-16 shrink-0 pt-px text-xs text-muted-foreground tabular-nums">
-                  {formatClock(event.at)}
-                </span>
-                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <p className="min-w-0">
-                    <span className="font-medium">{event.actor}</span> {event.action}{' '}
-                    <span className="font-medium break-words">{event.target}</span>
-                  </p>
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                    {event.place}
-                    {badge ? <Badge variant={badge.variant}>{badge.label}</Badge> : null}
-                  </span>
-                </div>
-              </li>
-            );
-          })}
+          {trail.events.map((event) => (
+            <AuditEventRow key={event.seq} event={event} />
+          ))}
         </ol>
       </div>
     </BentoTile>
@@ -289,6 +311,7 @@ const AuditTrail = (props: TileProps) => {
 type Method = 'passkey' | 'app' | 'sms';
 
 const MEMBERS = 50;
+
 interface MethodOption {
   id: Method;
   label: string;
@@ -324,18 +347,81 @@ const AFTER_REMINDER: readonly Reminder[] = [
   { name: 'Kari Nordmann', method: 'passkey', delay: 4200 },
 ];
 
-const TwoFactorMeter = (props: TileProps) => {
-  const [counts, setCounts] = React.useState<Record<Method, number>>({ passkey: 21, app: 17, sms: 4 });
-  const [pending, setPending] = React.useState<readonly string[]>(NOT_ENROLLED);
-  const [reminded, setReminded] = React.useState(false);
-  const [required, setRequired] = React.useState(false);
-  const later = useTimeouts();
+interface AdoptionBreakdownProps {
+  counts: Record<Method, number>;
+}
 
+const AdoptionBreakdown = ({ counts }: AdoptionBreakdownProps) => {
   const enrolled = counts.passkey + counts.app + counts.sms;
   const cells = METHODS.flatMap((method) => Array.from({ length: counts[method.id] }, () => method.swatch));
 
+  return (
+    <>
+      <div className="flex items-baseline justify-between gap-4">
+        <span className="text-4xl font-medium tracking-tight">
+          <AnimatedNumber value={(enrolled / MEMBERS) * 100} suffix="%" duration={500} />
+        </span>
+        <span className="text-sm text-muted-foreground tabular-nums">
+          {enrolled} of {MEMBERS} members
+        </span>
+      </div>
+
+      <div
+        role="img"
+        aria-label={`${enrolled} of ${MEMBERS} members use two-factor authentication`}
+        className="grid h-7 grid-cols-[repeat(25,minmax(0,1fr))] gap-0.5 sm:h-8 sm:grid-cols-[repeat(50,minmax(0,1fr))]"
+      >
+        {Array.from({ length: MEMBERS }, (_, index) => (
+          <span
+            key={index}
+            className={cn('rounded-[2px] transition-colors duration-300', cells[index] ?? 'bg-muted')}
+          />
+        ))}
+      </div>
+
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        {METHODS.map((method) => (
+          <li key={method.id} className="flex items-center gap-1.5">
+            <span aria-hidden className={cn('size-2 rounded-[2px]', method.swatch)} />
+            {method.label}
+            <span className="text-foreground tabular-nums">{counts[method.id]}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+};
+
+interface NotEnrolledSummaryProps {
+  pending: readonly string[];
+  isRequired: boolean;
+}
+
+const NotEnrolledSummary = ({ pending, isRequired }: NotEnrolledSummaryProps) => {
+  return (
+    <p className="text-sm text-muted-foreground">
+      {pending.length === 0 ? (
+        'Everyone is enrolled.'
+      ) : (
+        <>
+          Not enrolled: <span className="text-foreground">{pending.slice(0, 2).join(', ')}</span>
+          {pending.length > 2 ? ` and ${pending.length - 2} more` : null}.
+          {isRequired ? ' They set it up at their next sign-in.' : null}
+        </>
+      )}
+    </p>
+  );
+};
+
+const TwoFactorMeter = (props: TileProps) => {
+  const [counts, setCounts] = React.useState<Record<Method, number>>({ passkey: 21, app: 17, sms: 4 });
+  const [pending, setPending] = React.useState<readonly string[]>(NOT_ENROLLED);
+  const [isReminderSent, setIsReminderSent] = React.useState(false);
+  const [isRequired, setIsRequired] = React.useState(false);
+  const later = useTimeouts();
+
   const handleRemind = () => {
-    setReminded(true);
+    setIsReminderSent(true);
     AFTER_REMINDER.forEach(({ name, method, delay }) =>
       later(() => {
         setPending((list) => list.filter((person) => person !== name));
@@ -352,58 +438,23 @@ const TwoFactorMeter = (props: TileProps) => {
       {...props}
     >
       <div className="flex flex-col gap-4">
-        <div className="flex items-baseline justify-between gap-4">
-          <span className="text-4xl font-medium tracking-tight">
-            <AnimatedNumber value={(enrolled / MEMBERS) * 100} suffix="%" duration={500} />
-          </span>
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {enrolled} of {MEMBERS} members
-          </span>
-        </div>
-
-        <div
-          role="img"
-          aria-label={`${enrolled} of ${MEMBERS} members use two-factor authentication`}
-          className="grid h-7 grid-cols-[repeat(25,minmax(0,1fr))] gap-0.5 sm:h-8 sm:grid-cols-[repeat(50,minmax(0,1fr))]"
-        >
-          {Array.from({ length: MEMBERS }, (_, index) => (
-            <span
-              key={index}
-              className={cn('rounded-[2px] transition-colors duration-300', cells[index] ?? 'bg-muted')}
-            />
-          ))}
-        </div>
-
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          {METHODS.map((method) => (
-            <li key={method.id} className="flex items-center gap-1.5">
-              <span aria-hidden className={cn('size-2 rounded-[2px]', method.swatch)} />
-              {method.label}
-              <span className="text-foreground tabular-nums">{counts[method.id]}</span>
-            </li>
-          ))}
-        </ul>
+        <AdoptionBreakdown counts={counts} />
 
         <div className="flex flex-col gap-3 border-t border-border pt-4">
-          <p className="text-sm text-muted-foreground">
-            {pending.length === 0 ? (
-              'Everyone is enrolled.'
-            ) : (
-              <>
-                Not enrolled: <span className="text-foreground">{pending.slice(0, 2).join(', ')}</span>
-                {pending.length > 2 ? ` and ${pending.length - 2} more` : null}.
-                {required ? ' They set it up at their next sign-in.' : null}
-              </>
-            )}
-          </p>
+          <NotEnrolledSummary pending={pending} isRequired={isRequired} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <label htmlFor="bento-04-require" className="flex cursor-pointer items-center gap-2 text-sm">
-              <Switch id="bento-04-require" checked={required} onCheckedChange={(on) => setRequired(on === true)} />
+              <Switch id="bento-04-require" checked={isRequired} onCheckedChange={(on) => setIsRequired(on === true)} />
               Require at next sign-in
             </label>
-            <Button variant="outline" size="sm" onClick={handleRemind} disabled={reminded || pending.length === 0}>
-              {reminded ? <Check aria-hidden /> : null}
-              {reminded ? 'Reminder sent' : `Remind ${pending.length}`}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleRemind}
+              disabled={isReminderSent || pending.length === 0}
+            >
+              {isReminderSent ? <Check aria-hidden /> : null}
+              {isReminderSent ? 'Reminder sent' : `Remind ${pending.length}`}
             </Button>
           </div>
         </div>
@@ -419,20 +470,22 @@ interface Certificate {
   expiresIn: number;
 }
 
-const DAY = 86_400;
+const DAY_SECONDS = 86_400;
 
 const CERTIFICATES: readonly Certificate[] = [
-  { domain: 'hirael.com', issuer: "Let's Encrypt", expiresIn: 61 * DAY + 4 * 3600 + 12 * 60 },
-  { domain: 'api.hirael.com', issuer: "Let's Encrypt", expiresIn: 5 * DAY + 3 * 3600 + 41 * 60 + 9 },
-  { domain: 'sso.hirael.com', issuer: 'DigiCert', expiresIn: 23 * DAY + 17 * 3600 + 5 * 60 },
-  { domain: 'status.hirael.com', issuer: "Let's Encrypt", expiresIn: -2 * DAY - 6 * 3600 },
+  { domain: 'hirael.com', issuer: "Let's Encrypt", expiresIn: 61 * DAY_SECONDS + 4 * 3600 + 12 * 60 },
+  { domain: 'api.hirael.com', issuer: "Let's Encrypt", expiresIn: 5 * DAY_SECONDS + 3 * 3600 + 41 * 60 + 9 },
+  { domain: 'sso.hirael.com', issuer: 'DigiCert', expiresIn: 23 * DAY_SECONDS + 17 * 3600 + 5 * 60 },
+  { domain: 'status.hirael.com', issuer: "Let's Encrypt", expiresIn: -2 * DAY_SECONDS - 6 * 3600 },
 ];
 
-const RENEW_TO = 90 * DAY;
+const RENEW_TO = 90 * DAY_SECONDS;
+const SOON_UNDER = 14 * DAY_SECONDS;
+const RENEWABLE_UNDER = 30 * DAY_SECONDS;
 
 const formatCountdown = (seconds: number) => {
-  const days = Math.floor(seconds / DAY);
-  const rest = seconds % DAY;
+  const days = Math.floor(seconds / DAY_SECONDS);
+  const rest = seconds % DAY_SECONDS;
   const clock = [Math.floor(rest / 3600), Math.floor(rest / 60) % 60, rest % 60]
     .map((part) => String(part).padStart(2, '0'))
     .join(':');
@@ -442,9 +495,9 @@ const formatCountdown = (seconds: number) => {
 
 type CertificateStatus = 'expired' | 'soon' | 'valid';
 
-const certificateStatus = (msLeft: number): CertificateStatus => {
-  if (msLeft <= 0) return 'expired';
-  if (msLeft < 14 * DAY) return 'soon';
+const certificateStatus = (secondsLeft: number): CertificateStatus => {
+  if (secondsLeft <= 0) return 'expired';
+  if (secondsLeft < SOON_UNDER) return 'soon';
 
   return 'valid';
 };
@@ -453,6 +506,55 @@ const STATUS_TONE: Record<CertificateStatus, string> = {
   expired: 'text-destructive',
   soon: 'text-warning',
   valid: 'text-muted-foreground',
+};
+
+const formatExpiry = (status: CertificateStatus, secondsLeft: number) => {
+  if (status === 'expired') return `Expired ${Math.max(1, Math.floor(-secondsLeft / DAY_SECONDS))}d ago`;
+
+  return formatCountdown(secondsLeft);
+};
+
+interface CertificateRowProps {
+  certificate: Pick<Certificate, 'domain' | 'issuer'>;
+  secondsLeft: number;
+  isRenewing: boolean;
+  onRenew: () => void;
+}
+
+const CertificateRow = ({ certificate, secondsLeft, isRenewing, onRenew }: CertificateRowProps) => {
+  const status = certificateStatus(secondsLeft);
+
+  return (
+    <li
+      data-slot="certificate"
+      data-status={status}
+      className="flex items-center gap-3 py-3 text-sm first:pt-0 last:pb-0"
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate font-medium">{certificate.domain}</span>
+        <span className="text-xs text-muted-foreground">{certificate.issuer}</span>
+      </div>
+      <span className={cn('text-end text-xs tabular-nums', STATUS_TONE[status])}>
+        {formatExpiry(status, secondsLeft)}
+      </span>
+      {secondsLeft < RENEWABLE_UNDER ? (
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-label={`Renew ${certificate.domain}`}
+          disabled={isRenewing}
+          onClick={onRenew}
+        >
+          {isRenewing ? <Spinner aria-hidden /> : <RefreshCw aria-hidden />}
+        </Button>
+      ) : (
+        <span className="flex size-8 shrink-0 items-center justify-center text-success">
+          <Check aria-hidden className="size-4" />
+          <span className="sr-only">Valid</span>
+        </span>
+      )}
+    </li>
+  );
 };
 
 const CertificateList = (props: TileProps) => {
@@ -469,7 +571,7 @@ const CertificateList = (props: TileProps) => {
     return () => window.clearInterval(id);
   }, []);
 
-  const renew = (domain: string) => {
+  const handleRenew = (domain: string) => {
     const startedAt = elapsed;
     setRenewing((current) => new Set(current).add(domain));
     later(() => {
@@ -483,7 +585,7 @@ const CertificateList = (props: TileProps) => {
     }, 1400);
   };
 
-  const attention = CERTIFICATES.filter((cert) => expiry[cert.domain] - elapsed < 14 * DAY).length;
+  const attention = CERTIFICATES.filter((cert) => certificateStatus(expiry[cert.domain] - elapsed) !== 'valid').length;
 
   return (
     <BentoTile
@@ -498,44 +600,15 @@ const CertificateList = (props: TileProps) => {
       {...props}
     >
       <ul className="flex flex-col divide-y divide-border">
-        {CERTIFICATES.map((cert) => {
-          const left = expiry[cert.domain] - elapsed;
-          const busy = renewing.has(cert.domain);
-          const status = certificateStatus(left);
-
-          return (
-            <li
-              key={cert.domain}
-              data-slot="certificate"
-              data-status={status}
-              className="flex items-center gap-3 py-3 text-sm first:pt-0 last:pb-0"
-            >
-              <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="truncate font-medium">{cert.domain}</span>
-                <span className="text-xs text-muted-foreground">{cert.issuer}</span>
-              </div>
-              <span className={cn('text-end text-xs tabular-nums', STATUS_TONE[status])}>
-                {status === 'expired' ? `Expired ${Math.max(1, Math.floor(-left / DAY))}d ago` : formatCountdown(left)}
-              </span>
-              {left < 30 * DAY ? (
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  aria-label={`Renew ${cert.domain}`}
-                  disabled={busy}
-                  onClick={() => renew(cert.domain)}
-                >
-                  {busy ? <Spinner aria-hidden /> : <RefreshCw aria-hidden />}
-                </Button>
-              ) : (
-                <span className="flex size-8 shrink-0 items-center justify-center text-success">
-                  <Check aria-hidden className="size-4" />
-                  <span className="sr-only">Valid</span>
-                </span>
-              )}
-            </li>
-          );
-        })}
+        {CERTIFICATES.map((cert) => (
+          <CertificateRow
+            key={cert.domain}
+            certificate={cert}
+            secondsLeft={expiry[cert.domain] - elapsed}
+            isRenewing={renewing.has(cert.domain)}
+            onRenew={() => handleRenew(cert.domain)}
+          />
+        ))}
       </ul>
     </BentoTile>
   );
@@ -577,17 +650,119 @@ const diffCount = (a: Policy, b: Policy) =>
     0,
   );
 
+const rolesExportingProdData = (policy: Policy): Role[] =>
+  ROLES.filter((role) => role !== 'Owner' && policy[role].prod && policy[role].export);
+
+interface PolicyTableProps {
+  draft: Policy;
+  saved: Policy;
+  onPermissionChange: (role: Role, permission: Permission, isAllowed: boolean) => void;
+}
+
+const PolicyTable = ({ draft, saved, onPermissionChange }: PolicyTableProps) => {
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead scope="col">Role</TableHead>
+          {PERMISSIONS.map((permission) => (
+            <TableHead key={permission.id} scope="col" className="text-center">
+              {permission.label}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {ROLES.map((role) => (
+          <TableRow key={role}>
+            <TableHead scope="row">{role}</TableHead>
+            {PERMISSIONS.map((permission) => {
+              const isAllowed = draft[role][permission.id];
+              const isChanged = isAllowed !== saved[role][permission.id];
+
+              return (
+                <TableCell key={permission.id} className="text-center">
+                  <span
+                    className={cn(
+                      'inline-flex size-8 items-center justify-center rounded-md transition-colors duration-150',
+                      isChanged && 'bg-primary/10',
+                    )}
+                  >
+                    <Checkbox
+                      checked={isAllowed}
+                      disabled={role === 'Owner'}
+                      aria-label={`${role}: ${permission.label}`}
+                      onCheckedChange={(checked) => onPermissionChange(role, permission.id, checked === true)}
+                    />
+                  </span>
+                </TableCell>
+              );
+            })}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+};
+
+interface ExportRiskNoteProps {
+  roles: readonly Role[];
+}
+
+const ExportRiskNote = ({ roles }: ExportRiskNoteProps) => {
+  return (
+    <p aria-live="polite" className="min-h-5 text-sm">
+      {roles.length ? (
+        <span key={roles.join()} className={cn(SWAP, 'block text-warning')}>
+          {roles.join(' and ')} can read and export production data.
+        </span>
+      ) : (
+        <span className="text-muted-foreground">No role outside Owner can both read and export production data.</span>
+      )}
+    </p>
+  );
+};
+
+interface PolicySaveBarProps {
+  changeCount: number;
+  isJustSaved: boolean;
+  onDiscard: () => void;
+  onSave: () => void;
+}
+
+const PolicySaveBar = ({ changeCount, isJustSaved, onDiscard, onSave }: PolicySaveBarProps) => {
+  const savedText = isJustSaved ? 'Saved' : 'Up to date';
+
+  return (
+    <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+      <span aria-live="polite" className="text-sm text-muted-foreground tabular-nums">
+        {changeCount ? `${changeCount} unsaved ${changeCount === 1 ? 'change' : 'changes'}` : savedText}
+      </span>
+      <div className="flex gap-2">
+        <Button variant="ghost" size="sm" disabled={!changeCount} onClick={onDiscard}>
+          Discard
+        </Button>
+        <Button size="sm" disabled={!changeCount} onClick={onSave}>
+          Save policy
+        </Button>
+      </div>
+    </div>
+  );
+};
+
 const AccessMatrix = (props: TileProps) => {
   const [saved, setSaved] = React.useState<Policy>(INITIAL_POLICY);
   const [draft, setDraft] = React.useState<Policy>(INITIAL_POLICY);
-  const [justSaved, setJustSaved] = React.useState(false);
-  const changes = diffCount(saved, draft);
-  const savedText = justSaved ? 'Saved' : 'Up to date';
-  const risky = ROLES.filter((role) => role !== 'Owner' && draft[role].prod && draft[role].export);
+  const [isJustSaved, setIsJustSaved] = React.useState(false);
 
-  const set = (role: Role, permission: Permission, value: boolean) => {
-    setJustSaved(false);
-    setDraft((current) => ({ ...current, [role]: { ...current[role], [permission]: value } }));
+  const handlePermissionChange = (role: Role, permission: Permission, isAllowed: boolean) => {
+    setIsJustSaved(false);
+    setDraft((current) => ({ ...current, [role]: { ...current[role], [permission]: isAllowed } }));
+  };
+
+  const handleSave = () => {
+    setSaved(draft);
+    setIsJustSaved(true);
   };
 
   return (
@@ -598,80 +773,14 @@ const AccessMatrix = (props: TileProps) => {
       {...props}
     >
       <div className="flex flex-1 flex-col gap-4">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">Role</TableHead>
-              {PERMISSIONS.map((permission) => (
-                <TableHead key={permission.id} scope="col" className="text-center">
-                  {permission.label}
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {ROLES.map((role) => (
-              <TableRow key={role}>
-                <TableHead scope="row">{role}</TableHead>
-                {PERMISSIONS.map((permission) => {
-                  const value = draft[role][permission.id];
-                  const changed = value !== saved[role][permission.id];
-
-                  return (
-                    <TableCell key={permission.id} className="text-center">
-                      <span
-                        className={cn(
-                          'inline-flex size-8 items-center justify-center rounded-md transition-colors duration-150',
-                          changed && 'bg-primary/10',
-                        )}
-                      >
-                        <Checkbox
-                          checked={value}
-                          disabled={role === 'Owner'}
-                          aria-label={`${role}: ${permission.label}`}
-                          onCheckedChange={(checked) => set(role, permission.id, checked === true)}
-                        />
-                      </span>
-                    </TableCell>
-                  );
-                })}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-
-        <p aria-live="polite" className="min-h-5 text-sm">
-          {risky.length ? (
-            <span key={risky.join()} className={cn(SWAP, 'block text-warning')}>
-              {risky.join(' and ')} can read and export production data.
-            </span>
-          ) : (
-            <span className="text-muted-foreground">
-              No role outside Owner can both read and export production data.
-            </span>
-          )}
-        </p>
-
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-          <span aria-live="polite" className="text-sm text-muted-foreground tabular-nums">
-            {changes ? `${changes} unsaved ${changes === 1 ? 'change' : 'changes'}` : savedText}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="ghost" size="sm" disabled={!changes} onClick={() => setDraft(saved)}>
-              Discard
-            </Button>
-            <Button
-              size="sm"
-              disabled={!changes}
-              onClick={() => {
-                setSaved(draft);
-                setJustSaved(true);
-              }}
-            >
-              Save policy
-            </Button>
-          </div>
-        </div>
+        <PolicyTable draft={draft} saved={saved} onPermissionChange={handlePermissionChange} />
+        <ExportRiskNote roles={rolesExportingProdData(draft)} />
+        <PolicySaveBar
+          changeCount={diffCount(saved, draft)}
+          isJustSaved={isJustSaved}
+          onDiscard={() => setDraft(saved)}
+          onSave={handleSave}
+        />
       </div>
     </BentoTile>
   );
@@ -712,28 +821,194 @@ const EMPTY_REQUEST: RequestForm = { resource: '', duration: '4h', reason: '' };
 
 type RequestStatus = 'idle' | 'sending' | 'sent';
 
+interface RequestSentNoticeProps {
+  request: RequestForm;
+  onReset: () => void;
+}
+
+const RequestSentNotice = ({ request, onReset }: RequestSentNoticeProps) => {
+  const resourceLabel = RESOURCES.find((resource) => resource.value === request.resource)?.label;
+  const ticket = request.reason.match(TICKET_PATTERN)?.[0];
+
+  return (
+    <div className={cn(SWAP, 'flex flex-1 flex-col items-start gap-4')}>
+      <div className="flex flex-col gap-1">
+        <p className="flex items-center gap-2 font-medium">
+          <Check aria-hidden className="size-4 text-success" />
+          Request sent to Mary Major
+        </p>
+        <p className="text-sm text-muted-foreground">
+          She is on call for Security. Once approved, you get {request.duration} of access to {resourceLabel}, linked to{' '}
+          {ticket}.
+        </p>
+      </div>
+      <Button variant="outline" size="sm" onClick={onReset}>
+        New request
+      </Button>
+    </div>
+  );
+};
+
+interface ResourceFieldProps {
+  value: string;
+  error: string | undefined;
+  isDisabled: boolean;
+  onValueChange: (resource: string) => void;
+}
+
+const ResourceField = ({ value, error, isDisabled, onValueChange }: ResourceFieldProps) => {
+  return (
+    <Field data-invalid={Boolean(error)}>
+      <FieldLabel htmlFor="bento-04-resource">Resource</FieldLabel>
+      <Select
+        name="resource"
+        items={RESOURCES}
+        value={value || null}
+        onValueChange={(next) => onValueChange(next ?? '')}
+        disabled={isDisabled}
+      >
+        <SelectTrigger id="bento-04-resource" aria-invalid={Boolean(error) || undefined} className="w-full">
+          <SelectValue placeholder="Choose a resource" />
+        </SelectTrigger>
+        <SelectContent alignItemWithTrigger={false}>
+          {RESOURCES.map((resource) => (
+            <SelectItem key={resource.value} value={resource.value}>
+              {resource.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <FieldError>{error}</FieldError>
+    </Field>
+  );
+};
+
+interface DurationFieldProps {
+  value: Duration;
+  isDisabled: boolean;
+  onValueChange: (duration: Duration) => void;
+}
+
+const DurationField = ({ value, isDisabled, onValueChange }: DurationFieldProps) => {
+  return (
+    <Field>
+      <FieldTitle id="bento-04-duration">Duration</FieldTitle>
+      <ToggleGroup
+        variant="outline"
+        size="sm"
+        value={[value]}
+        onValueChange={([next]) => {
+          if (isDuration(next)) onValueChange(next);
+        }}
+        disabled={isDisabled}
+        aria-labelledby="bento-04-duration"
+      >
+        {DURATIONS.map((duration) => (
+          <ToggleGroupItem key={duration} value={duration}>
+            {duration}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </Field>
+  );
+};
+
+interface ReasonFieldProps {
+  value: string;
+  error: string | undefined;
+  isDisabled: boolean;
+  onValueChange: (reason: string) => void;
+}
+
+const ReasonField = ({ value, error, isDisabled, onValueChange }: ReasonFieldProps) => {
+  return (
+    <Field data-invalid={Boolean(error)}>
+      <FieldLabel htmlFor="bento-04-reason">Reason</FieldLabel>
+      <Textarea
+        id="bento-04-reason"
+        name="reason"
+        rows={3}
+        value={value}
+        disabled={isDisabled}
+        aria-invalid={Boolean(error) || undefined}
+        onChange={(event) => onValueChange(event.target.value)}
+        placeholder="Investigating failed payouts for SEC-2291"
+      />
+      {error ? (
+        <FieldError>{error}</FieldError>
+      ) : (
+        <FieldDescription>Include the ticket you are working on.</FieldDescription>
+      )}
+    </Field>
+  );
+};
+
+type RequestChangeHandler = <K extends keyof RequestForm>(key: K, value: RequestForm[K]) => void;
+
+interface RequestAccessFormProps {
+  form: RequestForm;
+  errors: RequestErrors;
+  isSending: boolean;
+  onChange: RequestChangeHandler;
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+}
+
+const RequestAccessForm = ({ form, errors, isSending, onChange, onSubmit }: RequestAccessFormProps) => {
+  return (
+    <form noValidate onSubmit={onSubmit} className="flex flex-1 flex-col">
+      <FieldGroup className="gap-4">
+        <ResourceField
+          value={form.resource}
+          error={errors.resource}
+          isDisabled={isSending}
+          onValueChange={(resource) => onChange('resource', resource)}
+        />
+        <DurationField
+          value={form.duration}
+          isDisabled={isSending}
+          onValueChange={(duration) => onChange('duration', duration)}
+        />
+        <ReasonField
+          value={form.reason}
+          error={errors.reason}
+          isDisabled={isSending}
+          onValueChange={(reason) => onChange('reason', reason)}
+        />
+        <Button type="submit" disabled={isSending} className="w-full">
+          {isSending ? <Spinner aria-hidden /> : null}
+          {isSending ? 'Sending request' : 'Request access'}
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+};
+
 const RequestAccess = (props: TileProps) => {
   const [form, setForm] = React.useState<RequestForm>(EMPTY_REQUEST);
   const [errors, setErrors] = React.useState<RequestErrors>({});
   const [status, setStatus] = React.useState<RequestStatus>('idle');
   const later = useTimeouts();
 
-  const update = <K extends keyof RequestForm>(key: K, value: RequestForm[K]) => {
+  const handleChange: RequestChangeHandler = (key, value) => {
     setForm((current) => ({ ...current, [key]: value }));
     if (key in errors) setErrors((current) => ({ ...current, [key]: undefined }));
   };
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+
     const next = validate(form);
     setErrors(next);
     if (Object.keys(next).length) return;
+
     setStatus('sending');
     later(() => setStatus('sent'), 800);
   };
 
-  const resourceLabel = RESOURCES.find((resource) => resource.value === form.resource)?.label;
-  const ticket = form.reason.match(TICKET_PATTERN)?.[0];
+  const handleReset = () => {
+    setForm(EMPTY_REQUEST);
+    setStatus('idle');
+  };
 
   return (
     <BentoTile
@@ -743,100 +1018,15 @@ const RequestAccess = (props: TileProps) => {
       {...props}
     >
       {status === 'sent' ? (
-        <div key="sent" className={cn(SWAP, 'flex flex-1 flex-col items-start gap-4')}>
-          <div className="flex flex-col gap-1">
-            <p className="flex items-center gap-2 font-medium">
-              <Check aria-hidden className="size-4 text-success" />
-              Request sent to Mary Major
-            </p>
-            <p className="text-sm text-muted-foreground">
-              She is on call for Security. Once approved, you get {form.duration} of access to {resourceLabel}, linked
-              to {ticket}.
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setForm(EMPTY_REQUEST);
-              setStatus('idle');
-            }}
-          >
-            New request
-          </Button>
-        </div>
+        <RequestSentNotice key="sent" request={form} onReset={handleReset} />
       ) : (
-        <form noValidate onSubmit={handleSubmit} className="flex flex-1 flex-col">
-          <FieldGroup className="gap-4">
-            <Field data-invalid={Boolean(errors.resource)}>
-              <FieldLabel htmlFor="bento-04-resource">Resource</FieldLabel>
-              <Select
-                name="resource"
-                items={RESOURCES}
-                value={form.resource || null}
-                onValueChange={(value) => update('resource', value ?? '')}
-                disabled={status === 'sending'}
-              >
-                <SelectTrigger
-                  id="bento-04-resource"
-                  aria-invalid={Boolean(errors.resource) || undefined}
-                  className="w-full"
-                >
-                  <SelectValue placeholder="Choose a resource" />
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  {RESOURCES.map((resource) => (
-                    <SelectItem key={resource.value} value={resource.value}>
-                      {resource.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError>{errors.resource}</FieldError>
-            </Field>
-            <Field>
-              <FieldTitle id="bento-04-duration">Duration</FieldTitle>
-              <ToggleGroup
-                variant="outline"
-                size="sm"
-                value={[form.duration]}
-                onValueChange={([next]) => {
-                  if (isDuration(next)) update('duration', next);
-                }}
-                disabled={status === 'sending'}
-                aria-labelledby="bento-04-duration"
-              >
-                {DURATIONS.map((duration) => (
-                  <ToggleGroupItem key={duration} value={duration}>
-                    {duration}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </Field>
-            <Field data-invalid={Boolean(errors.reason)}>
-              <FieldLabel htmlFor="bento-04-reason">Reason</FieldLabel>
-              <Textarea
-                id="bento-04-reason"
-                name="reason"
-                rows={3}
-                value={form.reason}
-                disabled={status === 'sending'}
-                aria-invalid={Boolean(errors.reason) || undefined}
-                onChange={(event) => update('reason', event.target.value)}
-                placeholder="Investigating failed payouts for SEC-2291"
-              />
-              {errors.reason ? (
-                <FieldError>{errors.reason}</FieldError>
-              ) : (
-                <FieldDescription>Include the ticket you are working on.</FieldDescription>
-              )}
-            </Field>
-            <Button type="submit" disabled={status === 'sending'} className="w-full">
-              {status === 'sending' ? <Spinner aria-hidden /> : null}
-              {status === 'sending' ? 'Sending request' : 'Request access'}
-            </Button>
-          </FieldGroup>
-        </form>
+        <RequestAccessForm
+          form={form}
+          errors={errors}
+          isSending={status === 'sending'}
+          onChange={handleChange}
+          onSubmit={handleSubmit}
+        />
       )}
     </BentoTile>
   );

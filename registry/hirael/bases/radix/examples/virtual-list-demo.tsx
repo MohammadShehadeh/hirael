@@ -27,13 +27,20 @@ const MESSAGES: LogLine['message'][] = [
 const PAGE = 100;
 const TOTAL = 1000;
 
+const levelOf = (id: number): LogLine['level'] => {
+  if (id % 13 === 0) return 'error';
+  if (id % 7 === 0) return 'warn';
+
+  return 'info';
+};
+
 const makePage = (start: number): LogLine[] =>
   Array.from({ length: PAGE }, (_, i) => {
     const id = start + i;
 
     return {
       id,
-      level: id % 13 === 0 ? 'error' : id % 7 === 0 ? 'warn' : 'info',
+      level: levelOf(id),
       message: MESSAGES[(id * 3) % MESSAGES.length],
     };
   });

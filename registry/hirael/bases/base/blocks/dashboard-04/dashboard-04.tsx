@@ -235,9 +235,11 @@ const busiestWindow = (hours: readonly HourOrders[], size: number) => {
   };
 };
 
-const PEAK = busiestWindow(PEAK_HOURS, PEAK_WINDOW);
+const peak = busiestWindow(PEAK_HOURS, PEAK_WINDOW);
+const peakMax = Math.max(...PEAK_HOURS.map((slot) => slot.orders));
 
 const BUDGET = { spent: 223.1, cap: 400 };
+const budgetPercent = Math.round((BUDGET.spent / BUDGET.cap) * 100);
 
 const ENTER =
   'animate-in fade-in slide-in-from-bottom-2 duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] fill-mode-both motion-reduce:animate-none';
@@ -247,6 +249,8 @@ const SWAP =
 const stagger = (index: number): React.CSSProperties => ({ animationDelay: `${index * 60}ms` });
 
 const DENSE_GAP = 'group-data-[density=compact]/dashboard:gap-2.5';
+const CAPTION = 'text-xs text-muted-foreground uppercase';
+const FIGURE = 'text-xl font-semibold tracking-[-0.02em]';
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
@@ -267,11 +271,6 @@ const linePath = (values: readonly number[], max: number, h: number) => {
     .join(' ');
 };
 
-interface DeltaChipProps {
-  delta: Delta;
-  label: string;
-}
-
 type Direction = 'up' | 'down' | 'unchanged';
 
 const directionOf = (value: number): Direction => {
@@ -286,11 +285,16 @@ const DIRECTION_ICON = { up: ArrowUpRight, down: ArrowDownRight, unchanged: Minu
 // Negative deltas use a true minus sign (U+2212), not a hyphen.
 const DIRECTION_SIGN: Record<Direction, string> = { up: '+', down: '−', unchanged: '' };
 
-const deltaTone = ({ value, goodWhen }: DeltaChipProps['delta']) => {
+const deltaTone = ({ value, goodWhen }: Delta) => {
   if (value === 0) return 'bg-accent text-muted-foreground';
 
   return value > 0 === (goodWhen === 'up') ? 'bg-success/10 text-success' : 'bg-destructive/10 text-destructive';
 };
+
+interface DeltaChipProps {
+  delta: Delta;
+  label: string;
+}
 
 const DeltaChip = ({ delta, label }: DeltaChipProps) => {
   const { value, unit } = delta;
@@ -345,30 +349,363 @@ const PanelCard = ({ icon: Icon, label, action, children, className }: PanelCard
   );
 };
 
-const Dashboard04 = () => {
+const StatTiles = () => {
+  return (
+    <div
+      data-slot="dashboard-stats"
+      style={stagger(1)}
+      className={cn(ENTER, 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4', DENSE_GAP)}
+    >
+      {STATS.map((stat) => (
+        <PanelCard key={stat.label} icon={stat.icon} label={stat.label}>
+          <div className="flex flex-col gap-2">
+            <span className="text-3xl font-semibold tracking-[-0.035em] tabular-nums">{stat.value}</span>
+            <div className="flex items-center gap-1.5">
+              <DeltaChip delta={stat.delta} label={stat.label} />
+              <span className={CAPTION}>vs yesterday</span>
+            </div>
+          </div>
+        </PanelCard>
+      ))}
+    </div>
+  );
+};
+
+const chartMax = Math.max(...HOURLY.flatMap((slot) => [slot.today, slot.yesterday]));
+const todayLine = linePath(
+  HOURLY.map((slot) => slot.today),
+  chartMax,
+  46,
+);
+const yesterdayLine = linePath(
+  HOURLY.map((slot) => slot.yesterday),
+  chartMax,
+  46,
+);
+
+const RevenueChart = () => {
+  return (
+    <>
+      <svg
+        viewBox="0 0 100 46"
+        preserveAspectRatio="none"
+        aria-hidden
+        className="h-44 w-full transition-[height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[density=compact]/dashboard:h-32 motion-reduce:transition-none sm:h-56 sm:group-data-[density=compact]/dashboard:h-40"
+      >
+        {[11, 22, 33].map((y) => (
+          <line
+            key={y}
+            x1="0"
+            x2="100"
+            y1={y}
+            y2={y}
+            vectorEffect="non-scaling-stroke"
+            className="stroke-border"
+            strokeDasharray="2 3"
+          />
+        ))}
+        <path d={`${todayLine} L100 46 L0 46 Z`} className="fill-foreground/8" />
+        <path
+          d={todayLine}
+          fill="none"
+          vectorEffect="non-scaling-stroke"
+          strokeWidth="1.5"
+          className="stroke-foreground/85"
+        />
+        <path
+          d={yesterdayLine}
+          fill="none"
+          vectorEffect="non-scaling-stroke"
+          strokeWidth="1.5"
+          strokeDasharray="4 3"
+          className="stroke-muted-foreground/60"
+        />
+      </svg>
+      <div aria-hidden className="mt-2 flex justify-between">
+        {HOURLY.filter((_, index) => index % 2 === 0).map((slot) => (
+          <span key={slot.hour} className={cn(CAPTION, 'tabular-nums')}>
+            {slot.hour}
+          </span>
+        ))}
+      </div>
+    </>
+  );
+};
+
+const RevenueTable = () => {
+  return (
+    <table className="sr-only">
+      <caption>Revenue by hour, today versus yesterday</caption>
+      <thead>
+        <tr>
+          <th scope="col">Hour</th>
+          <th scope="col">Today</th>
+          <th scope="col">Yesterday</th>
+        </tr>
+      </thead>
+      <tbody>
+        {HOURLY.map((slot) => (
+          <tr key={slot.hour}>
+            <th scope="row">{slot.hour}:00</th>
+            <td>{slot.today}</td>
+            <td>{slot.yesterday}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+};
+
+const RevenuePanel = () => {
+  return (
+    <PanelCard icon={CreditCard} label="Gross revenue" className="lg:col-span-3">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex gap-8">
+          <div className="flex flex-col gap-1">
+            <span className={cn('inline-flex items-center gap-1.5', CAPTION)}>
+              <span aria-hidden className="size-2 rounded-xs bg-foreground/85" />
+              Today
+            </span>
+            <span className={cn(FIGURE, 'tabular-nums')}>{usd.format(REVENUE.today)}</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className={cn('inline-flex items-center gap-1.5', CAPTION)}>
+              <span aria-hidden className="size-2 rounded-xs bg-muted-foreground/45" />
+              Yesterday
+            </span>
+            <span className={cn(FIGURE, 'text-muted-foreground tabular-nums')}>{usd.format(REVENUE.yesterday)}</span>
+          </div>
+        </div>
+        <DeltaChip delta={REVENUE.delta} label="Gross revenue" />
+      </div>
+      <div className="mt-4 flex flex-1 flex-col justify-end">
+        <RevenueChart />
+
+        <RevenueTable />
+      </div>
+    </PanelCard>
+  );
+};
+
+const AdBudgetPanel = () => {
+  return (
+    <PanelCard icon={CreditCard} label="Ad budget">
+      <div className="flex flex-1 flex-col justify-between gap-4">
+        <div className="flex items-end justify-between gap-4">
+          <div className="flex flex-col gap-0.5">
+            <span className={CAPTION}>Spent today</span>
+            <span className={cn(FIGURE, 'tabular-nums')}>{usd.format(BUDGET.spent)}</span>
+          </div>
+          <div className="flex flex-col gap-0.5 text-end">
+            <span className={CAPTION}>Daily cap</span>
+            <span className={cn(FIGURE, 'text-muted-foreground tabular-nums')}>{usd.format(BUDGET.cap)}</span>
+          </div>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <div
+            role="progressbar"
+            aria-label="Daily ad budget used"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={budgetPercent}
+            aria-valuetext={`${budgetPercent}% of ${usd.format(BUDGET.cap)}`}
+            className="h-2 w-full overflow-hidden rounded-full bg-accent"
+          >
+            <div className="h-full rounded-full bg-foreground/80" style={{ width: `${budgetPercent}%` }} />
+          </div>
+          <span className={cn('flex items-center gap-2', CAPTION)}>
+            <span className="tabular-nums">{budgetPercent}% used</span>
+            <span aria-hidden className="text-border">
+              |
+            </span>
+            <span>Resets 00:00 UTC</span>
+          </span>
+        </div>
+      </div>
+    </PanelCard>
+  );
+};
+
+const PeakHoursPanel = () => {
+  return (
+    <PanelCard icon={Clock4} label="Peak hours">
+      <div className="flex flex-1 flex-col justify-between gap-3">
+        <div className="flex flex-col gap-0.5">
+          <span dir="ltr" className={cn(FIGURE, 'tabular-nums rtl:text-end')}>
+            {peak.from}:00 – {peak.to}:00
+          </span>
+          <span className={cn(CAPTION, 'tabular-nums')}>{peak.share}% of today&apos;s orders</span>
+        </div>
+        <div aria-hidden className="flex h-16 items-end gap-1">
+          {PEAK_HOURS.map((slot, index) => (
+            <span
+              key={slot.hour}
+              className={cn(
+                'flex-1 rounded-t-xs',
+                index >= peak.start && index <= peak.end ? 'bg-foreground/85' : 'bg-muted-foreground/30',
+              )}
+              style={{ height: `${(slot.orders / peakMax) * 100}%` }}
+            />
+          ))}
+        </div>
+        <table className="sr-only">
+          <caption>Orders by hour</caption>
+          <thead>
+            <tr>
+              <th scope="col">Hour</th>
+              <th scope="col">Orders</th>
+            </tr>
+          </thead>
+          <tbody>
+            {PEAK_HOURS.map((slot) => (
+              <tr key={slot.hour}>
+                <th scope="row">{slot.hour}:00</th>
+                <td>{slot.orders}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </PanelCard>
+  );
+};
+
+const TodaySection = () => {
+  return (
+    <div data-slot="dashboard-today" style={stagger(2)} className={cn(ENTER, 'flex flex-col gap-4', DENSE_GAP)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold tracking-[-0.02em]">Today</h3>
+        <span className={cn('flex items-center gap-2', CAPTION)}>
+          <span>Store time</span>
+          <span aria-hidden className="text-border">
+            |
+          </span>
+          <span>Resets 00:00 UTC</span>
+        </span>
+      </div>
+
+      <div className={cn('grid grid-cols-1 gap-4 lg:grid-cols-5', DENSE_GAP)}>
+        <RevenuePanel />
+
+        <div className={cn('grid grid-cols-1 gap-4 lg:col-span-2 lg:grid-rows-2', DENSE_GAP)}>
+          <AdBudgetPanel />
+
+          <PeakHoursPanel />
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface WeeklyOrdersPanelProps {
+  /** Keys the summary, so its swap animation replays when the range changes. */
+  range: WeekRange;
+  orders: OrdersSummary;
+}
+
+const WeeklyOrdersPanel = ({ range, orders }: WeeklyOrdersPanelProps) => {
+  const barMax = Math.max(...orders.days.map((entry) => entry.orders));
+
+  return (
+    <PanelCard icon={ShoppingCart} label="Orders">
+      <div key={range} className={cn(SWAP, 'flex items-start justify-between gap-4')}>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-3xl font-semibold tracking-[-0.035em] tabular-nums">{orders.value}</span>
+          <span className={CAPTION}>Orders completed</span>
+        </div>
+        <DeltaChip delta={orders.delta} label="Orders" />
+      </div>
+      <div
+        role="group"
+        aria-label="Orders per day"
+        className="mt-4 grid h-32 items-end gap-2"
+        style={{
+          gridTemplateColumns: `repeat(${orders.days.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {orders.days.map((entry) => (
+          <div key={entry.day} className="flex h-full flex-col justify-end gap-1.5">
+            <div
+              aria-hidden
+              className="mx-auto w-full max-w-16 rounded-t-xs bg-foreground/80 transition-[height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
+              style={{ height: `${(entry.orders / barMax) * 100}%` }}
+            />
+            <span className={cn('text-center', CAPTION)}>
+              {entry.day}
+              <span className="sr-only">: {entry.orders} orders</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </PanelCard>
+  );
+};
+
+// Base UI reads the trigger's label from `items`; without it the trigger shows the raw value.
+const WEEK_RANGES = [
+  { value: 'this', label: 'This week' },
+  { value: 'last', label: 'Last week' },
+] as const;
+
+const WeekInReview = () => {
   const [range, setRange] = React.useState<WeekRange>('this');
-  const [compact, setCompact] = React.useState(false);
   const week = WEEK[range];
 
-  const chartMax = Math.max(...HOURLY.flatMap((h) => [h.today, h.yesterday]));
-  const todayLine = linePath(
-    HOURLY.map((h) => h.today),
-    chartMax,
-    46,
+  return (
+    <div data-slot="dashboard-week" style={stagger(3)} className={cn(ENTER, 'flex flex-col gap-4', DENSE_GAP)}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-lg font-semibold tracking-[-0.02em]">Week in review</h3>
+        <Select
+          items={WEEK_RANGES}
+          value={range}
+          onValueChange={(value) => {
+            if (isWeekRange(value)) setRange(value);
+          }}
+        >
+          <SelectTrigger size="sm" className="w-[130px]" aria-label="Week range">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {WEEK_RANGES.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className={cn('flex flex-col gap-4', DENSE_GAP)}>
+        <WeeklyOrdersPanel range={range} orders={week.orders} />
+
+        <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-3', DENSE_GAP)}>
+          {week.minis.map((mini) => (
+            <PanelCard key={mini.label} icon={CreditCard} label={mini.label}>
+              <div key={`value-${range}`} className={cn(SWAP, 'flex items-start justify-between gap-3')}>
+                <span className="text-2xl font-semibold tracking-[-0.03em] tabular-nums">{mini.value}</span>
+                <DeltaChip delta={mini.delta} label={mini.label} />
+              </div>
+              <div
+                key={`spark-${range}`}
+                className="mt-3 flex animate-in duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in motion-reduce:animate-none"
+              >
+                <Sparkline data={[...mini.spark]} tone="muted" aria-hidden className="h-12 w-full" />
+              </div>
+            </PanelCard>
+          ))}
+        </div>
+      </div>
+    </div>
   );
-  const yesterdayLine = linePath(
-    HOURLY.map((h) => h.yesterday),
-    chartMax,
-    46,
-  );
-  const barMax = Math.max(...week.orders.days.map((d) => d.orders));
-  const peakMax = Math.max(...PEAK_HOURS.map((h) => h.orders));
-  const budgetPct = Math.round((BUDGET.spent / BUDGET.cap) * 100);
+};
+
+const Dashboard04 = () => {
+  const [isCompact, setIsCompact] = React.useState(false);
 
   return (
     <section
       data-slot="dashboard"
-      data-density={compact ? 'compact' : 'comfortable'}
+      data-density={isCompact ? 'compact' : 'comfortable'}
       className="group/dashboard bg-background py-20 sm:py-28"
     >
       <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-8 px-4 group-data-[density=compact]/dashboard:gap-6">
@@ -377,296 +714,25 @@ const Dashboard04 = () => {
           className={cn(ENTER, 'flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between')}
         >
           <div className="flex max-w-xl flex-col gap-3">
-            <span className="text-xs text-muted-foreground uppercase">Storefront</span>
+            <span className={CAPTION}>Storefront</span>
             <h2 className="font-serif text-4xl font-medium tracking-tight sm:text-5xl">Today at the counter.</h2>
           </div>
           <Button
-            variant={compact ? 'secondary' : 'outline'}
+            variant={isCompact ? 'secondary' : 'outline'}
             size="sm"
-            aria-pressed={compact}
-            onClick={() => setCompact((value) => !value)}
+            aria-pressed={isCompact}
+            onClick={() => setIsCompact((value) => !value)}
           >
             <Rows3 className="size-3.5" aria-hidden />
             Compact view
           </Button>
         </div>
 
-        <div
-          data-slot="dashboard-stats"
-          style={stagger(1)}
-          className={cn(ENTER, 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4', DENSE_GAP)}
-        >
-          {STATS.map((s) => (
-            <PanelCard key={s.label} icon={s.icon} label={s.label}>
-              <div className="flex flex-col gap-2">
-                <span className="text-3xl font-semibold tracking-[-0.035em] tabular-nums">{s.value}</span>
-                <div className="flex items-center gap-1.5">
-                  <DeltaChip delta={s.delta} label={s.label} />
-                  <span className="text-xs text-muted-foreground uppercase">vs yesterday</span>
-                </div>
-              </div>
-            </PanelCard>
-          ))}
-        </div>
+        <StatTiles />
 
-        <div data-slot="dashboard-today" style={stagger(2)} className={cn(ENTER, 'flex flex-col gap-4', DENSE_GAP)}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold tracking-[-0.02em]">Today</h3>
-            <span className="flex items-center gap-2 text-xs text-muted-foreground uppercase">
-              <span>Store time</span>
-              <span aria-hidden className="text-border">
-                |
-              </span>
-              <span>Resets 00:00 UTC</span>
-            </span>
-          </div>
+        <TodaySection />
 
-          <div className={cn('grid grid-cols-1 gap-4 lg:grid-cols-5', DENSE_GAP)}>
-            <PanelCard icon={CreditCard} label="Gross revenue" className="lg:col-span-3">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex gap-8">
-                  <div className="flex flex-col gap-1">
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground uppercase">
-                      <span aria-hidden className="size-2 rounded-xs bg-foreground/85" />
-                      Today
-                    </span>
-                    <span className="text-xl font-semibold tracking-[-0.02em] tabular-nums">
-                      {usd.format(REVENUE.today)}
-                    </span>
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground uppercase">
-                      <span aria-hidden className="size-2 rounded-xs bg-muted-foreground/45" />
-                      Yesterday
-                    </span>
-                    <span className="text-xl font-semibold tracking-[-0.02em] text-muted-foreground tabular-nums">
-                      {usd.format(REVENUE.yesterday)}
-                    </span>
-                  </div>
-                </div>
-                <DeltaChip delta={REVENUE.delta} label="Gross revenue" />
-              </div>
-              <div className="mt-4 flex flex-1 flex-col justify-end">
-                <svg
-                  viewBox="0 0 100 46"
-                  preserveAspectRatio="none"
-                  aria-hidden
-                  className="h-44 w-full transition-[height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] group-data-[density=compact]/dashboard:h-32 motion-reduce:transition-none sm:h-56 sm:group-data-[density=compact]/dashboard:h-40"
-                >
-                  {[11, 22, 33].map((y) => (
-                    <line
-                      key={y}
-                      x1="0"
-                      x2="100"
-                      y1={y}
-                      y2={y}
-                      vectorEffect="non-scaling-stroke"
-                      className="stroke-border"
-                      strokeDasharray="2 3"
-                    />
-                  ))}
-                  <path d={`${todayLine} L100 46 L0 46 Z`} className="fill-foreground/8" />
-                  <path
-                    d={todayLine}
-                    fill="none"
-                    vectorEffect="non-scaling-stroke"
-                    strokeWidth="1.5"
-                    className="stroke-foreground/85"
-                  />
-                  <path
-                    d={yesterdayLine}
-                    fill="none"
-                    vectorEffect="non-scaling-stroke"
-                    strokeWidth="1.5"
-                    strokeDasharray="4 3"
-                    className="stroke-muted-foreground/60"
-                  />
-                </svg>
-                <div aria-hidden className="mt-2 flex justify-between">
-                  {HOURLY.filter((_, i) => i % 2 === 0).map((h) => (
-                    <span key={h.hour} className="text-xs text-muted-foreground uppercase tabular-nums">
-                      {h.hour}
-                    </span>
-                  ))}
-                </div>
-
-                <table className="sr-only">
-                  <caption>Revenue by hour, today versus yesterday</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">Hour</th>
-                      <th scope="col">Today</th>
-                      <th scope="col">Yesterday</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {HOURLY.map((h) => (
-                      <tr key={h.hour}>
-                        <th scope="row">{h.hour}:00</th>
-                        <td>{h.today}</td>
-                        <td>{h.yesterday}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </PanelCard>
-
-            <div className={cn('grid grid-cols-1 gap-4 lg:col-span-2 lg:grid-rows-2', DENSE_GAP)}>
-              <PanelCard icon={CreditCard} label="Ad budget">
-                <div className="flex flex-1 flex-col justify-between gap-4">
-                  <div className="flex items-end justify-between gap-4">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-xs text-muted-foreground uppercase">Spent today</span>
-                      <span className="text-xl font-semibold tracking-[-0.02em] tabular-nums">
-                        {usd.format(BUDGET.spent)}
-                      </span>
-                    </div>
-                    <div className="flex flex-col gap-0.5 text-end">
-                      <span className="text-xs text-muted-foreground uppercase">Daily cap</span>
-                      <span className="text-xl font-semibold tracking-[-0.02em] text-muted-foreground tabular-nums">
-                        {usd.format(BUDGET.cap)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <div
-                      role="progressbar"
-                      aria-label="Daily ad budget used"
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={budgetPct}
-                      aria-valuetext={`${budgetPct}% of ${usd.format(BUDGET.cap)}`}
-                      className="h-2 w-full overflow-hidden rounded-full bg-accent"
-                    >
-                      <div className="h-full rounded-full bg-foreground/80" style={{ width: `${budgetPct}%` }} />
-                    </div>
-                    <span className="flex items-center gap-2 text-xs text-muted-foreground uppercase">
-                      <span className="tabular-nums">{budgetPct}% used</span>
-                      <span aria-hidden className="text-border">
-                        |
-                      </span>
-                      <span>Resets 00:00 UTC</span>
-                    </span>
-                  </div>
-                </div>
-              </PanelCard>
-
-              <PanelCard icon={Clock4} label="Peak hours">
-                <div className="flex flex-1 flex-col justify-between gap-3">
-                  <div className="flex flex-col gap-0.5">
-                    <span dir="ltr" className="text-xl font-semibold tracking-[-0.02em] tabular-nums rtl:text-end">
-                      {PEAK.from}:00 – {PEAK.to}:00
-                    </span>
-                    <span className="text-xs text-muted-foreground uppercase tabular-nums">
-                      {PEAK.share}% of today&apos;s orders
-                    </span>
-                  </div>
-                  <div aria-hidden className="flex h-16 items-end gap-1">
-                    {PEAK_HOURS.map((h, i) => (
-                      <span
-                        key={h.hour}
-                        className={cn(
-                          'flex-1 rounded-t-xs',
-                          i >= PEAK.start && i <= PEAK.end ? 'bg-foreground/85' : 'bg-muted-foreground/30',
-                        )}
-                        style={{ height: `${(h.orders / peakMax) * 100}%` }}
-                      />
-                    ))}
-                  </div>
-                  <table className="sr-only">
-                    <caption>Orders by hour</caption>
-                    <thead>
-                      <tr>
-                        <th scope="col">Hour</th>
-                        <th scope="col">Orders</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {PEAK_HOURS.map((h) => (
-                        <tr key={h.hour}>
-                          <th scope="row">{h.hour}:00</th>
-                          <td>{h.orders}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </PanelCard>
-            </div>
-          </div>
-        </div>
-
-        <div data-slot="dashboard-week" style={stagger(3)} className={cn(ENTER, 'flex flex-col gap-4', DENSE_GAP)}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-lg font-semibold tracking-[-0.02em]">Week in review</h3>
-            <Select
-              value={range}
-              onValueChange={(v) => {
-                if (isWeekRange(v)) setRange(v);
-              }}
-            >
-              <SelectTrigger size="sm" className="w-[130px]" aria-label="Week range">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="this">This week</SelectItem>
-                <SelectItem value="last">Last week</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className={cn('flex flex-col gap-4', DENSE_GAP)}>
-            <PanelCard icon={ShoppingCart} label="Orders">
-              <div key={range} className={cn(SWAP, 'flex items-start justify-between gap-4')}>
-                <div className="flex flex-col gap-0.5">
-                  <span className="text-3xl font-semibold tracking-[-0.035em] tabular-nums">{week.orders.value}</span>
-                  <span className="text-xs text-muted-foreground uppercase">Orders completed</span>
-                </div>
-                <DeltaChip delta={week.orders.delta} label="Orders" />
-              </div>
-              <div
-                role="group"
-                aria-label="Orders per day"
-                className="mt-4 grid h-32 items-end gap-2"
-                style={{
-                  gridTemplateColumns: `repeat(${week.orders.days.length}, minmax(0, 1fr))`,
-                }}
-              >
-                {week.orders.days.map((d) => (
-                  <div key={d.day} className="flex h-full flex-col justify-end gap-1.5">
-                    <div
-                      aria-hidden
-                      className="mx-auto w-full max-w-16 rounded-t-xs bg-foreground/80 transition-[height] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
-                      style={{ height: `${(d.orders / barMax) * 100}%` }}
-                    />
-                    <span className="text-center text-xs text-muted-foreground uppercase">
-                      {d.day}
-                      <span className="sr-only">: {d.orders} orders</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </PanelCard>
-
-            <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-3', DENSE_GAP)}>
-              {week.minis.map((m) => (
-                <PanelCard key={m.label} icon={CreditCard} label={m.label}>
-                  <div key={`value-${range}`} className={cn(SWAP, 'flex items-start justify-between gap-3')}>
-                    <span className="text-2xl font-semibold tracking-[-0.03em] tabular-nums">{m.value}</span>
-                    <DeltaChip delta={m.delta} label={m.label} />
-                  </div>
-                  <div
-                    key={`spark-${range}`}
-                    className="mt-3 flex animate-in duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] fade-in motion-reduce:animate-none"
-                  >
-                    <Sparkline data={[...m.spark]} tone="muted" aria-hidden className="h-12 w-full" />
-                  </div>
-                </PanelCard>
-              ))}
-            </div>
-          </div>
-        </div>
+        <WeekInReview />
       </div>
     </section>
   );

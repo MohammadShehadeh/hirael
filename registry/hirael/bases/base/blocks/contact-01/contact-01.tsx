@@ -218,7 +218,7 @@ const Contact01 = () => {
                       </Field>
                       <Field>
                         <FieldLabel htmlFor="contact-topic">Topic</FieldLabel>
-                        <Select value={state.topic} onValueChange={(v) => set('topic', v ?? '')}>
+                        <Select items={TOPICS} value={state.topic} onValueChange={(v) => set('topic', v ?? '')}>
                           <SelectTrigger id="contact-topic" className="w-full">
                             <SelectValue />
                           </SelectTrigger>

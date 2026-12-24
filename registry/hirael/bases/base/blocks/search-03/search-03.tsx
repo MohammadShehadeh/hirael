@@ -559,6 +559,18 @@ const FileRow = ({ record, query }: FileRowProps) => {
   );
 };
 
+interface ResultRowProps {
+  record: Result;
+  query: string;
+}
+
+const ResultRow = ({ record, query }: ResultRowProps) => {
+  if (record.kind === 'doc') return <DocRow record={record} query={query} />;
+  if (record.kind === 'person') return <PersonRow record={record} query={query} />;
+
+  return <FileRow record={record} query={query} />;
+};
+
 interface SearchState {
   query: string;
   results: readonly Result[];
@@ -589,6 +601,7 @@ const Search03 = () => {
     value === 'all' ? search.results.length : search.results.filter((record) => record.kind === value).length;
   const suggestion = search.results.length === 0 ? suggestCorrection(search.query) : null;
   const total = search.results.length;
+  const totalLabel = `${total} ${total === 1 ? 'result' : 'results'}`;
 
   return (
     <section data-slot="search-results" aria-labelledby="search-03-heading" className="bg-background py-16 sm:py-24">
@@ -698,13 +711,7 @@ const Search03 = () => {
                             data-slot="search-result"
                             data-kind={record.kind}
                           >
-                            {record.kind === 'doc' ? (
-                              <DocRow record={record} query={search.query} />
-                            ) : record.kind === 'person' ? (
-                              <PersonRow record={record} query={search.query} />
-                            ) : (
-                              <FileRow record={record} query={search.query} />
-                            )}
+                            <ResultRow record={record} query={search.query} />
                           </li>
                         ))}
                       </ul>
@@ -734,7 +741,7 @@ const Search03 = () => {
                         <EmptyDescription>
                           {total === 0
                             ? 'Check the spelling or try a shorter search.'
-                            : `See All for ${total} ${total === 1 ? 'result' : 'results'} of other types.`}
+                            : `See All for ${totalLabel} of other types.`}
                         </EmptyDescription>
                       </EmptyHeader>
                     </Empty>

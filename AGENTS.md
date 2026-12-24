@@ -87,6 +87,22 @@ shadcn), in both bases; a wrapper element; a `contracts` entry in
 `eslint.config.mjs`. Never disable it inline. Source under `bases/*/ui/**` and
 `bases/*/components/**` is exempt.
 
+Lint also keeps a file readable top to bottom, everywhere outside `ui/`:
+
+- **Dependency order.** Nothing is used before it is defined: private pieces
+  sit above the part that uses them, and the export list comes last.
+- **No nested ternaries, no `else` after a `return`.** Use guard returns, a
+  lookup map, or a small private component.
+- **A parameter's object type is a declared interface.** Lint rejects the
+  inline type; the interface goes directly above the function that takes it.
+
+Not linted, same intent: a function fits on one screen, about 60 lines. Split a
+longer one into private sub-components, hooks and pure functions in the same
+file, and hand state down as props. A compound root whose props, context value
+and markup alone run longer is the exception. Two tests with one basename
+(`x.test.ts` beside `x.test.tsx`) hide the second from `pnpm typecheck`; name
+the pure one `x-format.test.ts`.
+
 Vitest: `*.test.ts` runs in Node, `*.test.tsx` in jsdom. Site logic tests sit
 beside their file in `lib/`; registry tests live in `registry/hirael/tests/`
 (never under `bases/`) and cover both bases with `describe.each`. Titles start

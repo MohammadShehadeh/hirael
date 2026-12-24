@@ -87,9 +87,8 @@ const TenantLogo = ({ tenant, className }: TenantLogoProps) => {
       {tenant?.image ? (
         // eslint-disable-next-line @next/next/no-img-element -- tenant logos can be any remote image
         <img src={tenant.image} alt="" className="size-full object-cover" />
-      ) : tenant ? (
-        initials(tenant.label)
       ) : null}
+      {tenant && !tenant.image ? initials(tenant.label) : null}
     </span>
   );
 };

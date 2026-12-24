@@ -198,7 +198,8 @@ const QuickView = ({ product, index, onStep, onAdd }: QuickViewProps) => {
     const match = product.colours.find((c) => c.value === next);
     if (!match) return;
     const keepSize = size && (product.stock[match.value]?.[size] ?? 0) > 0;
-    update({ colour: match.value, size: keepSize ? size : hasSizes ? '' : ONE_SIZE });
+    const unchosenSize = hasSizes ? '' : ONE_SIZE;
+    update({ colour: match.value, size: keepSize ? size : unchosenSize });
   };
 
   const handleAdd = () => {
@@ -207,11 +208,8 @@ const QuickView = ({ product, index, onStep, onAdd }: QuickViewProps) => {
     onAdd(product, { colour, size, quantity: clamped });
   };
 
-  const buttonLabel = soldOutColour
-    ? `Sold out in ${colourLabel}`
-    : size === ''
-      ? 'Choose a size'
-      : `Add to bag, ${usd(product.price * clamped)}`;
+  const addLabel = size === '' ? 'Choose a size' : `Add to bag, ${usd(product.price * clamped)}`;
+  const buttonLabel = soldOutColour ? `Sold out in ${colourLabel}` : addLabel;
 
   return (
     <div data-slot="quick-view" className="grid gap-6 md:grid-cols-2">

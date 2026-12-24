@@ -77,6 +77,22 @@ const endOfDay = (timestamp: number): number => {
   return date.getTime();
 };
 
+const matchesDate = (value: unknown, filterValue: unknown): boolean => {
+  const rowTime = toTime(value);
+  if (rowTime == null) return false;
+  if (Array.isArray(filterValue)) {
+    const [from, to] = filterValue;
+    if (from != null && from !== '' && rowTime < startOfDay(Number(from))) return false;
+    if (to != null && to !== '' && rowTime > endOfDay(Number(to))) return false;
+
+    return true;
+  }
+  const target = Number(filterValue);
+  if (Number.isNaN(target)) return true;
+
+  return startOfDay(rowTime) === startOfDay(target);
+};
+
 const ARRAY_VARIANTS = new Set<FilterVariant>(['select', 'multiSelect', 'range', 'dateRange']);
 
 const isArrayVariant = (variant: FilterVariant | undefined): boolean => {
@@ -113,28 +129,20 @@ const getFilterFn = <TData extends RowData>(variant: FilterVariant | undefined):
         return Number(value) === target;
       }
       case 'date':
-      case 'dateRange': {
-        const rowTime = toTime(value);
-        if (rowTime == null) return false;
-        if (Array.isArray(filterValue)) {
-          const [from, to] = filterValue;
-          if (from != null && from !== '' && rowTime < startOfDay(Number(from))) return false;
-          if (to != null && to !== '' && rowTime > endOfDay(Number(to))) return false;
-
-          return true;
-        }
-        const target = Number(filterValue);
-        if (Number.isNaN(target)) return true;
-
-        return startOfDay(rowTime) === startOfDay(target);
-      }
-      default: {
+      case 'dateRange':
+        return matchesDate(value, filterValue);
+      case 'text':
+      case undefined: {
         const needle = String(Array.isArray(filterValue) ? (filterValue[0] ?? '') : filterValue).toLowerCase();
         if (!needle) return true;
 
         return String(value ?? '')
           .toLowerCase()
           .includes(needle);
+      }
+      default: {
+        const unhandled: never = variant;
+        throw new Error(`Unhandled filter variant: ${String(unhandled)}`);
       }
     }
   };

@@ -74,6 +74,34 @@ type StepDirection = 1 | -1;
 
 type Bound = 'min' | 'max';
 
+const clampToRange = (n: number, min: number | undefined, max: number | undefined, fractionDigits: number) => {
+  const rounded = roundTo(n, fractionDigits);
+  if (max !== undefined && rounded > max) return max;
+  if (min !== undefined && rounded < min) return min;
+
+  return rounded;
+};
+
+/** The value one step away from `base`, before clamping. */
+const nextStepValue = (
+  base: number,
+  direction: StepDirection,
+  amount: number,
+  step: number,
+  min: number | undefined,
+) => {
+  const next = base + direction * amount;
+  if (amount !== step) return next;
+
+  const origin = min ?? 0;
+  const position = (base - origin) / step;
+  const isOffGrid = Math.abs(position - Math.round(position)) > 1e-9;
+  if (!isOffGrid) return next;
+
+  // Off-grid values snap to the neighbouring multiple instead of keeping their offset.
+  return origin + (direction > 0 ? Math.ceil(position) : Math.floor(position)) * step;
+};
+
 interface NumberFieldContextValue {
   inputId: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
@@ -91,6 +119,7 @@ interface NumberFieldContextValue {
   disabled?: boolean;
   readOnly?: boolean;
   required?: boolean;
+  isInteractive: boolean;
   allowWheel: boolean;
   canIncrement: boolean;
   canDecrement: boolean;
@@ -113,6 +142,92 @@ const useNumberField = () => {
 };
 
 const NumberFieldStepperContext = React.createContext(false);
+
+interface NumberDraftOptions {
+  value: number | null;
+  setValue: (next: number | null) => void;
+  formatter: NumberFormatter;
+  parser: NumberParser;
+  /** Changes whenever the locale or the format options do. */
+  formatKey: string;
+  clamp: (n: number) => number;
+}
+
+/** The text being edited, and how it becomes the committed value. */
+const useNumberDraft = ({ value, setValue, formatter, parser, formatKey, clamp }: NumberDraftOptions) => {
+  const valueText = formatNumber(formatter, value);
+  const [inputValue, setInputValue] = React.useState(valueText);
+
+  // Reformat on an outside value change or new format, but leave the user's draft alone otherwise.
+  const [synced, setSynced] = React.useState({ value, formatKey });
+  if (!Object.is(synced.value, value) || synced.formatKey !== formatKey) {
+    setSynced({ value, formatKey });
+    setInputValue(valueText);
+  }
+
+  const setCommittedValue = (next: number | null) => {
+    setInputValue(formatNumber(formatter, next));
+    if (Object.is(next, value)) return;
+    setValue(next);
+  };
+
+  const commit = () => {
+    const parsed = parseDraft(parser, inputValue);
+    if (parsed !== null && Number.isNaN(parsed)) {
+      setInputValue(valueText);
+
+      return;
+    }
+    setCommittedValue(parsed === null ? null : clamp(parsed));
+  };
+
+  const revert = () => {
+    if (inputValue === valueText) return false;
+    setInputValue(valueText);
+
+    return true;
+  };
+
+  return { inputValue, setInputValue, valueText, setCommittedValue, commit, revert };
+};
+
+interface NumberSteppingOptions extends Pick<
+  NumberFieldContextValue,
+  'value' | 'min' | 'max' | 'step' | 'isInteractive'
+> {
+  draft: Pick<ReturnType<typeof useNumberDraft>, 'inputValue' | 'setCommittedValue'>;
+  parser: NumberParser;
+  clamp: (n: number) => number;
+}
+
+const useNumberStepping = ({ value, draft, parser, clamp, min, max, step, isInteractive }: NumberSteppingOptions) => {
+  const stepBy = (direction: StepDirection, amount = step, from?: number) => {
+    if (!isInteractive) return null;
+    const typed = parseDraft(parser, draft.inputValue);
+    const base = from ?? (typed === null || Number.isNaN(typed) ? value : typed);
+    if (base === null) {
+      const start = clamp(direction > 0 ? (min ?? 0) : (max ?? 0));
+      draft.setCommittedValue(start);
+
+      return start;
+    }
+
+    const clamped = clamp(nextStepValue(base, direction, amount, step, min));
+    draft.setCommittedValue(clamped);
+
+    return clamped === base ? null : clamped;
+  };
+
+  const setToBound = (bound: Bound) => {
+    const target = bound === 'min' ? min : max;
+    if (target === undefined || !isInteractive) return false;
+    draft.setCommittedValue(target);
+
+    return true;
+  };
+
+  return { stepBy, setToBound };
+};
 
 export interface NumberFieldProps extends Omit<
   React.ComponentProps<'div'>,
@@ -190,92 +305,22 @@ const NumberField = ({
   const formatter = new NumberFormatter(locale, options);
   const parser = new NumberParser(locale, options);
   const fractionDigits = maxFractionDigits(formatter);
-  const valueText = formatNumber(formatter, value);
+  const clamp = (n: number) => clampToRange(n, min, max, fractionDigits);
 
-  const [inputValue, setInputValue] = React.useState(valueText);
+  const draft = useNumberDraft({ value, setValue, formatter, parser, formatKey, clamp });
+  const isInteractive = !disabled && !readOnly;
+  const { stepBy, setToBound } = useNumberStepping({ value, draft, parser, clamp, min, max, step, isInteractive });
 
-  // Reformat on an outside value change or new format, but leave the user's draft alone otherwise.
-  const [synced, setSynced] = React.useState({ value, formatKey });
-  if (!Object.is(synced.value, value) || synced.formatKey !== formatKey) {
-    setSynced({ value, formatKey });
-    setInputValue(valueText);
-  }
-
-  const update = (next: number | null) => {
-    setInputValue(formatNumber(formatter, next));
-    if (Object.is(next, value)) return;
-    setValue(next);
-  };
-
-  const clamp = (n: number) => {
-    const rounded = roundTo(n, fractionDigits);
-    if (max !== undefined && rounded > max) return max;
-    if (min !== undefined && rounded < min) return min;
-
-    return rounded;
-  };
-
-  const commit = () => {
-    const parsed = parseDraft(parser, inputValue);
-    if (parsed !== null && Number.isNaN(parsed)) {
-      setInputValue(valueText);
-
-      return;
-    }
-    update(parsed === null ? null : clamp(parsed));
-  };
-
-  const revert = () => {
-    if (inputValue === valueText) return false;
-    setInputValue(valueText);
-
-    return true;
-  };
-
-  const stepBy = (direction: StepDirection, amount = step, from?: number) => {
-    if (disabled || readOnly) return null;
-    const draft = parseDraft(parser, inputValue);
-    const base = from ?? (draft === null || Number.isNaN(draft) ? value : draft);
-    if (base === null) {
-      const start = clamp(direction > 0 ? (min ?? 0) : (max ?? 0));
-      update(start);
-
-      return start;
-    }
-    let next = base + direction * amount;
-    if (amount === step) {
-      const origin = min ?? 0;
-      const position = (base - origin) / step;
-      // Off-grid values snap to the neighbouring multiple instead of keeping their offset.
-      if (Math.abs(position - Math.round(position)) > 1e-9) {
-        next = origin + (direction > 0 ? Math.ceil(position) : Math.floor(position)) * step;
-      }
-    }
-    const clamped = clamp(next);
-    update(clamped);
-
-    return clamped === base ? null : clamped;
-  };
-
-  const setToBound = (bound: Bound) => {
-    const target = bound === 'min' ? min : max;
-    if (target === undefined || disabled || readOnly) return false;
-    update(target);
-
-    return true;
-  };
-
-  const interactive = !disabled && !readOnly;
-  const canIncrement = interactive && (max === undefined || value === null || value < max);
-  const canDecrement = interactive && (min === undefined || value === null || value > min);
+  const canIncrement = isInteractive && (max === undefined || value === null || value < max);
+  const canDecrement = isInteractive && (min === undefined || value === null || value > min);
 
   const ctx: NumberFieldContextValue = {
     inputId,
     inputRef,
     value,
-    inputValue,
-    setInputValue,
-    valueText,
+    inputValue: draft.inputValue,
+    setInputValue: draft.setInputValue,
+    valueText: draft.valueText,
     isPartial: (text) => parser.isValidPartialNumber(text, min, max),
     fractionDigits,
     min,
@@ -285,11 +330,12 @@ const NumberField = ({
     disabled,
     readOnly,
     required,
+    isInteractive,
     allowWheel,
     canIncrement,
     canDecrement,
-    commit,
-    revert,
+    commit: draft.commit,
+    revert: draft.revert,
     stepBy,
     setToBound,
   };
@@ -325,6 +371,68 @@ const NumberFieldGroup = ({ className, ...props }: NumberFieldGroupProps) => {
   );
 };
 
+const useWheelStep = (
+  inputRef: NumberFieldContextValue['inputRef'],
+  isEnabled: boolean,
+  stepBy: NumberFieldContextValue['stepBy'],
+) => {
+  const stepRef = React.useRef(stepBy);
+  React.useEffect(() => {
+    stepRef.current = stepBy;
+  });
+
+  React.useEffect(() => {
+    const input = inputRef.current;
+    if (!input || !isEnabled) return;
+    // React's onWheel is passive, so the page would scroll along with the value.
+    const handleWheel = (e: WheelEvent) => {
+      if (document.activeElement !== input || e.ctrlKey || e.deltaY === 0) return;
+      e.preventDefault();
+      stepRef.current(e.deltaY < 0 ? 1 : -1);
+    };
+    input.addEventListener('wheel', handleWheel, { passive: false });
+
+    return () => input.removeEventListener('wheel', handleWheel);
+  }, [inputRef, isEnabled]);
+};
+
+/** Runs the command a key stands for. True means the browser's own handling of that key must be cancelled. */
+const applySpinKey = (e: React.KeyboardEvent<HTMLInputElement>, field: NumberFieldContextValue): boolean => {
+  switch (e.key) {
+    case 'ArrowUp':
+    case 'ArrowDown':
+      field.stepBy(e.key === 'ArrowUp' ? 1 : -1, e.shiftKey ? field.largeStep : field.step);
+
+      return true;
+    case 'PageUp':
+    case 'PageDown':
+      field.stepBy(e.key === 'PageUp' ? 1 : -1, field.largeStep);
+
+      return true;
+    case 'Home':
+      return field.setToBound('min');
+    case 'End':
+      return field.setToBound('max');
+    case 'Escape':
+      return field.revert();
+    case 'Enter':
+      // Flush so an implicit form submit on this Enter reads the committed value.
+      if (!field.readOnly) flushSync(field.commit);
+
+      return false;
+    default:
+      return false;
+  }
+};
+
+const resolveInputMode = (min: number | undefined, fractionDigits: number) => {
+  // iOS numeric keypads have no minus key, so fall back to text when negatives are allowed.
+  const isNeverNegative = min !== undefined && min >= 0;
+  if (!isNeverNegative) return 'text';
+
+  return fractionDigits > 0 ? 'decimal' : 'numeric';
+};
+
 type NumberFieldInputProps = Omit<
   React.ComponentProps<'input'>,
   'id' | 'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'name'
@@ -340,60 +448,21 @@ const NumberFieldInput = ({
   ...props
 }: NumberFieldInputProps) => {
   const ctx = useNumberField();
-  const { inputRef, allowWheel, disabled, readOnly } = ctx;
-  const composedRef = composeRefs(inputRef, ref);
-
-  const stepRef = React.useRef(ctx.stepBy);
-  React.useEffect(() => {
-    stepRef.current = ctx.stepBy;
-  });
-
-  React.useEffect(() => {
-    const input = inputRef.current;
-    if (!input || !allowWheel || disabled || readOnly) return;
-    // React's onWheel is passive, so the page would scroll along with the value.
-    const handleWheel = (e: WheelEvent) => {
-      if (document.activeElement !== input || e.ctrlKey || e.deltaY === 0) return;
-      e.preventDefault();
-      stepRef.current(e.deltaY < 0 ? 1 : -1);
-    };
-    input.addEventListener('wheel', handleWheel, { passive: false });
-
-    return () => input.removeEventListener('wheel', handleWheel);
-  }, [inputRef, allowWheel, disabled, readOnly]);
+  const composedRef = composeRefs(ctx.inputRef, ref);
+  useWheelStep(ctx.inputRef, ctx.allowWheel && ctx.isInteractive, ctx.stepBy);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(e);
     if (e.defaultPrevented || e.nativeEvent.isComposing) return;
-    const up = e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home';
-    let handled = true;
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-      ctx.stepBy(up ? 1 : -1, e.shiftKey ? ctx.largeStep : ctx.step);
-    } else if (e.key === 'PageUp' || e.key === 'PageDown') {
-      ctx.stepBy(up ? 1 : -1, ctx.largeStep);
-    } else if (e.key === 'Home' || e.key === 'End') {
-      handled = ctx.setToBound(up ? 'min' : 'max');
-    } else if (e.key === 'Escape') {
-      handled = ctx.revert();
-    } else {
-      handled = false;
-      // Flush so an implicit form submit on this Enter reads the committed value.
-      if (e.key === 'Enter' && !ctx.readOnly) flushSync(ctx.commit);
-    }
-    if (handled) e.preventDefault();
+    if (applySpinKey(e, ctx)) e.preventDefault();
   };
-
-  const fractions = ctx.fractionDigits > 0;
-  // iOS numeric keypads have no minus key, so fall back to text when negatives are allowed.
-  const resolvedInputMode =
-    inputMode ?? (ctx.min !== undefined && ctx.min >= 0 ? (fractions ? 'decimal' : 'numeric') : 'text');
 
   return (
     <InputGroupInput
       ref={composedRef}
       id={ctx.inputId}
       role="spinbutton"
-      inputMode={resolvedInputMode}
+      inputMode={inputMode ?? resolveInputMode(ctx.min, ctx.fractionDigits)}
       autoComplete="off"
       autoCorrect="off"
       spellCheck={false}
@@ -442,12 +511,14 @@ const useHoldRepeat = (action: (from: number | undefined) => number | null) => {
 
   const start = () => {
     stop();
-    let last = actionRef.current(undefined);
-    if (last === null) return;
+    const first = actionRef.current(undefined);
+    if (first === null) return;
+
+    let last = first;
     let interval = HOLD_INTERVAL;
     let timer: number;
     const tick = () => {
-      const next = actionRef.current(last ?? undefined);
+      const next = actionRef.current(last);
       if (next === null) return stop();
       last = next;
       interval = Math.max(HOLD_MIN_INTERVAL, interval * HOLD_ACCELERATION);
@@ -469,15 +540,15 @@ const useHoldRepeat = (action: (from: number | undefined) => number | null) => {
   return { start, stop };
 };
 
+const STACKED_ICONS = { increment: ChevronUp, decrement: ChevronDown };
+const INLINE_ICONS = { increment: Plus, decrement: Minus };
+
 interface NumberFieldStepButtonProps extends Omit<
   React.ComponentProps<typeof InputGroupButton>,
   'size' | 'variant' | 'type'
 > {
-  direction: 1 | -1;
+  direction: StepDirection;
 }
-
-const STACKED_ICONS = { increment: ChevronUp, decrement: ChevronDown };
-const INLINE_ICONS = { increment: Plus, decrement: Minus };
 
 const NumberFieldStepButton = ({
   direction,

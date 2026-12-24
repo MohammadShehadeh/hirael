@@ -124,6 +124,20 @@ const SparklineBars = ({ radius = 1, ...props }: SparklineBarsProps) => {
   );
 };
 
+const defaultMarks = (variant: SparklineVariant) => {
+  if (variant === 'bar') return <SparklineBars />;
+  if (variant === 'area') {
+    return (
+      <>
+        <SparklineArea />
+        <SparklineLine />
+      </>
+    );
+  }
+
+  return <SparklineLine />;
+};
+
 const Sparkline = ({
   data,
   variant = 'line',
@@ -147,18 +161,7 @@ const Sparkline = ({
       ? `Sparkline, ${data.length} points, latest ${numberFormat.format(data[data.length - 1])}`
       : 'Sparkline, no data');
 
-  const content =
-    children ??
-    (variant === 'bar' ? (
-      <SparklineBars />
-    ) : variant === 'area' ? (
-      <>
-        <SparklineArea />
-        <SparklineLine />
-      </>
-    ) : (
-      <SparklineLine />
-    ));
+  const content = children ?? defaultMarks(variant);
 
   return (
     <SparklineContext.Provider value={ctx}>

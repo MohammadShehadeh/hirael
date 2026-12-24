@@ -69,6 +69,12 @@ const copyValue = async (value: CopyButtonProps['value']) => {
   }
 };
 
+const buttonSizeFor = (size: NonNullable<CopyButtonProps['size']>, hasLabel: boolean) => {
+  if (hasLabel) return 'sm';
+
+  return size === 'sm' ? 'icon-xs' : 'icon-sm';
+};
+
 const CopyButton = ({
   value,
   variant = 'ghost',
@@ -117,7 +123,7 @@ const CopyButton = ({
       <Button
         type="button"
         variant={variant}
-        size={hasLabel ? 'sm' : size === 'sm' ? 'icon-xs' : 'icon-sm'}
+        size={buttonSizeFor(size, hasLabel)}
         data-slot="copy-button"
         data-state={state}
         aria-label={hasLabel ? undefined : label}

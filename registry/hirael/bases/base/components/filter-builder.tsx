@@ -120,6 +120,66 @@ const fromISODate = (value: string | undefined) => {
   return new Date(y, m - 1, d);
 };
 
+const hasOptions = (field: FilterField) => field.type === 'option' || field.type === 'multiOption';
+
+/** Whether a value passes one filter. The filter must already hold a value. */
+const matchesFilter = (raw: unknown, filter: Filter): boolean => {
+  const [a = '', b = ''] = filter.values;
+
+  switch (filter.operator) {
+    case 'is':
+      return filter.values.includes(String(raw));
+    case 'isNot':
+      return !filter.values.includes(String(raw));
+    case 'includesAny':
+      return (Array.isArray(raw) ? raw : [raw]).some((v) => filter.values.includes(String(v)));
+    case 'includesAll': {
+      const have = new Set((Array.isArray(raw) ? raw : [raw]).map(String));
+
+      return filter.values.every((v) => have.has(v));
+    }
+    case 'excludes':
+      return !(Array.isArray(raw) ? raw : [raw]).some((v) => filter.values.includes(String(v)));
+    case 'contains':
+      return String(raw ?? '')
+        .toLocaleLowerCase()
+        .includes(a.toLocaleLowerCase());
+    case 'notContains':
+      return !String(raw ?? '')
+        .toLocaleLowerCase()
+        .includes(a.toLocaleLowerCase());
+    case 'equals':
+      return String(raw ?? '').toLocaleLowerCase() === a.toLocaleLowerCase();
+    case 'eq':
+      return Number(raw) === Number(a);
+    case 'neq':
+      return Number(raw) !== Number(a);
+    case 'gt':
+      return Number(raw) > Number(a);
+    case 'lt':
+      return Number(raw) < Number(a);
+    case 'between': {
+      if (raw instanceof Date || (typeof raw === 'string' && ISO_DATE.test(raw))) {
+        const day = raw instanceof Date ? toISODate(raw) : raw.slice(0, 10);
+
+        return (a === '' || day >= a) && (b === '' || day <= b);
+      }
+
+      return (a === '' || Number(raw) >= Number(a)) && (b === '' || Number(raw) <= Number(b));
+    }
+    case 'before':
+    case 'after': {
+      const day = raw instanceof Date ? toISODate(raw) : String(raw).slice(0, 10);
+
+      return filter.operator === 'before' ? day < a : day > a;
+    }
+    default: {
+      const unhandled: never = filter.operator;
+      throw new Error(`Unhandled filter operator: ${String(unhandled)}`);
+    }
+  }
+};
+
 /**
  * Keeps the rows that pass every filter. A filter with no values yet matches
  * everything, so a half-built filter never empties the list.
@@ -133,59 +193,8 @@ export const applyFilters = <Row,>(
     filters.every((filter) => {
       const [a = '', b = ''] = filter.values;
       if (a === '' && b === '') return true;
-      const raw = getValue(row, filter.field);
-      switch (filter.operator) {
-        case 'is':
-          return filter.values.includes(String(raw));
-        case 'isNot':
-          return !filter.values.includes(String(raw));
-        case 'includesAny':
-          return (Array.isArray(raw) ? raw : [raw]).some((v) => filter.values.includes(String(v)));
-        case 'includesAll': {
-          const have = new Set((Array.isArray(raw) ? raw : [raw]).map(String));
 
-          return filter.values.every((v) => have.has(v));
-        }
-        case 'excludes':
-          return !(Array.isArray(raw) ? raw : [raw]).some((v) => filter.values.includes(String(v)));
-        case 'contains':
-          return String(raw ?? '')
-            .toLocaleLowerCase()
-            .includes(a.toLocaleLowerCase());
-        case 'notContains':
-          return !String(raw ?? '')
-            .toLocaleLowerCase()
-            .includes(a.toLocaleLowerCase());
-        case 'equals':
-          return String(raw ?? '').toLocaleLowerCase() === a.toLocaleLowerCase();
-        case 'eq':
-          return Number(raw) === Number(a);
-        case 'neq':
-          return Number(raw) !== Number(a);
-        case 'gt':
-          return Number(raw) > Number(a);
-        case 'lt':
-          return Number(raw) < Number(a);
-        case 'between': {
-          if (raw instanceof Date || (typeof raw === 'string' && ISO_DATE.test(raw))) {
-            const day = raw instanceof Date ? toISODate(raw) : raw.slice(0, 10);
-
-            return (a === '' || day >= a) && (b === '' || day <= b);
-          }
-
-          return (a === '' || Number(raw) >= Number(a)) && (b === '' || Number(raw) <= Number(b));
-        }
-        case 'before':
-        case 'after': {
-          const day = raw instanceof Date ? toISODate(raw) : String(raw).slice(0, 10);
-
-          return filter.operator === 'before' ? day < a : day > a;
-        }
-        default: {
-          const unhandled: never = filter.operator;
-          throw new Error(`Unhandled filter operator: ${String(unhandled)}`);
-        }
-      }
+      return matchesFilter(getValue(row, filter.field), filter);
     }),
   );
 
@@ -216,41 +225,21 @@ const useFilterBuilder = () => {
   return ctx;
 };
 
-export interface FilterBuilderProps extends Omit<React.ComponentProps<'div'>, 'defaultValue'> {
-  /** What can be filtered on. */
-  fields: FilterField[];
-  value?: Filter[];
-  defaultValue?: Filter[];
-  onValueChange?: (filters: Filter[]) => void;
-  labels?: Partial<FilterBuilderLabels>;
-  /** Override operator wording, for example to translate it. */
-  operatorLabels?: Partial<Record<FilterOperator, string>>;
-  /** BCP 47 tag for dates in the chips. Defaults to `en-US` so server and client render the same text. */
-  locale?: string;
-}
-
 const EMPTY: Filter[] = [];
 
-const FilterBuilder = ({
-  fields,
-  value: valueProp,
-  defaultValue = EMPTY,
-  onValueChange,
-  labels,
-  operatorLabels,
-  locale = 'en-US',
-  className,
-  ...props
-}: FilterBuilderProps) => {
+interface FilterListOptions {
+  value: Filter[] | undefined;
+  defaultValue: Filter[];
+  onValueChange: ((filters: Filter[]) => void) | undefined;
+}
+
+const useFilterList = ({ value, defaultValue, onValueChange }: FilterListOptions) => {
   const [filters, setFilters] = useControllableState({
-    prop: valueProp,
+    prop: value,
     defaultProp: defaultValue,
     onChange: onValueChange,
   });
-  const [pendingEdit, setPendingEdit] = React.useState<string | null>(null);
   const counter = React.useRef(0);
-
-  const fieldById = new Map(fields.map((field) => [field.id, field]));
 
   const add = (field: FilterField, values: string[] = []) => {
     counter.current += 1;
@@ -266,6 +255,38 @@ const FilterBuilder = ({
   const remove = (id: string) => setFilters(filters.filter((filter) => filter.id !== id));
 
   const clear = () => setFilters([]);
+
+  return { filters, add, update, remove, clear };
+};
+
+export interface FilterBuilderProps extends Omit<React.ComponentProps<'div'>, 'defaultValue'> {
+  /** What can be filtered on. */
+  fields: FilterField[];
+  value?: Filter[];
+  defaultValue?: Filter[];
+  onValueChange?: (filters: Filter[]) => void;
+  labels?: Partial<FilterBuilderLabels>;
+  /** Override operator wording, for example to translate it. */
+  operatorLabels?: Partial<Record<FilterOperator, string>>;
+  /** BCP 47 tag for dates in the chips. Defaults to `en-US` so server and client render the same text. */
+  locale?: string;
+}
+
+const FilterBuilder = ({
+  fields,
+  value: valueProp,
+  defaultValue = EMPTY,
+  onValueChange,
+  labels,
+  operatorLabels,
+  locale = 'en-US',
+  className,
+  ...props
+}: FilterBuilderProps) => {
+  const { filters, add, update, remove, clear } = useFilterList({ value: valueProp, defaultValue, onValueChange });
+  const [pendingEdit, setPendingEdit] = React.useState<string | null>(null);
+
+  const fieldById = new Map(fields.map((field) => [field.id, field]));
 
   const ctx: FilterBuilderContextValue = {
     fields,
@@ -343,25 +364,110 @@ const OptionList = ({ field, values, multiple, onChange }: OptionListProps) => {
   );
 };
 
+interface AddFilterFieldListProps {
+  /** A field with options takes a second step, where those options are listed. */
+  onPickOptions: (field: FilterField) => void;
+  onDone: () => void;
+}
+
+const AddFilterFieldList = ({ onPickOptions, onDone }: AddFilterFieldListProps) => {
+  const { fields, add, labels, setPendingEdit } = useFilterBuilder();
+
+  const handleSelect = (field: FilterField) => {
+    if (hasOptions(field)) {
+      onPickOptions(field);
+
+      return;
+    }
+    setPendingEdit(add(field));
+    onDone();
+  };
+
+  return (
+    <Command>
+      <CommandInput placeholder={labels.searchFields} />
+      <CommandList>
+        <CommandEmpty>{labels.noResults}</CommandEmpty>
+        <CommandGroup>
+          {fields.map((field) => (
+            <CommandItem key={field.id} value={`${field.label} ${field.id}`} onSelect={() => handleSelect(field)}>
+              {field.icon}
+              {field.label}
+            </CommandItem>
+          ))}
+        </CommandGroup>
+      </CommandList>
+    </Command>
+  );
+};
+
+interface FilterDraft {
+  id: string;
+  values: string[];
+}
+
+interface AddFilterOptionStepProps {
+  field: FilterField;
+  /** The filter this step added when its first option was picked. */
+  draft: FilterDraft | null;
+  onDraftChange: (draft: FilterDraft) => void;
+  onBack: () => void;
+  onDone: () => void;
+}
+
+const AddFilterOptionStep = ({ field, draft, onDraftChange, onBack, onDone }: AddFilterOptionStepProps) => {
+  const { add, update, labels } = useFilterBuilder();
+
+  const handleChange = (values: string[]) => {
+    if (draft) update(draft.id, { values });
+    onDraftChange({ id: draft?.id ?? add(field, values), values });
+    if (field.type === 'option') onDone();
+  };
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onBack}
+        className="flex w-full items-center gap-1.5 border-b border-border px-3 py-2 text-xs text-muted-foreground hover:text-foreground"
+      >
+        <ChevronLeft aria-hidden className="size-3.5 rtl:rotate-180" />
+        {labels.back}
+        <span className="ms-auto font-medium text-foreground">{field.label}</span>
+      </button>
+      <OptionList
+        field={field}
+        values={draft?.values ?? []}
+        multiple={field.type === 'multiOption'}
+        onChange={handleChange}
+      />
+    </div>
+  );
+};
+
 export type FilterBuilderAddProps = Omit<React.ComponentProps<typeof Button>, 'children'>;
 
 /** A button that lists the fields, then the options of the field you pick, and adds a filter. */
 const FilterBuilderAdd = ({ variant = 'outline', size = 'sm', className, ...props }: FilterBuilderAddProps) => {
-  const { fields, add, update, labels, setPendingEdit } = useFilterBuilder();
+  const { labels } = useFilterBuilder();
   const [open, setOpen] = React.useState(false);
   const [field, setField] = React.useState<FilterField | null>(null);
-  const [draft, setDraft] = React.useState<{ id: string; values: string[] } | null>(null);
+  const [draft, setDraft] = React.useState<FilterDraft | null>(null);
 
-  const handleReset = (next: boolean) => {
-    setOpen(next);
-    if (!next) {
-      setField(null);
-      setDraft(null);
-    }
+  const resetSteps = () => {
+    setField(null);
+    setDraft(null);
   };
 
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) resetSteps();
+  };
+
+  const close = () => handleOpenChange(false);
+
   return (
-    <Popover open={open} onOpenChange={handleReset}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger
         render={
           <Button
@@ -378,58 +484,16 @@ const FilterBuilderAdd = ({ variant = 'outline', size = 'sm', className, ...prop
         {labels.add}
       </PopoverTrigger>
       <PopoverContent align="start" className="w-60 p-0" data-slot="filter-builder-add-content">
-        {field && (field.type === 'option' || field.type === 'multiOption') ? (
-          <div>
-            <button
-              type="button"
-              onClick={() => {
-                setField(null);
-                setDraft(null);
-              }}
-              className="flex w-full items-center gap-1.5 border-b border-border px-3 py-2 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <ChevronLeft aria-hidden className="size-3.5 rtl:rotate-180" />
-              {labels.back}
-              <span className="ms-auto font-medium text-foreground">{field.label}</span>
-            </button>
-            <OptionList
-              field={field}
-              values={draft?.values ?? []}
-              multiple={field.type === 'multiOption'}
-              onChange={(values) => {
-                if (draft) update(draft.id, { values });
-                setDraft({ id: draft?.id ?? add(field, values), values });
-                if (field.type === 'option') handleReset(false);
-              }}
-            />
-          </div>
+        {field && hasOptions(field) ? (
+          <AddFilterOptionStep
+            field={field}
+            draft={draft}
+            onDraftChange={setDraft}
+            onBack={resetSteps}
+            onDone={close}
+          />
         ) : (
-          <Command>
-            <CommandInput placeholder={labels.searchFields} />
-            <CommandList>
-              <CommandEmpty>{labels.noResults}</CommandEmpty>
-              <CommandGroup>
-                {fields.map((f) => (
-                  <CommandItem
-                    key={f.id}
-                    value={`${f.label} ${f.id}`}
-                    onSelect={() => {
-                      if (f.type === 'option' || f.type === 'multiOption') {
-                        setField(f);
-
-                        return;
-                      }
-                      setPendingEdit(add(f));
-                      handleReset(false);
-                    }}
-                  >
-                    {f.icon}
-                    {f.label}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            </CommandList>
-          </Command>
+          <AddFilterFieldList onPickOptions={setField} onDone={close} />
         )}
       </PopoverContent>
     </Popover>
@@ -449,7 +513,7 @@ const ValueSummary = ({ filter, field }: ValueSummaryProps) => {
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
   const [a = '', b = ''] = filter.values;
   if (!a && !b) return <span className="text-muted-foreground">{labels.empty}</span>;
-  if (field.type === 'option' || field.type === 'multiOption') {
+  if (hasOptions(field)) {
     if (filter.values.length > 1) return <>{labels.selected(filter.values.length)}</>;
     const option = field.options?.find((o) => o.value === a);
 
@@ -472,54 +536,44 @@ const ValueSummary = ({ filter, field }: ValueSummaryProps) => {
   return <span className={cn('max-w-40 truncate', field.type !== 'text' && 'tabular-nums')}>{show(a)}</span>;
 };
 
-interface ValueEditorProps {
+interface DateValueEditorProps {
   filter: Filter;
-  field: FilterField;
+  onChange: (values: string[]) => void;
   onDone: () => void;
 }
 
-const ValueEditor = ({ filter, field, onDone }: ValueEditorProps) => {
-  const { update, labels } = useFilterBuilder();
-  const set = (values: string[]) => update(filter.id, { values });
+const DateValueEditor = ({ filter, onChange, onDone }: DateValueEditorProps) => {
   const [a = '', b = ''] = filter.values;
+  const from = fromISODate(a);
+  const to = fromISODate(b);
 
-  if (field.type === 'option' || field.type === 'multiOption') {
-    return (
-      <OptionList
-        field={field}
-        values={filter.values}
-        multiple={field.type === 'multiOption'}
-        onChange={(values) => {
-          set(values);
-          if (field.type === 'option') onDone();
-        }}
-      />
-    );
-  }
-  if (field.type === 'date') {
-    const from = fromISODate(a);
-    const to = fromISODate(b);
+  return filter.operator === 'between' ? (
+    <Calendar
+      mode="range"
+      selected={{ from, to }}
+      defaultMonth={from}
+      onSelect={(range) => onChange([range?.from ? toISODate(range.from) : '', range?.to ? toISODate(range.to) : ''])}
+    />
+  ) : (
+    <Calendar
+      mode="single"
+      selected={from}
+      defaultMonth={from}
+      onSelect={(date) => {
+        onChange(date ? [toISODate(date)] : []);
+        if (date) onDone();
+      }}
+    />
+  );
+};
 
-    return filter.operator === 'between' ? (
-      <Calendar
-        mode="range"
-        selected={{ from, to }}
-        defaultMonth={from}
-        onSelect={(range) => set([range?.from ? toISODate(range.from) : '', range?.to ? toISODate(range.to) : ''])}
-      />
-    ) : (
-      <Calendar
-        mode="single"
-        selected={from}
-        defaultMonth={from}
-        onSelect={(date) => {
-          set(date ? [toISODate(date)] : []);
-          if (date) onDone();
-        }}
-      />
-    );
-  }
+interface TextOrNumberValueEditorProps extends DateValueEditorProps {
+  field: FilterField;
+}
 
+const TextOrNumberValueEditor = ({ filter, field, onChange, onDone }: TextOrNumberValueEditorProps) => {
+  const { labels } = useFilterBuilder();
+  const [a = '', b = ''] = filter.values;
   const numeric = field.type === 'number';
 
   return (
@@ -536,7 +590,7 @@ const ValueEditor = ({ filter, field, onDone }: ValueEditorProps) => {
         inputMode={numeric ? 'decimal' : undefined}
         value={a}
         aria-label={field.label}
-        onChange={(event) => set(filter.operator === 'between' ? [event.target.value, b] : [event.target.value])}
+        onChange={(event) => onChange(filter.operator === 'between' ? [event.target.value, b] : [event.target.value])}
       />
       {filter.operator === 'between' && (
         <>
@@ -546,11 +600,84 @@ const ValueEditor = ({ filter, field, onDone }: ValueEditorProps) => {
             inputMode="decimal"
             value={b}
             aria-label={`${field.label} ${labels.and}`}
-            onChange={(event) => set([a, event.target.value])}
+            onChange={(event) => onChange([a, event.target.value])}
           />
         </>
       )}
     </form>
+  );
+};
+
+interface ValueEditorProps {
+  filter: Filter;
+  field: FilterField;
+  onDone: () => void;
+}
+
+const ValueEditor = ({ filter, field, onDone }: ValueEditorProps) => {
+  const { update } = useFilterBuilder();
+  const setValues = (values: string[]) => update(filter.id, { values });
+
+  if (hasOptions(field)) {
+    return (
+      <OptionList
+        field={field}
+        values={filter.values}
+        multiple={field.type === 'multiOption'}
+        onChange={(values) => {
+          setValues(values);
+          if (field.type === 'option') onDone();
+        }}
+      />
+    );
+  }
+  if (field.type === 'date') return <DateValueEditor filter={filter} onChange={setValues} onDone={onDone} />;
+
+  return <TextOrNumberValueEditor filter={filter} field={field} onChange={setValues} onDone={onDone} />;
+};
+
+/** A range holds two values and a single option holds one, so a change between those shapes keeps only the first. */
+const valuesAfterOperatorChange = (filter: Filter, fieldType: FilterFieldType, operator: FilterOperator) => {
+  const keepFirst =
+    operator === 'between' || filter.operator === 'between' || (fieldType === 'option' && filter.values.length > 1);
+
+  return keepFirst ? filter.values.slice(0, 1) : filter.values;
+};
+
+interface ChipOperatorMenuProps {
+  filter: Filter;
+  field: FilterField;
+}
+
+const ChipOperatorMenu = ({ filter, field }: ChipOperatorMenuProps) => {
+  const { update, operatorLabels } = useFilterBuilder();
+  const operators = FILTER_OPERATORS[field.type];
+
+  const handleValueChange = (value: string) => {
+    const operator = operators.find((option) => option === value);
+    if (!operator) return;
+    update(filter.id, { operator, values: valuesAfterOperatorChange(filter, field.type, operator) });
+  };
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button type="button" data-slot="filter-builder-operator" className={cn(chipPart, 'text-muted-foreground')} />
+        }
+      >
+        {operatorLabels[filter.operator]}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">
+        <DropdownMenuRadioGroup value={filter.operator} onValueChange={handleValueChange}>
+          {operators.map((operator) => (
+            <DropdownMenuRadioItem key={operator} value={operator}>
+              {operatorLabels[operator]}
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };
 
@@ -560,7 +687,7 @@ export interface FilterBuilderChipProps extends React.ComponentProps<'div'> {
 
 /** One active filter: field, operator menu, value editor and a remove button. */
 const FilterBuilderChip = ({ filter, className, ...props }: FilterBuilderChipProps) => {
-  const { fieldById, update, remove, labels, operatorLabels, pendingEdit, setPendingEdit } = useFilterBuilder();
+  const { fieldById, remove, labels, pendingEdit, setPendingEdit } = useFilterBuilder();
   const field = fieldById.get(filter.field);
   const [editing, setEditing] = React.useState(false);
   const open = editing || pendingEdit === filter.id;
@@ -569,13 +696,6 @@ const FilterBuilderChip = ({ filter, className, ...props }: FilterBuilderChipPro
   const handleSetOpen = (next: boolean) => {
     setEditing(next);
     if (!next && pendingEdit === filter.id) setPendingEdit(null);
-  };
-
-  const changeOperator = (operator: FilterOperator) => {
-    const keepFirst =
-      operator === 'between' || filter.operator === 'between' || (field.type === 'option' && filter.values.length > 1);
-    const values = keepFirst ? filter.values.slice(0, 1) : filter.values;
-    update(filter.id, { operator, values });
   };
 
   return (
@@ -591,34 +711,7 @@ const FilterBuilderChip = ({ filter, className, ...props }: FilterBuilderChipPro
         {field.icon}
         {field.label}
       </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <button
-              type="button"
-              data-slot="filter-builder-operator"
-              className={cn(chipPart, 'text-muted-foreground')}
-            />
-          }
-        >
-          {operatorLabels[filter.operator]}
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuRadioGroup
-            value={filter.operator}
-            onValueChange={(operator) => {
-              const next = FILTER_OPERATORS[field.type].find((option) => option === operator);
-              if (next) changeOperator(next);
-            }}
-          >
-            {FILTER_OPERATORS[field.type].map((operator) => (
-              <DropdownMenuRadioItem key={operator} value={operator}>
-                {operatorLabels[operator]}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <ChipOperatorMenu filter={filter} field={field} />
       <Popover open={open} onOpenChange={handleSetOpen}>
         <PopoverTrigger render={<button type="button" data-slot="filter-builder-value" className={chipPart} />}>
           <ValueSummary filter={filter} field={field} />
@@ -653,11 +746,9 @@ const FilterBuilderList = () => {
   );
 };
 
-const FilterBuilderClear = ({
-  variant = 'ghost',
-  size = 'sm',
-  ...props
-}: Omit<React.ComponentProps<typeof Button>, 'children'>) => {
+type FilterBuilderClearProps = FilterBuilderAddProps;
+
+const FilterBuilderClear = ({ variant = 'ghost', size = 'sm', ...props }: FilterBuilderClearProps) => {
   const { filters, clear, labels } = useFilterBuilder();
   if (filters.length === 0) return null;
 

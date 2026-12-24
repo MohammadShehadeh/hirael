@@ -84,21 +84,28 @@ const textOf = (node: React.ReactNode, fallback: string) => {
   return typeof node === 'string' || typeof node === 'number' ? String(node) : fallback;
 };
 
-export interface CheckboxGroupProps extends Omit<React.ComponentProps<'div'>, 'defaultValue' | 'onChange'> {
-  /** The checked option values. */
-  value?: string[];
-  /** Initial checked values when uncontrolled. */
-  defaultValue?: string[];
-  /** Called with the new list of checked values. */
-  onValueChange?: (value: string[]) => void;
-  /** Fewest options to check. Below it, the message part reports an error once the user has made a change. */
-  min?: number;
-  /** Most options to check. At the limit, the unchecked options are disabled. */
-  max?: number;
-  disabled?: boolean;
-  /** Submits one form entry per checked value under this name. */
-  name?: string;
-}
+const OPTION_STACK = 'flex flex-col gap-3';
+
+const labelIdOf = (id: string) => `${id}-label`;
+
+const descriptionIdOf = (id: string) => `${id}-description`;
+
+const itemsIdOf = (id: string) => `${id}-items`;
+
+const isItemMatch = (needle: string, text: string, subText: string | undefined) => {
+  if (!needle || text.toLowerCase().includes(needle)) return true;
+
+  return !!subText && subText.toLowerCase().includes(needle);
+};
+
+const isSubMatch = (needle: string, subId: string, text: string, items: Map<string, ItemEntry>) => {
+  if (!needle || text.toLowerCase().includes(needle)) return true;
+  for (const item of items.values()) {
+    if (item.subId === subId && item.text.toLowerCase().includes(needle)) return true;
+  }
+
+  return false;
+};
 
 const scopeCheckedState = (allChecked: boolean, noneChecked: boolean): CheckboxGroupCheckedState => {
   if (allChecked) return true;
@@ -107,40 +114,35 @@ const scopeCheckedState = (allChecked: boolean, noneChecked: boolean): CheckboxG
   return 'indeterminate';
 };
 
-const CheckboxGroup = ({
-  value: valueProp,
-  defaultValue,
-  onValueChange,
-  min,
-  max,
-  disabled = false,
-  name,
-  className,
-  children,
-  'aria-invalid': ariaInvalid,
-  ...props
-}: CheckboxGroupProps) => {
-  const [value, setControlledValue] = useControllableState<string[]>({
-    prop: valueProp,
-    defaultProp: defaultValue ?? [],
-    onChange: onValueChange,
-  });
-  const [touched, setTouched] = React.useState(false);
+interface ScopeOptions {
+  /** The options under the parent checkbox that the search leaves visible. */
+  visible: ItemEntry[];
+  value: string[];
+  max: number | undefined;
+  isGroupDisabled: boolean;
+}
 
-  const setValue = (next: string[]) => {
-    setTouched(true);
-    setControlledValue(next);
+/** What a parent checkbox shows, and the group value its next press leads to. */
+const resolveScope = ({ visible, value, max, isGroupDisabled }: ScopeOptions) => {
+  const checkedSet = new Set(value);
+  const selectable = visible.filter((item) => !item.disabled);
+  const allChecked = selectable.length > 0 && selectable.every((item) => checkedSet.has(item.value));
+  const noneChecked = visible.every((item) => !checkedSet.has(item.value));
+  const additions = selectable.filter((item) => !checkedSet.has(item.value)).map((item) => item.value);
+  const fits = max === undefined || value.length + additions.length <= max;
+  const anySelectableChecked = selectable.some((item) => checkedSet.has(item.value));
+  const drop = new Set(selectable.map((item) => item.value));
+
+  return {
+    state: scopeCheckedState(allChecked, noneChecked),
+    disabled: isGroupDisabled || selectable.length === 0 || (!allChecked && !fits && !anySelectableChecked),
+    nextValue: allChecked || !fits ? value.filter((v) => !drop.has(v)) : [...value, ...additions],
   };
+};
 
+const useOptionRegistry = () => {
   const [items, setItems] = React.useState<Map<string, ItemEntry>>(() => new Map());
   const [subs, setSubs] = React.useState<Map<string, SubEntry>>(() => new Map());
-  const [query, setQuery] = React.useState('');
-  const [hasLabel, setHasLabel] = React.useState(false);
-  const [hasMessage, setHasMessage] = React.useState(false);
-
-  const id = React.useId();
-  const labelId = `${id}-label`;
-  const messageId = `${id}-message`;
 
   const registerItem = (entry: ItemEntry) => {
     setItems((prev) => {
@@ -180,22 +182,28 @@ const CheckboxGroup = ({
       });
   };
 
-  const needle = query.trim().toLowerCase();
+  return { items, subs, registerItem, registerSub };
+};
 
-  const isItemVisible = (text: string, subId?: string) => {
-    if (!needle || text.toLowerCase().includes(needle)) return true;
-    const subText = subId ? subs.get(subId)?.text : undefined;
+interface GroupSelectionOptions {
+  value: string[] | undefined;
+  defaultValue: string[] | undefined;
+  onValueChange: ((value: string[]) => void) | undefined;
+  min: number | undefined;
+  max: number | undefined;
+}
 
-    return !!subText && subText.toLowerCase().includes(needle);
-  };
+const useGroupSelection = ({ value: valueProp, defaultValue, onValueChange, min, max }: GroupSelectionOptions) => {
+  const [value, setControlledValue] = useControllableState<string[]>({
+    prop: valueProp,
+    defaultProp: defaultValue ?? [],
+    onChange: onValueChange,
+  });
+  const [touched, setTouched] = React.useState(false);
 
-  const isSubVisible = (subId: string, text: string) => {
-    if (!needle || text.toLowerCase().includes(needle)) return true;
-    for (const item of items.values()) {
-      if (item.subId === subId && item.text.toLowerCase().includes(needle)) return true;
-    }
-
-    return false;
+  const setValue = (next: string[]) => {
+    setTouched(true);
+    setControlledValue(next);
   };
 
   const toggle = (option: string, checked: boolean) => {
@@ -208,38 +216,68 @@ const CheckboxGroup = ({
     setValue([...value, option]);
   };
 
-  const getScope = (subId?: string): CheckboxGroupScope => {
-    const checkedSet = new Set(value);
-    const visible = [...items.values()].filter(
-      (item) => (subId === undefined || item.subId === subId) && isItemVisible(item.text, item.subId),
-    );
-    const selectable = visible.filter((item) => !item.disabled);
-    const allChecked = selectable.length > 0 && selectable.every((item) => checkedSet.has(item.value));
-    const noneChecked = visible.every((item) => !checkedSet.has(item.value));
-    const additions = selectable.filter((item) => !checkedSet.has(item.value)).map((item) => item.value);
-    const fits = max === undefined || value.length + additions.length <= max;
-    const anySelectableChecked = selectable.some((item) => checkedSet.has(item.value));
-
-    return {
-      state: scopeCheckedState(allChecked, noneChecked),
-      disabled: disabled || selectable.length === 0 || (!allChecked && !fits && !anySelectableChecked),
-      toggle: () => {
-        if (allChecked || !fits) {
-          const drop = new Set(selectable.map((item) => item.value));
-          setValue(value.filter((v) => !drop.has(v)));
-        } else {
-          setValue([...value, ...additions]);
-        }
-      },
-    };
-  };
-
-  let visibleCount = 0;
-  for (const item of items.values()) if (isItemVisible(item.text, item.subId)) visibleCount++;
-
   const count = value.length;
   const atMax = max !== undefined && count >= max;
   const belowMin = min !== undefined && count < min;
+
+  return { value, setValue, toggle, touched, count, atMax, belowMin };
+};
+
+export interface CheckboxGroupProps extends Omit<React.ComponentProps<'div'>, 'defaultValue' | 'onChange'> {
+  /** The checked option values. */
+  value?: string[];
+  /** Initial checked values when uncontrolled. */
+  defaultValue?: string[];
+  /** Called with the new list of checked values. */
+  onValueChange?: (value: string[]) => void;
+  /** Fewest options to check. Below it, the message part reports an error once the user has made a change. */
+  min?: number;
+  /** Most options to check. At the limit, the unchecked options are disabled. */
+  max?: number;
+  disabled?: boolean;
+  /** Submits one form entry per checked value under this name. */
+  name?: string;
+}
+
+const CheckboxGroup = ({
+  value: valueProp,
+  defaultValue,
+  onValueChange,
+  min,
+  max,
+  disabled = false,
+  name,
+  className,
+  children,
+  'aria-invalid': ariaInvalid,
+  ...props
+}: CheckboxGroupProps) => {
+  const selection = useGroupSelection({ value: valueProp, defaultValue, onValueChange, min, max });
+  const { value, setValue, toggle, touched, count, atMax, belowMin } = selection;
+  const { items, subs, registerItem, registerSub } = useOptionRegistry();
+  const [query, setQuery] = React.useState('');
+  const [hasLabel, setHasLabel] = React.useState(false);
+  const [hasMessage, setHasMessage] = React.useState(false);
+
+  const id = React.useId();
+  const labelId = labelIdOf(id);
+  const messageId = `${id}-message`;
+
+  const needle = query.trim().toLowerCase();
+  const isItemVisible = (text: string, subId?: string) =>
+    isItemMatch(needle, text, subId ? subs.get(subId)?.text : undefined);
+  const isSubVisible = (subId: string, text: string) => isSubMatch(needle, subId, text, items);
+
+  const getScope = (subId?: string): CheckboxGroupScope => {
+    const visible = [...items.values()].filter(
+      (item) => (subId === undefined || item.subId === subId) && isItemVisible(item.text, item.subId),
+    );
+    const { nextValue, ...scope } = resolveScope({ visible, value, max, isGroupDisabled: disabled });
+
+    return { ...scope, toggle: () => setValue(nextValue) };
+  };
+
+  const visibleCount = [...items.values()].filter((item) => isItemVisible(item.text, item.subId)).length;
   const invalid = ariaInvalid === true || ariaInvalid === 'true' || (touched && belowMin);
 
   const ctx: CheckboxGroupContextValue = {
@@ -276,7 +314,7 @@ const CheckboxGroup = ({
         aria-disabled={disabled || undefined}
         data-slot="checkbox-group"
         data-disabled={disabled || undefined}
-        className={cn('flex flex-col gap-3', className)}
+        className={cn(OPTION_STACK, className)}
         {...props}
       >
         {children}
@@ -330,11 +368,11 @@ const CheckboxRow = ({
     >
       {control}
       <div className="grid min-w-0 flex-1 gap-1.5 pt-px">
-        <Label id={`${id}-label`} htmlFor={id} className={labelClassName}>
+        <Label id={labelIdOf(id)} htmlFor={id} className={labelClassName}>
           {label}
         </Label>
         {description && (
-          <p id={`${id}-description`} className="text-sm text-muted-foreground group-data-[disabled=true]:opacity-50">
+          <p id={descriptionIdOf(id)} className="text-sm text-muted-foreground group-data-[disabled=true]:opacity-50">
             {description}
           </p>
         )}
@@ -360,7 +398,7 @@ const TriStateCheckbox = ({ id, scope, invalid, describedBy, controls }: TriStat
         indeterminate={scope.state === 'indeterminate'}
         disabled={scope.disabled}
         onCheckedChange={() => scope.toggle()}
-        aria-labelledby={`${id}-label`}
+        aria-labelledby={labelIdOf(id)}
         aria-describedby={describedBy}
         aria-controls={controls}
         aria-invalid={invalid || undefined}
@@ -402,7 +440,7 @@ const CheckboxGroupSelectAll = ({ children = 'Select all', description, ...props
           id={id}
           scope={scope}
           invalid={invalid}
-          describedBy={description ? `${id}-description` : undefined}
+          describedBy={description ? descriptionIdOf(id) : undefined}
         />
       }
       {...props}
@@ -432,7 +470,7 @@ const CheckboxGroupSub = ({ label, description, textValue, className, children, 
     <div
       data-slot="checkbox-group-sub"
       hidden={!isSubVisible(id, text)}
-      className={cn('flex flex-col gap-3 [[data-slot=checkbox-group-sub]+&]:mt-3', className)}
+      className={cn(OPTION_STACK, '[[data-slot=checkbox-group-sub]+&]:mt-3', className)}
       {...props}
     >
       <CheckboxRow
@@ -447,18 +485,18 @@ const CheckboxGroupSub = ({ label, description, textValue, className, children, 
             id={id}
             scope={scope}
             invalid={invalid}
-            describedBy={description ? `${id}-description` : undefined}
-            controls={`${id}-items`}
+            describedBy={description ? descriptionIdOf(id) : undefined}
+            controls={itemsIdOf(id)}
           />
         }
       />
       <CheckboxGroupSubContext.Provider value={id}>
         <div
-          id={`${id}-items`}
+          id={itemsIdOf(id)}
           role="group"
-          aria-labelledby={`${id}-label`}
+          aria-labelledby={labelIdOf(id)}
           data-slot="checkbox-group-sub-items"
-          className="flex flex-col gap-3 ps-7"
+          className={cn(OPTION_STACK, 'ps-7')}
         >
           {children}
         </div>
@@ -479,11 +517,19 @@ interface CheckboxGroupItemProps extends Omit<React.ComponentProps<'div'>, 'chil
 }
 
 const CheckboxGroupItem = ({ value, children, description, textValue, disabled, ...props }: CheckboxGroupItemProps) => {
-  const { value: checkedValues, toggle, registerItem, isItemVisible, atMax, invalid, ...ctx } = useCheckboxGroup();
+  const {
+    value: checkedValues,
+    toggle,
+    registerItem,
+    isItemVisible,
+    atMax,
+    invalid,
+    disabled: isGroupDisabled,
+  } = useCheckboxGroup();
   const subId = React.useContext(CheckboxGroupSubContext);
   const id = React.useId();
   const text = textValue ?? textOf(children, value);
-  const ownDisabled = ctx.disabled || !!disabled;
+  const ownDisabled = isGroupDisabled || !!disabled;
   const checked = checkedValues.includes(value);
   const isDisabled = ownDisabled || (!checked && atMax);
 
@@ -509,8 +555,8 @@ const CheckboxGroupItem = ({ value, children, description, textValue, disabled, 
           checked={checked}
           disabled={isDisabled}
           onCheckedChange={(next) => toggle(value, next)}
-          aria-labelledby={`${id}-label`}
-          aria-describedby={description ? `${id}-description` : undefined}
+          aria-labelledby={labelIdOf(id)}
+          aria-describedby={description ? descriptionIdOf(id) : undefined}
           aria-invalid={invalid || undefined}
         />
       }
@@ -631,7 +677,7 @@ const CheckboxGroupMessage = ({ className, children, ...props }: CheckboxGroupMe
 
 /** A plain column for the options, handy for capping height and scrolling a long list. */
 const CheckboxGroupList = ({ className, ...props }: React.ComponentProps<'div'>) => {
-  return <div data-slot="checkbox-group-list" className={cn('flex flex-col gap-3', className)} {...props} />;
+  return <div data-slot="checkbox-group-list" className={cn(OPTION_STACK, className)} {...props} />;
 };
 
 export {

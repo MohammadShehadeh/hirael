@@ -171,6 +171,14 @@ const usd = new Intl.NumberFormat('en-US', {
 type SortKey = 'name' | 'plan' | 'mrr' | 'status';
 type SortDirection = 'asc' | 'desc';
 
+interface Sort {
+  key: SortKey;
+  direction: SortDirection;
+}
+
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
+const SORT_ICON = { asc: ArrowUp, desc: ArrowDown } as const;
+
 interface Column {
   key: SortKey;
   label: string;
@@ -191,6 +199,24 @@ const compareBy = (a: Account, b: Account, key: SortKey) => {
   if (key === 'status') return STATUS_RANK[a.status] - STATUS_RANK[b.status];
 
   return a.name.localeCompare(b.name);
+};
+
+const searchAccounts = (accounts: readonly Account[], query: string) => {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return accounts;
+
+  return accounts.filter(
+    (account) =>
+      account.name.toLowerCase().includes(needle) ||
+      account.plan.toLowerCase().includes(needle) ||
+      account.status.toLowerCase().includes(needle),
+  );
+};
+
+const sortAccounts = (accounts: readonly Account[], { key, direction }: Sort) => {
+  const sorted = accounts.toSorted((a, b) => compareBy(a, b, key));
+
+  return direction === 'asc' ? sorted : sorted.reverse();
 };
 
 type Direction = 'up' | 'down' | 'unchanged';
@@ -243,224 +269,464 @@ const isEditableElsewhere = (target: EventTarget | null, search: HTMLElement | n
   return target.isContentEditable || target.matches('input, textarea, select');
 };
 
-const AppShell01 = () => {
-  const [query, setQuery] = React.useState('');
-  const [sortKey, setSortKey] = React.useState<SortKey>('mrr');
-  const [sortDirection, setSortDirection] = React.useState<SortDirection>('desc');
-  const searchRef = React.useRef<HTMLInputElement>(null);
+interface NavGroupProps {
+  label: string;
+  links: readonly NavLink[];
+}
 
-  React.useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.shiftKey || event.altKey) return;
-      const isSearchShortcut = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey);
-      if (!isSearchShortcut || isEditableElsewhere(event.target, searchRef.current)) return;
-      event.preventDefault();
-      searchRef.current?.focus();
-      searchRef.current?.select();
-    };
-    document.addEventListener('keydown', onKeyDown);
+const NavGroup = ({ label, links }: NavGroupProps) => {
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {links.map((link) => (
+            <SidebarMenuItem key={link.label}>
+              <SidebarMenuButton asChild isActive={link.active} tooltip={link.label}>
+                <a href={link.href} aria-current={link.active ? 'page' : undefined}>
+                  <link.icon />
+                  <span>{link.label}</span>
+                </a>
+              </SidebarMenuButton>
+              {link.badge && (
+                <SidebarMenuBadge>
+                  {link.badge}
+                  <span className="sr-only"> unread</span>
+                </SidebarMenuBadge>
+              )}
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+};
 
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
+const AccountMenu = () => {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <SidebarMenuButton size="lg" tooltip="Mohammad Shehadeh">
+          <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-medium text-foreground">
+            MS
+          </span>
+          <div className="grid min-w-0 flex-1 text-start leading-tight">
+            <span className="truncate text-xs font-medium">Mohammad Shehadeh</span>
+            <span className="flex gap-1.5 truncate text-xs text-muted-foreground uppercase">
+              <span>admin</span>
+              <span className="text-border">|</span>
+              <span>hirael</span>
+            </span>
+          </div>
+          <ChevronsUpDown className="ms-auto size-3.5 shrink-0 text-muted-foreground" />
+        </SidebarMenuButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-56">
+        <DropdownMenuLabel>
+          <span className="block text-sm font-medium">Mohammad Shehadeh</span>
+          <span className="block truncate text-xs text-muted-foreground">hello@mohammadshehadeh.com</span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem>
+          <Settings />
+          Account settings
+        </DropdownMenuItem>
+        <DropdownMenuItem>
+          <CreditCard />
+          Billing
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive">
+          <LogOut />
+          Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
-  const q = query.trim().toLowerCase();
-  const matches = q
-    ? ROWS.filter(
-        (r) =>
-          r.name.toLowerCase().includes(q) || r.plan.toLowerCase().includes(q) || r.status.toLowerCase().includes(q),
-      )
-    : ROWS;
-  const sorted = matches.toSorted((a, b) => compareBy(a, b, sortKey));
-  const visibleRows = sortDirection === 'asc' ? sorted : sorted.reverse();
-
-  const toggleSort = (key: SortKey) => {
-    if (key === sortKey) {
-      setSortDirection((d) => (d === 'asc' ? 'desc' : 'asc'));
-
-      return;
-    }
-    setSortKey(key);
-    setSortDirection(key === 'name' ? 'asc' : 'desc');
-  };
-
-  const sortedColumnLabel = COLUMNS.find((c) => c.key === sortKey)?.label;
-
+const AppSidebar = () => {
   // Sidebar's `side` is physical, so an RTL page pins it to the right.
   const sidebarSide = useDirection() === 'rtl' ? 'right' : 'left';
 
   return (
-    <SidebarProvider>
-      <Sidebar side={sidebarSide} collapsible="icon">
-        <SidebarHeader>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton size="lg" tooltip="Hirael">
-                <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-sm text-sidebar-foreground">
-                  <BrandMark className="size-5" />
+    <Sidebar side={sidebarSide} collapsible="icon">
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" tooltip="Hirael">
+              <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-sm text-sidebar-foreground">
+                <BrandMark className="size-5" />
+              </span>
+              <div className="grid flex-1 text-start leading-tight">
+                <span className="truncate text-sm font-semibold tracking-[-0.01em]">Hirael</span>
+                <span className="flex gap-1.5 truncate text-xs text-muted-foreground uppercase">
+                  <span>hirael</span>
+                  <span className="text-border">|</span>
+                  <span>pro</span>
                 </span>
-                <div className="grid flex-1 text-start leading-tight">
-                  <span className="truncate text-sm font-semibold tracking-[-0.01em]">Hirael</span>
-                  <span className="flex gap-1.5 truncate text-xs text-muted-foreground uppercase">
-                    <span>hirael</span>
-                    <span className="text-border">|</span>
-                    <span>pro</span>
-                  </span>
-                </div>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarHeader>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
 
-        <SidebarContent className="overflow-hidden">
-          <SidebarGroup>
-            <SidebarGroupLabel>Workspace</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {PRIMARY.map((item) => (
-                  <SidebarMenuItem key={item.label}>
-                    <SidebarMenuButton asChild isActive={item.active} tooltip={item.label}>
-                      <a href={item.href} aria-current={item.active ? 'page' : undefined}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                      </a>
-                    </SidebarMenuButton>
-                    {item.badge && (
-                      <SidebarMenuBadge>
-                        {item.badge}
-                        <span className="sr-only"> unread</span>
-                      </SidebarMenuBadge>
-                    )}
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+      <SidebarContent className="overflow-hidden">
+        <NavGroup label="Workspace" links={PRIMARY} />
 
-          <SidebarSeparator />
+        <SidebarSeparator />
 
-          <SidebarGroup>
-            <SidebarGroupLabel>Account</SidebarGroupLabel>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {SECONDARY.map((item) => (
-                  <SidebarMenuItem key={item.label}>
-                    <SidebarMenuButton asChild tooltip={item.label}>
-                      <a href={item.href}>
-                        <item.icon />
-                        <span>{item.label}</span>
-                      </a>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
+        <NavGroup label="Account" links={SECONDARY} />
+      </SidebarContent>
 
-        <SidebarFooter>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <SidebarMenuButton size="lg" tooltip="Mohammad Shehadeh">
-                    <span className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-medium text-foreground">
-                      MS
-                    </span>
-                    <div className="grid min-w-0 flex-1 text-start leading-tight">
-                      <span className="truncate text-xs font-medium">Mohammad Shehadeh</span>
-                      <span className="flex gap-1.5 truncate text-xs text-muted-foreground uppercase">
-                        <span>admin</span>
-                        <span className="text-border">|</span>
-                        <span>hirael</span>
-                      </span>
-                    </div>
-                    <ChevronsUpDown className="ms-auto size-3.5 shrink-0 text-muted-foreground" />
-                  </SidebarMenuButton>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start" sideOffset={8} className="w-56">
-                  <DropdownMenuLabel>
-                    <span className="block text-sm font-medium">Mohammad Shehadeh</span>
-                    <span className="block truncate text-xs text-muted-foreground">hello@mohammadshehadeh.com</span>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem>
-                    <Settings />
-                    Account settings
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <CreditCard />
-                    Billing
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive">
-                    <LogOut />
-                    Sign out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarFooter>
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <AccountMenu />
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
 
-        <SidebarRail />
-      </Sidebar>
+      <SidebarRail />
+    </Sidebar>
+  );
+};
+
+interface AccountSearchProps {
+  query: string;
+  onQueryChange: (query: string) => void;
+  /** Held by the block, so the table's "Clear search" can hand focus back to the field. */
+  inputRef: React.RefObject<HTMLInputElement | null>;
+}
+
+const AccountSearch = ({ query, onQueryChange, inputRef }: AccountSearchProps) => {
+  React.useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.shiftKey || event.altKey) return;
+
+      const isSearchShortcut = event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey);
+      if (!isSearchShortcut || isEditableElsewhere(event.target, inputRef.current)) return;
+
+      event.preventDefault();
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [inputRef]);
+
+  return (
+    <InputGroup className="ms-auto h-8 max-w-xs">
+      <InputGroupAddon align="inline-start">
+        <Search className="size-3.5" aria-hidden />
+      </InputGroupAddon>
+      <InputGroupInput
+        ref={inputRef}
+        type="search"
+        placeholder="Search accounts…"
+        value={query}
+        onChange={(event) => onQueryChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return;
+
+          if (query) {
+            event.preventDefault();
+            onQueryChange('');
+
+            return;
+          }
+
+          event.currentTarget.blur();
+        }}
+        aria-label="Search accounts"
+        aria-keyshortcuts="Meta+K Control+K"
+      />
+      <InputGroupAddon dir="ltr" align="inline-end" className="hidden sm:flex">
+        <Kbd>
+          <Command className="size-3" aria-hidden />
+        </Kbd>
+        <Kbd>K</Kbd>
+      </InputGroupAddon>
+    </InputGroup>
+  );
+};
+
+interface TopbarProps {
+  /** The search field, which sits between the breadcrumb and the actions. */
+  children: React.ReactNode;
+}
+
+const Topbar = ({ children }: TopbarProps) => {
+  return (
+    <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur sm:px-4">
+      <SidebarTrigger className="-ms-1" />
+      <Separator orientation="vertical" className="mx-1 hidden data-[orientation=vertical]:h-5 sm:block" />
+      <nav
+        aria-label="Breadcrumb"
+        className="hidden items-center gap-1.5 text-xs text-muted-foreground uppercase sm:flex"
+      >
+        <span>Workspace</span>
+        <ChevronRight className="size-3 rtl:rotate-180" aria-hidden />
+        <span className="text-foreground">Dashboard</span>
+      </nav>
+
+      {children}
+
+      <Button variant="outline" size="icon" aria-label="Notifications, 3 unread" className="relative size-8">
+        <Bell className="size-3.5" aria-hidden />
+        <span aria-hidden className="absolute end-1.5 top-1.5 size-1.5 rounded-full bg-foreground" />
+      </Button>
+      <Button size="sm" className="hidden sm:inline-flex">
+        <Plus className="size-3" aria-hidden />
+        New customer
+      </Button>
+      <Button size="icon" className="size-8 sm:hidden" aria-label="New customer">
+        <Plus className="size-3.5" aria-hidden />
+      </Button>
+    </header>
+  );
+};
+
+const MetricTiles = () => {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {METRICS.map((metric) => (
+        <Card key={metric.label}>
+          <CardContent>
+            <div className="flex flex-col gap-1">
+              <span className="text-xs text-muted-foreground uppercase">{metric.label}</span>
+              <span className="text-lg font-semibold tabular-nums">{metric.value}</span>
+              <span
+                dir="ltr"
+                aria-label={deltaLabel(metric)}
+                className={cn('text-[10px] tabular-nums', deltaTone(metric))}
+              >
+                {formatDelta(metric)}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+};
+
+interface AccountsTitleBarProps {
+  query: string;
+  visibleCount: number;
+}
+
+const AccountsTitleBar = ({ query, visibleCount }: AccountsTitleBarProps) => {
+  return (
+    <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
+      <span aria-live="polite" className="text-xs text-muted-foreground uppercase">
+        recent accounts
+        {query.trim() && (
+          <span className="ms-2 text-foreground">
+            ({visibleCount} of {ROWS.length})
+          </span>
+        )}
+      </span>
+      <Button variant="link" size="sm" className="h-auto" asChild>
+        <a href="#">View all</a>
+      </Button>
+    </div>
+  );
+};
+
+interface NoMatchingAccountsProps {
+  query: string;
+  onClear: () => void;
+}
+
+const NoMatchingAccounts = ({ query, onClear }: NoMatchingAccountsProps) => {
+  return (
+    <Empty className={SWAP}>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <Search />
+        </EmptyMedia>
+        <EmptyTitle>No matching accounts</EmptyTitle>
+        <EmptyDescription>
+          Nothing matched <span className="text-foreground">&ldquo;{query.trim()}&rdquo;</span>. Try a company name, a
+          plan, or a status.
+        </EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" size="sm" onClick={onClear}>
+          Clear search
+        </Button>
+      </EmptyContent>
+    </Empty>
+  );
+};
+
+interface SortableHeadProps {
+  column: Column;
+  sort: Sort;
+  onSort: (key: SortKey) => void;
+}
+
+const SortableHead = ({ column, sort, onSort }: SortableHeadProps) => {
+  const isSorted = column.key === sort.key;
+  const SortIcon = SORT_ICON[sort.direction];
+
+  return (
+    <TableHead
+      aria-sort={isSorted ? ARIA_SORT[sort.direction] : 'none'}
+      className={cn('h-auto', column.hideBelowSm && 'hidden sm:table-cell')}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(column.key)}
+        className={cn(
+          'flex w-full items-center gap-1 px-2 py-2 text-xs uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
+          column.align === 'end' && 'justify-end',
+          isSorted ? 'text-foreground' : 'text-muted-foreground',
+        )}
+      >
+        {column.label}
+        {isSorted ? (
+          <SortIcon className="size-3" aria-hidden />
+        ) : (
+          <ChevronsUpDown className="size-3 opacity-40" aria-hidden />
+        )}
+      </button>
+    </TableHead>
+  );
+};
+
+interface AccountRowProps {
+  account: Account;
+}
+
+const AccountRow = ({ account }: AccountRowProps) => {
+  const tone = STATUS_TONE[account.status];
+
+  return (
+    <TableRow>
+      <TableCell>
+        <span className="inline-flex items-center gap-2">
+          <span
+            aria-hidden
+            className="inline-flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-foreground"
+          >
+            {account.initials}
+          </span>
+          <span className="font-medium">{account.name}</span>
+        </span>
+      </TableCell>
+      <TableCell>
+        <Badge variant={account.plan === 'Hobby' ? 'outline' : 'secondary'}>{account.plan}</Badge>
+      </TableCell>
+      <TableCell className="hidden text-end sm:table-cell">
+        <span className="tabular-nums">{usd.format(account.mrr)}</span>
+      </TableCell>
+      <TableCell>
+        <span className="inline-flex items-center gap-1.5 text-xs uppercase">
+          <span aria-hidden className={cn('size-1.5 rounded-full', tone.dot)} />
+          <span className={tone.text}>{account.status}</span>
+        </span>
+      </TableCell>
+      <TableCell className="text-end">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="size-7" aria-label={`Actions for ${account.name}`}>
+              <MoreHorizontal className="size-3.5" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuItem>View account</DropdownMenuItem>
+            <DropdownMenuItem>Manage billing</DropdownMenuItem>
+            <DropdownMenuItem>Invite teammate</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive">Remove account</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TableCell>
+    </TableRow>
+  );
+};
+
+interface AccountsTableProps {
+  query: string;
+  onClearSearch: () => void;
+}
+
+const AccountsTable = ({ query, onClearSearch }: AccountsTableProps) => {
+  const [sortKey, setSortKey] = React.useState<SortKey>('mrr');
+  const [sortDirection, setSortDirection] = React.useState<SortDirection>('desc');
+  const sort: Sort = { key: sortKey, direction: sortDirection };
+  const visibleRows = sortAccounts(searchAccounts(ROWS, query), sort);
+  const sortedColumnLabel = COLUMNS.find((column) => column.key === sortKey)?.label;
+
+  const handleSort = (key: SortKey) => {
+    if (key === sortKey) {
+      setSortDirection((direction) => (direction === 'asc' ? 'desc' : 'asc'));
+
+      return;
+    }
+
+    setSortKey(key);
+    setSortDirection(key === 'name' ? 'asc' : 'desc');
+  };
+
+  return (
+    <div
+      data-slot="app-shell-table"
+      className={cn(
+        ENTER,
+        'overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm delay-80',
+      )}
+    >
+      <AccountsTitleBar query={query} visibleCount={visibleRows.length} />
+
+      {visibleRows.length === 0 ? (
+        <NoMatchingAccounts query={query} onClear={onClearSearch} />
+      ) : (
+        <Table className="w-full">
+          <caption className="sr-only">
+            Recent accounts, sorted by {sortedColumnLabel} {ARIA_SORT[sortDirection]}.
+          </caption>
+          <TableHeader>
+            <TableRow>
+              {COLUMNS.map((column) => (
+                <SortableHead key={column.key} column={column} sort={sort} onSort={handleSort} />
+              ))}
+              <TableHead className="h-auto text-end">
+                <span className="sr-only">Actions</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {visibleRows.map((account) => (
+              <AccountRow key={account.name} account={account} />
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </div>
+  );
+};
+
+const AppShell01 = () => {
+  const [query, setQuery] = React.useState('');
+  const searchRef = React.useRef<HTMLInputElement>(null);
+
+  const handleClearSearch = () => {
+    setQuery('');
+    searchRef.current?.focus();
+  };
+
+  return (
+    <SidebarProvider>
+      <AppSidebar />
 
       <SidebarInset className="min-w-0">
-        <header className="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur sm:px-4">
-          <SidebarTrigger className="-ms-1" />
-          <Separator orientation="vertical" className="mx-1 hidden data-[orientation=vertical]:h-5 sm:block" />
-          <nav
-            aria-label="Breadcrumb"
-            className="hidden items-center gap-1.5 text-xs text-muted-foreground uppercase sm:flex"
-          >
-            <span>Workspace</span>
-            <ChevronRight className="size-3 rtl:rotate-180" aria-hidden />
-            <span className="text-foreground">Dashboard</span>
-          </nav>
-
-          <InputGroup className="ms-auto h-8 max-w-xs">
-            <InputGroupAddon align="inline-start">
-              <Search className="size-3.5" aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput
-              ref={searchRef}
-              type="search"
-              placeholder="Search accounts…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== 'Escape') return;
-                if (query) {
-                  e.preventDefault();
-                  setQuery('');
-
-                  return;
-                }
-                e.currentTarget.blur();
-              }}
-              aria-label="Search accounts"
-              aria-keyshortcuts="Meta+K Control+K"
-            />
-            <InputGroupAddon dir="ltr" align="inline-end" className="hidden sm:flex">
-              <Kbd>
-                <Command className="size-3" aria-hidden />
-              </Kbd>
-              <Kbd>K</Kbd>
-            </InputGroupAddon>
-          </InputGroup>
-
-          <Button variant="outline" size="icon" aria-label="Notifications, 3 unread" className="relative size-8">
-            <Bell className="size-3.5" aria-hidden />
-            <span aria-hidden className="absolute end-1.5 top-1.5 size-1.5 rounded-full bg-foreground" />
-          </Button>
-          <Button size="sm" className="hidden sm:inline-flex">
-            <Plus className="size-3" aria-hidden />
-            New customer
-          </Button>
-          <Button size="icon" className="size-8 sm:hidden" aria-label="New customer">
-            <Plus className="size-3.5" aria-hidden />
-          </Button>
-        </header>
+        <Topbar>
+          <AccountSearch query={query} onQueryChange={setQuery} inputRef={searchRef} />
+        </Topbar>
 
         <div data-slot="app-shell-main" className={cn(ENTER, 'flex flex-1 flex-col gap-5 p-4 sm:p-6')}>
           <div className="flex flex-col gap-1">
@@ -470,169 +736,8 @@ const AppShell01 = () => {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {METRICS.map((m) => (
-              <Card key={m.label}>
-                <CardContent>
-                  <div className="flex flex-col gap-1">
-                    <span className="text-xs text-muted-foreground uppercase">{m.label}</span>
-                    <span className="text-lg font-semibold tabular-nums">{m.value}</span>
-                    <span dir="ltr" aria-label={deltaLabel(m)} className={cn('text-[10px] tabular-nums', deltaTone(m))}>
-                      {formatDelta(m)}
-                    </span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-
-          <div
-            data-slot="app-shell-table"
-            className={cn(
-              ENTER,
-              'overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-sm delay-80',
-            )}
-          >
-            <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-              <span aria-live="polite" className="text-xs text-muted-foreground uppercase">
-                recent accounts
-                {query.trim() && (
-                  <span className="ms-2 text-foreground">
-                    ({visibleRows.length} of {ROWS.length})
-                  </span>
-                )}
-              </span>
-              <Button variant="link" size="sm" className="h-auto" asChild>
-                <a href="#">View all</a>
-              </Button>
-            </div>
-
-            {visibleRows.length === 0 ? (
-              <Empty className={SWAP}>
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Search />
-                  </EmptyMedia>
-                  <EmptyTitle>No matching accounts</EmptyTitle>
-                  <EmptyDescription>
-                    Nothing matched <span className="text-foreground">&ldquo;{query.trim()}&rdquo;</span>. Try a company
-                    name, a plan, or a status.
-                  </EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setQuery('');
-                      searchRef.current?.focus();
-                    }}
-                  >
-                    Clear search
-                  </Button>
-                </EmptyContent>
-              </Empty>
-            ) : (
-              <Table className="w-full">
-                <caption className="sr-only">
-                  Recent accounts, sorted by {sortedColumnLabel} {sortDirection === 'asc' ? 'ascending' : 'descending'}.
-                </caption>
-                <TableHeader>
-                  <TableRow>
-                    {COLUMNS.map((column) => {
-                      const isSorted = column.key === sortKey;
-
-                      return (
-                        <TableHead
-                          key={column.key}
-                          aria-sort={isSorted ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
-                          className={cn('h-auto', column.hideBelowSm && 'hidden sm:table-cell')}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => toggleSort(column.key)}
-                            className={cn(
-                              'flex w-full items-center gap-1 px-2 py-2 text-xs uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset',
-                              column.align === 'end' && 'justify-end',
-                              isSorted ? 'text-foreground' : 'text-muted-foreground',
-                            )}
-                          >
-                            {column.label}
-                            {isSorted ? (
-                              sortDirection === 'asc' ? (
-                                <ArrowUp className="size-3" aria-hidden />
-                              ) : (
-                                <ArrowDown className="size-3" aria-hidden />
-                              )
-                            ) : (
-                              <ChevronsUpDown className="size-3 opacity-40" aria-hidden />
-                            )}
-                          </button>
-                        </TableHead>
-                      );
-                    })}
-                    <TableHead className="h-auto text-end">
-                      <span className="sr-only">Actions</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleRows.map((r) => {
-                    const tone = STATUS_TONE[r.status];
-
-                    return (
-                      <TableRow key={r.name}>
-                        <TableCell>
-                          <span className="inline-flex items-center gap-2">
-                            <span
-                              aria-hidden
-                              className="inline-flex size-6 items-center justify-center rounded-full bg-muted text-[10px] font-medium text-foreground"
-                            >
-                              {r.initials}
-                            </span>
-                            <span className="font-medium">{r.name}</span>
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant={r.plan === 'Hobby' ? 'outline' : 'secondary'}>{r.plan}</Badge>
-                        </TableCell>
-                        <TableCell className="hidden text-end sm:table-cell">
-                          <span className="tabular-nums">{usd.format(r.mrr)}</span>
-                        </TableCell>
-                        <TableCell>
-                          <span className="inline-flex items-center gap-1.5 text-xs uppercase">
-                            <span aria-hidden className={cn('size-1.5 rounded-full', tone.dot)} />
-                            <span className={tone.text}>{r.status}</span>
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-end">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="size-7"
-                                aria-label={`Actions for ${r.name}`}
-                              >
-                                <MoreHorizontal className="size-3.5" aria-hidden />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-44">
-                              <DropdownMenuItem>View account</DropdownMenuItem>
-                              <DropdownMenuItem>Manage billing</DropdownMenuItem>
-                              <DropdownMenuItem>Invite teammate</DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem variant="destructive">Remove account</DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            )}
-          </div>
+          <MetricTiles />
+          <AccountsTable query={query} onClearSearch={handleClearSearch} />
         </div>
       </SidebarInset>
     </SidebarProvider>

@@ -38,6 +38,7 @@ import {
   Undo,
   Unlink,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -163,23 +164,6 @@ const contentClassName = cn(
   '[&_.ProseMirror_p.is-editor-empty:first-child]:before:pointer-events-none [&_.ProseMirror_p.is-editor-empty:first-child]:before:float-start [&_.ProseMirror_p.is-editor-empty:first-child]:before:h-0 [&_.ProseMirror_p.is-editor-empty:first-child]:before:text-muted-foreground [&_.ProseMirror_p.is-editor-empty:first-child]:before:content-[attr(data-placeholder)]',
 );
 
-export interface RichTextEditorProps extends Omit<React.ComponentProps<'div'>, 'onChange'> {
-  value?: string;
-  onValueChange?: (value: string) => void;
-  /** @deprecated Use `onValueChange`. */
-  onChange?: (value: string) => void;
-  defaultValue?: string;
-  placeholder?: string;
-  editable?: boolean;
-  disabled?: boolean;
-  onFocus?: () => void;
-  onBlur?: () => void;
-  className?: string;
-  /** Override the toolbar and link text, e.g. for another language. */
-  labels?: Partial<RichTextEditorLabels>;
-  children?: React.ReactNode;
-}
-
 const RichTextEditorContent = ({ className, ...props }: React.ComponentProps<'div'>) => {
   const editor = useRichTextEditor();
 
@@ -259,8 +243,81 @@ export const normalizeLinkHref = (input: string): string => {
   return `https://${href}`;
 };
 
-const RichTextEditorLinkPopover = () => {
+/** An empty URL removes the link. */
+const setLinkAtSelection = (editor: Editor, url: string) => {
+  const chain = editor.chain().focus().extendMarkRange('link');
+  if (url.trim() === '') chain.unsetLink().run();
+  else chain.setLink({ href: normalizeLinkHref(url) }).run();
+};
+
+interface LinkPopoverTriggerProps {
+  isLink: boolean;
+}
+
+const LinkPopoverTrigger = ({ isLink }: LinkPopoverTriggerProps) => {
   const labels = React.useContext(RichTextEditorLabelsContext);
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <PopoverTrigger
+            render={
+              <Toggle data-slot="rich-text-editor-link-trigger" size="sm" pressed={isLink} aria-label={labels.link} />
+            }
+          />
+        }
+      >
+        <LinkIcon />
+      </TooltipTrigger>
+      <TooltipContent side="top">{labels.link}</TooltipContent>
+    </Tooltip>
+  );
+};
+
+interface LinkPopoverFormProps {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  url: string;
+  isLink: boolean;
+  onUrlChange: (url: string) => void;
+  onApply: () => void;
+  onRemove: () => void;
+}
+
+const LinkPopoverForm = ({ inputRef, url, isLink, onUrlChange, onApply, onRemove }: LinkPopoverFormProps) => {
+  const labels = React.useContext(RichTextEditorLabelsContext);
+
+  // type="url" keeps the URL keyboard; noValidate lets "hirael.com" through to get its https:// instead of a browser error.
+  return (
+    <form
+      noValidate
+      className="flex items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onApply();
+      }}
+    >
+      <Input
+        ref={inputRef}
+        type="url"
+        placeholder="https://hirael.com"
+        value={url}
+        onChange={(e) => onUrlChange(e.target.value)}
+        className="h-8 text-sm"
+      />
+      <Button type="submit" variant="ghost" size="icon-sm" aria-label={labels.applyLink}>
+        <Check />
+      </Button>
+      {isLink && (
+        <Button type="button" variant="ghost" size="icon-sm" aria-label={labels.removeLink} onClick={onRemove}>
+          <Trash2 className="text-destructive" />
+        </Button>
+      )}
+    </form>
+  );
+};
+
+const RichTextEditorLinkPopover = () => {
   const editor = useRichTextEditor();
   const [open, setOpen] = React.useState(false);
   const [url, setUrl] = React.useState('');
@@ -282,43 +339,15 @@ const RichTextEditorLinkPopover = () => {
     setOpen(nextOpen);
   };
 
-  const applyLink = () => {
+  const commitLink = (nextUrl: string) => {
     clearFakeSelection(editor);
-    if (url.trim() === '') {
-      editor.chain().focus().extendMarkRange('link').unsetLink().run();
-    } else {
-      editor
-        .chain()
-        .focus()
-        .extendMarkRange('link')
-        .setLink({ href: normalizeLinkHref(url) })
-        .run();
-    }
-    setOpen(false);
-  };
-
-  const handleRemoveLink = () => {
-    clearFakeSelection(editor);
-    editor.chain().focus().extendMarkRange('link').unsetLink().run();
+    setLinkAtSelection(editor, nextUrl);
     setOpen(false);
   };
 
   return (
     <Popover open={open} onOpenChange={handleOpen}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <PopoverTrigger
-              render={
-                <Toggle data-slot="rich-text-editor-link-trigger" size="sm" pressed={isLink} aria-label={labels.link} />
-              }
-            />
-          }
-        >
-          <LinkIcon />
-        </TooltipTrigger>
-        <TooltipContent side="top">{labels.link}</TooltipContent>
-      </Tooltip>
+      <LinkPopoverTrigger isLink={isLink} />
 
       <PopoverContent
         data-slot="rich-text-editor-link-popover"
@@ -326,38 +355,14 @@ const RichTextEditorLinkPopover = () => {
         align="start"
         initialFocus={inputRef}
       >
-        {/* type="url" keeps the URL keyboard; noValidate lets "hirael.com" through to get its https:// instead of a browser error. */}
-        <form
-          noValidate
-          className="flex items-center gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            applyLink();
-          }}
-        >
-          <Input
-            ref={inputRef}
-            type="url"
-            placeholder="https://hirael.com"
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            className="h-8 text-sm"
-          />
-          <Button type="submit" variant="ghost" size="icon-sm" aria-label={labels.applyLink}>
-            <Check />
-          </Button>
-          {isLink && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={labels.removeLink}
-              onClick={handleRemoveLink}
-            >
-              <Trash2 className="text-destructive" />
-            </Button>
-          )}
-        </form>
+        <LinkPopoverForm
+          inputRef={inputRef}
+          url={url}
+          isLink={isLink}
+          onUrlChange={setUrl}
+          onApply={() => commitLink(url)}
+          onRemove={() => commitLink('')}
+        />
       </PopoverContent>
     </Popover>
   );
@@ -374,61 +379,30 @@ const linkFromNode = (node: Node | null | undefined): HTMLAnchorElement | null =
   return el?.closest('a') ?? null;
 };
 
-const RichTextEditorLinkBubble = () => {
-  const labels = React.useContext(RichTextEditorLabelsContext);
-  const editor = useRichTextEditor();
-  const [target, setTarget] = React.useState<LinkTarget | null>(null);
-  const [editing, setEditing] = React.useState(false);
-  const [draft, setDraft] = React.useState('');
-  const editingRef = React.useRef(false);
-  const hideTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const inputRef = React.useRef<HTMLInputElement>(null);
-  const rafRef = React.useRef(0);
-  const [, reposition] = React.useReducer((n: number) => n + 1, 0);
+const linkAtSelection = (editor: Editor): HTMLAnchorElement | null => {
+  if (!editor.isEditable || !editor.isActive('link')) return null;
 
-  React.useEffect(() => {
-    editingRef.current = editing;
-  }, [editing]);
+  return linkFromNode(editor.view.domAtPos(editor.state.selection.from).node);
+};
 
-  const clearHide = () => {
-    if (hideTimer.current) {
-      clearTimeout(hideTimer.current);
-      hideTimer.current = null;
-    }
-  };
+const selectLink = (editor: Editor, el: HTMLAnchorElement) => {
+  const from = editor.view.posAtDOM(el, 0);
+  const to = from + (el.textContent?.length ?? 0);
 
-  React.useEffect(
-    () => () => {
-      cancelAnimationFrame(rafRef.current);
-      if (hideTimer.current) clearTimeout(hideTimer.current);
-    },
-    [],
-  );
+  return editor.chain().focus().setTextSelection({ from, to }).extendMarkRange('link');
+};
 
-  const linkAtSelection = (): HTMLAnchorElement | null => {
-    if (!editor.isEditable || !editor.isActive('link')) return null;
+interface LinkTargetControls {
+  editingRef: React.RefObject<boolean>;
+  show: (el: HTMLAnchorElement) => void;
+  clearHide: () => void;
+  scheduleHide: () => void;
+}
 
-    return linkFromNode(editor.view.domAtPos(editor.state.selection.from).node);
-  };
-
-  const show = (el: HTMLAnchorElement) => {
-    const href = el.getAttribute('href') ?? '';
-    setTarget((prev) => (prev && prev.el === el && prev.href === href ? prev : { el, href }));
-  };
-
-  const scheduleHide = () => {
-    clearHide();
-    hideTimer.current = setTimeout(() => {
-      if (editingRef.current) return;
-      const el = linkAtSelection();
-      if (el) show(el);
-      else setTarget(null);
-    }, 200);
-  };
-
+const useLinkTargetEvents = (editor: Editor, { editingRef, show, clearHide, scheduleHide }: LinkTargetControls) => {
   const onSelectionUpdate = React.useEffectEvent(() => {
     if (editingRef.current) return;
-    const el = linkAtSelection();
+    const el = linkAtSelection(editor);
     if (el) {
       clearHide();
       show(el);
@@ -469,6 +443,64 @@ const RichTextEditorLinkBubble = () => {
       dom.removeEventListener('mouseout', onOut);
     };
   }, [editor]);
+};
+
+const useLinkTarget = (editor: Editor, isEditing: boolean) => {
+  const [target, setTarget] = React.useState<LinkTarget | null>(null);
+  const editingRef = React.useRef(false);
+  const hideTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rafRef = React.useRef(0);
+
+  React.useEffect(() => {
+    editingRef.current = isEditing;
+  }, [isEditing]);
+
+  const clearHide = () => {
+    if (hideTimer.current) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+  };
+
+  React.useEffect(
+    () => () => {
+      cancelAnimationFrame(rafRef.current);
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    },
+    [],
+  );
+
+  const show = (el: HTMLAnchorElement) => {
+    const href = el.getAttribute('href') ?? '';
+    setTarget((prev) => (prev && prev.el === el && prev.href === href ? prev : { el, href }));
+  };
+
+  const followSelection = () => {
+    const el = linkAtSelection(editor);
+    if (el) show(el);
+    else setTarget(null);
+  };
+
+  const scheduleHide = () => {
+    clearHide();
+    hideTimer.current = setTimeout(() => {
+      if (editingRef.current) return;
+      followSelection();
+    }, 200);
+  };
+
+  const followSelectionNextFrame = () => {
+    cancelAnimationFrame(rafRef.current);
+    rafRef.current = requestAnimationFrame(followSelection);
+  };
+
+  useLinkTargetEvents(editor, { editingRef, show, clearHide, scheduleHide });
+
+  return { target, setTarget, clearHide, scheduleHide, followSelectionNextFrame };
+};
+
+const useRepositionOnScroll = (target: LinkTarget | null) => {
+  const [, reposition] = React.useReducer((n: number) => n + 1, 0);
 
   React.useEffect(() => {
     if (!target) return;
@@ -486,68 +518,42 @@ const RichTextEditorLinkBubble = () => {
       window.removeEventListener('resize', scheduleReposition);
     };
   }, [target]);
+};
+
+const useFocusWhen = (isActive: boolean) => {
+  const ref = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
-    if (editing) inputRef.current?.focus();
-  }, [editing]);
+    if (isActive) ref.current?.focus();
+  }, [isActive]);
 
-  if (typeof document === 'undefined' || !target || !target.el.isConnected) {
-    return null;
-  }
+  return ref;
+};
 
-  const rect = target.el.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) return null;
+interface LinkBubbleFrameProps {
+  rect: DOMRect;
+  onClose: () => void;
+  onMouseEnter: () => void;
+  onMouseLeave: () => void;
+  children: React.ReactNode;
+}
+
+const LinkBubbleFrame = ({ rect, onClose, onMouseEnter, onMouseLeave, children }: LinkBubbleFrameProps) => {
+  const labels = React.useContext(RichTextEditorLabelsContext);
   const below = rect.top < 64;
-
-  const selectLink = () => {
-    const from = editor.view.posAtDOM(target.el, 0);
-    const to = from + (target.el.textContent?.length ?? 0);
-
-    return editor.chain().focus().setTextSelection({ from, to }).extendMarkRange('link');
-  };
-
-  const applyEdit = () => {
-    const href = draft.trim();
-    setEditing(false);
-    if (href === '') {
-      selectLink().unsetLink().run();
-      setTarget(null);
-
-      return;
-    }
-    selectLink().setLink({ href }).run();
-    cancelAnimationFrame(rafRef.current);
-    rafRef.current = requestAnimationFrame(() => {
-      const el = linkAtSelection();
-      if (el) show(el);
-      else setTarget(null);
-    });
-  };
-
-  const removeLink = () => {
-    selectLink().unsetLink().run();
-    setEditing(false);
-    setTarget(null);
-  };
-
-  const closeBubble = () => {
-    setEditing(false);
-    setTarget(null);
-    editor.commands.focus();
-  };
 
   return createPortal(
     <div
       data-slot="rich-text-editor-link-bubble"
       role="dialog"
       aria-label={labels.link}
-      onMouseEnter={clearHide}
-      onMouseLeave={scheduleHide}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
           e.stopPropagation();
-          closeBubble();
+          onClose();
         }
       }}
       style={{
@@ -558,256 +564,372 @@ const RichTextEditorLinkBubble = () => {
       }}
       className="z-50 flex max-w-[min(22rem,calc(100vw-1rem))] items-center gap-1 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
     >
-      {editing ? (
-        <form
-          className="flex items-center gap-1"
-          onSubmit={(e) => {
-            e.preventDefault();
-            applyEdit();
-          }}
-        >
-          <Input
-            ref={inputRef}
-            type="url"
-            dir="ltr"
-            placeholder="https://hirael.com"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            className="h-8 w-56 text-sm"
-          />
-          <Button type="submit" variant="ghost" size="icon-sm" aria-label={labels.applyLink}>
-            <Check />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={labels.cancel}
-            onClick={() => setEditing(false)}
-          >
-            <X />
-          </Button>
-        </form>
-      ) : (
-        <>
-          <a
-            href={target.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            dir="ltr"
-            className="flex min-w-0 items-center gap-1.5 px-2 text-sm text-primary underline-offset-2 hover:underline"
-          >
-            <ExternalLink className="size-3.5 shrink-0" />
-            <span className="truncate">{target.href}</span>
-          </a>
-          <RichTextEditorSeparator className="h-5" />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={labels.editLink}
-            onClick={() => {
-              setDraft(target.href);
-              setEditing(true);
-            }}
-          >
-            <Pencil className="size-4" />
-          </Button>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={labels.removeLink} onClick={removeLink}>
-            <Unlink className="size-4" />
-          </Button>
-        </>
-      )}
+      {children}
     </div>,
     document.body,
   );
 };
 
-const DefaultToolbar = () => {
+interface LinkBubbleEditFormProps {
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  draft: string;
+  onDraftChange: (draft: string) => void;
+  onApply: () => void;
+  onCancel: () => void;
+}
+
+const LinkBubbleEditForm = ({ inputRef, draft, onDraftChange, onApply, onCancel }: LinkBubbleEditFormProps) => {
   const labels = React.useContext(RichTextEditorLabelsContext);
+
+  return (
+    <form
+      className="flex items-center gap-1"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onApply();
+      }}
+    >
+      <Input
+        ref={inputRef}
+        type="url"
+        dir="ltr"
+        placeholder="https://hirael.com"
+        value={draft}
+        onChange={(e) => onDraftChange(e.target.value)}
+        className="h-8 w-56 text-sm"
+      />
+      <Button type="submit" variant="ghost" size="icon-sm" aria-label={labels.applyLink}>
+        <Check />
+      </Button>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={labels.cancel} onClick={onCancel}>
+        <X />
+      </Button>
+    </form>
+  );
+};
+
+interface LinkBubbleActionsProps {
+  href: string;
+  onEdit: () => void;
+  onRemove: () => void;
+}
+
+const LinkBubbleActions = ({ href, onEdit, onRemove }: LinkBubbleActionsProps) => {
+  const labels = React.useContext(RichTextEditorLabelsContext);
+
+  return (
+    <>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        dir="ltr"
+        className="flex min-w-0 items-center gap-1.5 px-2 text-sm text-primary underline-offset-2 hover:underline"
+      >
+        <ExternalLink className="size-3.5 shrink-0" />
+        <span className="truncate">{href}</span>
+      </a>
+      <RichTextEditorSeparator className="h-5" />
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={labels.editLink} onClick={onEdit}>
+        <Pencil className="size-4" />
+      </Button>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={labels.removeLink} onClick={onRemove}>
+        <Unlink className="size-4" />
+      </Button>
+    </>
+  );
+};
+
+const RichTextEditorLinkBubble = () => {
+  const editor = useRichTextEditor();
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState('');
+  const { target, setTarget, clearHide, scheduleHide, followSelectionNextFrame } = useLinkTarget(editor, editing);
+  useRepositionOnScroll(target);
+  const inputRef = useFocusWhen(editing);
+
+  if (typeof document === 'undefined' || !target || !target.el.isConnected) return null;
+
+  const rect = target.el.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return null;
+
+  const applyEdit = () => {
+    const href = draft.trim();
+    setEditing(false);
+    if (href === '') {
+      selectLink(editor, target.el).unsetLink().run();
+      setTarget(null);
+    } else {
+      selectLink(editor, target.el).setLink({ href }).run();
+      followSelectionNextFrame();
+    }
+  };
+
+  const removeLink = () => {
+    selectLink(editor, target.el).unsetLink().run();
+    setEditing(false);
+    setTarget(null);
+  };
+
+  const closeBubble = () => {
+    setEditing(false);
+    setTarget(null);
+    editor.commands.focus();
+  };
+
+  return (
+    <LinkBubbleFrame rect={rect} onClose={closeBubble} onMouseEnter={clearHide} onMouseLeave={scheduleHide}>
+      {editing ? (
+        <LinkBubbleEditForm
+          inputRef={inputRef}
+          draft={draft}
+          onDraftChange={setDraft}
+          onApply={applyEdit}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <LinkBubbleActions
+          href={target.href}
+          onEdit={() => {
+            setDraft(target.href);
+            setEditing(true);
+          }}
+          onRemove={removeLink}
+        />
+      )}
+    </LinkBubbleFrame>
+  );
+};
+
+interface ToolbarAction {
+  label: keyof RichTextEditorLabels;
+  icon: LucideIcon;
+  iconClassName?: string;
+  run: (editor: Editor) => void;
+  isActive?: (editor: Editor) => boolean;
+  isDisabled?: (editor: Editor) => boolean;
+}
+
+const HISTORY_ACTIONS: ToolbarAction[] = [
+  {
+    label: 'undo',
+    icon: Undo,
+    iconClassName: 'rtl:-scale-x-100',
+    run: (editor) => editor.chain().focus().undo().run(),
+    isDisabled: (editor) => !editor.can().undo(),
+  },
+  {
+    label: 'redo',
+    icon: Redo,
+    iconClassName: 'rtl:-scale-x-100',
+    run: (editor) => editor.chain().focus().redo().run(),
+    isDisabled: (editor) => !editor.can().redo(),
+  },
+];
+
+const HEADING_ACTIONS: ToolbarAction[] = [
+  {
+    label: 'paragraph',
+    icon: Pilcrow,
+    run: (editor) => editor.chain().focus().setParagraph().run(),
+    isActive: (editor) => editor.isActive('paragraph'),
+  },
+  {
+    label: 'heading1',
+    icon: Heading1,
+    run: (editor) => editor.chain().focus().toggleHeading({ level: 1 }).run(),
+    isActive: (editor) => editor.isActive('heading', { level: 1 }),
+  },
+  {
+    label: 'heading2',
+    icon: Heading2,
+    run: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
+    isActive: (editor) => editor.isActive('heading', { level: 2 }),
+  },
+  {
+    label: 'heading3',
+    icon: Heading3,
+    run: (editor) => editor.chain().focus().toggleHeading({ level: 3 }).run(),
+    isActive: (editor) => editor.isActive('heading', { level: 3 }),
+  },
+];
+
+const MARK_ACTIONS: ToolbarAction[] = [
+  {
+    label: 'bold',
+    icon: Bold,
+    run: (editor) => editor.chain().focus().toggleBold().run(),
+    isActive: (editor) => editor.isActive('bold'),
+  },
+  {
+    label: 'italic',
+    icon: Italic,
+    run: (editor) => editor.chain().focus().toggleItalic().run(),
+    isActive: (editor) => editor.isActive('italic'),
+  },
+  {
+    label: 'underline',
+    icon: UnderlineIcon,
+    run: (editor) => editor.chain().focus().toggleUnderline().run(),
+    isActive: (editor) => editor.isActive('underline'),
+  },
+  {
+    label: 'strikethrough',
+    icon: Strikethrough,
+    run: (editor) => editor.chain().focus().toggleStrike().run(),
+    isActive: (editor) => editor.isActive('strike'),
+  },
+  {
+    label: 'code',
+    icon: Code,
+    run: (editor) => editor.chain().focus().toggleCode().run(),
+    isActive: (editor) => editor.isActive('code'),
+  },
+  {
+    label: 'highlight',
+    icon: Highlighter,
+    run: (editor) => editor.chain().focus().toggleHighlight().run(),
+    isActive: (editor) => editor.isActive('highlight'),
+  },
+];
+
+const ALIGNMENT_ACTIONS: ToolbarAction[] = [
+  {
+    label: 'alignLeft',
+    icon: AlignLeft,
+    run: (editor) => editor.chain().focus().setTextAlign('left').run(),
+    isActive: (editor) => editor.isActive({ textAlign: 'left' }),
+  },
+  {
+    label: 'alignCenter',
+    icon: AlignCenter,
+    run: (editor) => editor.chain().focus().setTextAlign('center').run(),
+    isActive: (editor) => editor.isActive({ textAlign: 'center' }),
+  },
+  {
+    label: 'alignRight',
+    icon: AlignRight,
+    run: (editor) => editor.chain().focus().setTextAlign('right').run(),
+    isActive: (editor) => editor.isActive({ textAlign: 'right' }),
+  },
+  {
+    label: 'justify',
+    icon: AlignJustify,
+    run: (editor) => editor.chain().focus().setTextAlign('justify').run(),
+    isActive: (editor) => editor.isActive({ textAlign: 'justify' }),
+  },
+];
+
+const BLOCK_ACTIONS: ToolbarAction[] = [
+  {
+    label: 'bulletList',
+    icon: List,
+    run: (editor) => editor.chain().focus().toggleBulletList().run(),
+    isActive: (editor) => editor.isActive('bulletList'),
+  },
+  {
+    label: 'orderedList',
+    icon: ListOrdered,
+    run: (editor) => editor.chain().focus().toggleOrderedList().run(),
+    isActive: (editor) => editor.isActive('orderedList'),
+  },
+  {
+    label: 'blockquote',
+    icon: Quote,
+    run: (editor) => editor.chain().focus().toggleBlockquote().run(),
+    isActive: (editor) => editor.isActive('blockquote'),
+  },
+  {
+    label: 'horizontalRule',
+    icon: Minus,
+    run: (editor) => editor.chain().focus().setHorizontalRule().run(),
+  },
+];
+
+const TOOLBAR_ACTIONS = [
+  ...HISTORY_ACTIONS,
+  ...HEADING_ACTIONS,
+  ...MARK_ACTIONS,
+  ...ALIGNMENT_ACTIONS,
+  ...BLOCK_ACTIONS,
+];
+
+interface ToolbarActionState {
+  isActive?: boolean;
+  isDisabled?: boolean;
+}
+
+type ToolbarState = Partial<Record<keyof RichTextEditorLabels, ToolbarActionState>>;
+
+const toolbarState = (editor: Editor): ToolbarState =>
+  Object.fromEntries(
+    TOOLBAR_ACTIONS.map((action) => [
+      action.label,
+      { isActive: action.isActive?.(editor), isDisabled: action.isDisabled?.(editor) },
+    ]),
+  );
+
+interface ToolbarActionButtonProps extends ToolbarActionState {
+  action: ToolbarAction;
+}
+
+const ToolbarActionButton = ({ action, isActive, isDisabled }: ToolbarActionButtonProps) => {
+  const labels = React.useContext(RichTextEditorLabelsContext);
+  const editor = useRichTextEditor();
+  const Icon = action.icon;
+
+  return (
+    <RichTextEditorButton
+      tooltip={labels[action.label]}
+      pressed={isActive}
+      onPressedChange={() => action.run(editor)}
+      disabled={isDisabled}
+    >
+      <Icon className={cn('size-4', action.iconClassName)} />
+    </RichTextEditorButton>
+  );
+};
+
+interface ToolbarGroupProps {
+  actions: ToolbarAction[];
+  state: ToolbarState;
+}
+
+const ToolbarGroup = ({ actions, state }: ToolbarGroupProps) => {
+  return (
+    <>
+      {actions.map((action) => (
+        <ToolbarActionButton
+          key={action.label}
+          action={action}
+          isActive={state[action.label]?.isActive}
+          isDisabled={state[action.label]?.isDisabled}
+        />
+      ))}
+    </>
+  );
+};
+
+const DefaultToolbar = () => {
   const editor = useRichTextEditor();
   const state = useEditorState({
     editor,
-    selector: ({ editor }) => ({
-      canUndo: editor.can().undo(),
-      canRedo: editor.can().redo(),
-      isParagraph: editor.isActive('paragraph'),
-      isHeading1: editor.isActive('heading', { level: 1 }),
-      isHeading2: editor.isActive('heading', { level: 2 }),
-      isHeading3: editor.isActive('heading', { level: 3 }),
-      isBold: editor.isActive('bold'),
-      isItalic: editor.isActive('italic'),
-      isUnderline: editor.isActive('underline'),
-      isStrike: editor.isActive('strike'),
-      isCode: editor.isActive('code'),
-      isHighlight: editor.isActive('highlight'),
-      isAlignLeft: editor.isActive({ textAlign: 'left' }),
-      isAlignCenter: editor.isActive({ textAlign: 'center' }),
-      isAlignRight: editor.isActive({ textAlign: 'right' }),
-      isAlignJustify: editor.isActive({ textAlign: 'justify' }),
-      isBulletList: editor.isActive('bulletList'),
-      isOrderedList: editor.isActive('orderedList'),
-      isBlockquote: editor.isActive('blockquote'),
-    }),
+    selector: ({ editor }) => toolbarState(editor),
   });
 
   return (
     <>
-      <RichTextEditorButton
-        tooltip={labels.undo}
-        onPressedChange={() => editor.chain().focus().undo().run()}
-        disabled={!state.canUndo}
-      >
-        <Undo className="size-4 rtl:-scale-x-100" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.redo}
-        onPressedChange={() => editor.chain().focus().redo().run()}
-        disabled={!state.canRedo}
-      >
-        <Redo className="size-4 rtl:-scale-x-100" />
-      </RichTextEditorButton>
-
+      <ToolbarGroup actions={HISTORY_ACTIONS} state={state} />
       <RichTextEditorSeparator />
-
-      <RichTextEditorButton
-        tooltip={labels.paragraph}
-        pressed={state.isParagraph}
-        onPressedChange={() => editor.chain().focus().setParagraph().run()}
-      >
-        <Pilcrow className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.heading1}
-        pressed={state.isHeading1}
-        onPressedChange={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-      >
-        <Heading1 className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.heading2}
-        pressed={state.isHeading2}
-        onPressedChange={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-      >
-        <Heading2 className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.heading3}
-        pressed={state.isHeading3}
-        onPressedChange={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-      >
-        <Heading3 className="size-4" />
-      </RichTextEditorButton>
-
+      <ToolbarGroup actions={HEADING_ACTIONS} state={state} />
       <RichTextEditorSeparator />
-
-      <RichTextEditorButton
-        tooltip={labels.bold}
-        pressed={state.isBold}
-        onPressedChange={() => editor.chain().focus().toggleBold().run()}
-      >
-        <Bold className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.italic}
-        pressed={state.isItalic}
-        onPressedChange={() => editor.chain().focus().toggleItalic().run()}
-      >
-        <Italic className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.underline}
-        pressed={state.isUnderline}
-        onPressedChange={() => editor.chain().focus().toggleUnderline().run()}
-      >
-        <UnderlineIcon className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.strikethrough}
-        pressed={state.isStrike}
-        onPressedChange={() => editor.chain().focus().toggleStrike().run()}
-      >
-        <Strikethrough className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.code}
-        pressed={state.isCode}
-        onPressedChange={() => editor.chain().focus().toggleCode().run()}
-      >
-        <Code className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.highlight}
-        pressed={state.isHighlight}
-        onPressedChange={() => editor.chain().focus().toggleHighlight().run()}
-      >
-        <Highlighter className="size-4" />
-      </RichTextEditorButton>
-
+      <ToolbarGroup actions={MARK_ACTIONS} state={state} />
       <RichTextEditorSeparator />
-
       <RichTextEditorLinkPopover />
-
       <RichTextEditorSeparator />
-
-      <RichTextEditorButton
-        tooltip={labels.alignLeft}
-        pressed={state.isAlignLeft}
-        onPressedChange={() => editor.chain().focus().setTextAlign('left').run()}
-      >
-        <AlignLeft className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.alignCenter}
-        pressed={state.isAlignCenter}
-        onPressedChange={() => editor.chain().focus().setTextAlign('center').run()}
-      >
-        <AlignCenter className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.alignRight}
-        pressed={state.isAlignRight}
-        onPressedChange={() => editor.chain().focus().setTextAlign('right').run()}
-      >
-        <AlignRight className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.justify}
-        pressed={state.isAlignJustify}
-        onPressedChange={() => editor.chain().focus().setTextAlign('justify').run()}
-      >
-        <AlignJustify className="size-4" />
-      </RichTextEditorButton>
-
+      <ToolbarGroup actions={ALIGNMENT_ACTIONS} state={state} />
       <RichTextEditorSeparator />
-
-      <RichTextEditorButton
-        tooltip={labels.bulletList}
-        pressed={state.isBulletList}
-        onPressedChange={() => editor.chain().focus().toggleBulletList().run()}
-      >
-        <List className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.orderedList}
-        pressed={state.isOrderedList}
-        onPressedChange={() => editor.chain().focus().toggleOrderedList().run()}
-      >
-        <ListOrdered className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.blockquote}
-        pressed={state.isBlockquote}
-        onPressedChange={() => editor.chain().focus().toggleBlockquote().run()}
-      >
-        <Quote className="size-4" />
-      </RichTextEditorButton>
-      <RichTextEditorButton
-        tooltip={labels.horizontalRule}
-        onPressedChange={() => editor.chain().focus().setHorizontalRule().run()}
-      >
-        <Minus className="size-4" />
-      </RichTextEditorButton>
+      <ToolbarGroup actions={BLOCK_ACTIONS} state={state} />
     </>
   );
 };
@@ -826,69 +948,38 @@ const RichTextEditorToolbar = ({ className, children, ...props }: React.Componen
   );
 };
 
-const RichTextEditor = ({
-  value,
-  onValueChange,
-  onChange,
-  defaultValue = '',
-  placeholder = 'Write something…',
-  editable = true,
-  disabled = false,
-  onFocus,
-  onBlur,
-  className,
-  labels,
-  children,
-  ...props
-}: RichTextEditorProps) => {
-  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
-  const isEditable = editable && !disabled;
-
-  const onChangeRef = React.useRef(onValueChange ?? onChange);
-  const onFocusRef = React.useRef(onFocus);
-  const onBlurRef = React.useRef(onBlur);
-  React.useLayoutEffect(() => {
-    onChangeRef.current = onValueChange ?? onChange;
-    onFocusRef.current = onFocus;
-    onBlurRef.current = onBlur;
-  });
-
-  const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [1, 2, 3] },
-        bulletList: { keepMarks: true, keepAttributes: false },
-        orderedList: { keepMarks: true, keepAttributes: false },
-        link: {
-          openOnClick: false,
-          HTMLAttributes: {
-            class: 'text-primary underline underline-offset-2 hover:text-primary/80',
-            rel: 'noopener noreferrer',
-            target: '_blank',
-          },
-        },
-      }),
-      TextAlign.configure({ types: ['heading', 'paragraph'] }),
-      Highlight.configure({ multicolor: false }),
-      Placeholder.configure({
-        placeholder,
-        emptyEditorClass: 'is-editor-empty',
-      }),
-      SelectionHighlight,
-    ],
-    content: value ?? defaultValue,
-    editable: isEditable,
-    immediatelyRender: false,
-    onUpdate: ({ editor: e }) => onChangeRef.current?.(e.getHTML()),
-    onFocus: () => onFocusRef.current?.(),
-    onBlur: () => onBlurRef.current?.(),
-    editorProps: {
-      attributes: {
-        class: 'focus:outline-none min-h-[150px] px-3 py-2 text-base md:text-sm',
+const BASE_EXTENSIONS = [
+  StarterKit.configure({
+    heading: { levels: [1, 2, 3] },
+    bulletList: { keepMarks: true, keepAttributes: false },
+    orderedList: { keepMarks: true, keepAttributes: false },
+    link: {
+      openOnClick: false,
+      HTMLAttributes: {
+        class: 'text-primary underline underline-offset-2 hover:text-primary/80',
+        rel: 'noopener noreferrer',
+        target: '_blank',
       },
     },
-  });
+  }),
+  TextAlign.configure({ types: ['heading', 'paragraph'] }),
+  Highlight.configure({ multicolor: false }),
+];
 
+const EDITOR_PROPS = {
+  attributes: {
+    class: 'focus:outline-none min-h-[150px] px-3 py-2 text-base md:text-sm',
+  },
+};
+
+interface EditorPropSyncOptions {
+  editor: Editor | null;
+  value: string | undefined;
+  isEditable: boolean;
+  placeholder: string;
+}
+
+const useEditorPropSync = ({ editor, value, isEditable, placeholder }: EditorPropSyncOptions) => {
   React.useEffect(() => {
     if (!editor) return;
     if (value !== undefined && value !== editor.getHTML()) {
@@ -913,26 +1004,129 @@ const RichTextEditor = ({
     extension.options.placeholder = placeholder;
     editor.view.dispatch(editor.state.tr);
   }, [placeholder, editor]);
+};
 
-  if (!editor) {
-    return (
-      <div
-        data-slot="rich-text-editor"
-        className={cn('grow rounded-md border border-input bg-transparent shadow-xs', className)}
-      >
-        <div className="flex flex-wrap items-center gap-2 border-b border-border p-2">
-          {Array.from({ length: 18 }).map((_, i) => (
-            <Skeleton key={i} className="size-7 rounded" />
-          ))}
-        </div>
-        <div className="min-h-[150px] space-y-2.5 px-3 py-3">
-          <Skeleton className="h-4 w-3/4" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-        </div>
+export interface RichTextEditorProps extends Omit<React.ComponentProps<'div'>, 'onChange'> {
+  value?: string;
+  onValueChange?: (value: string) => void;
+  /** @deprecated Use `onValueChange`. */
+  onChange?: (value: string) => void;
+  defaultValue?: string;
+  placeholder?: string;
+  editable?: boolean;
+  disabled?: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  className?: string;
+  /** Override the toolbar and link text, e.g. for another language. */
+  labels?: Partial<RichTextEditorLabels>;
+  children?: React.ReactNode;
+}
+
+interface UseEditorInstanceOptions extends Pick<
+  RichTextEditorProps,
+  'value' | 'onValueChange' | 'onChange' | 'onFocus' | 'onBlur'
+> {
+  defaultValue: string;
+  placeholder: string;
+  isEditable: boolean;
+}
+
+const useEditorInstance = ({
+  value,
+  defaultValue,
+  placeholder,
+  isEditable,
+  onValueChange,
+  onChange,
+  onFocus,
+  onBlur,
+}: UseEditorInstanceOptions) => {
+  const onChangeRef = React.useRef(onValueChange ?? onChange);
+  const onFocusRef = React.useRef(onFocus);
+  const onBlurRef = React.useRef(onBlur);
+  React.useLayoutEffect(() => {
+    onChangeRef.current = onValueChange ?? onChange;
+    onFocusRef.current = onFocus;
+    onBlurRef.current = onBlur;
+  });
+
+  const editor = useEditor({
+    extensions: [
+      ...BASE_EXTENSIONS,
+      Placeholder.configure({
+        placeholder,
+        emptyEditorClass: 'is-editor-empty',
+      }),
+      SelectionHighlight,
+    ],
+    content: value ?? defaultValue,
+    editable: isEditable,
+    immediatelyRender: false,
+    onUpdate: ({ editor: e }) => onChangeRef.current?.(e.getHTML()),
+    onFocus: () => onFocusRef.current?.(),
+    onBlur: () => onBlurRef.current?.(),
+    editorProps: EDITOR_PROPS,
+  });
+
+  useEditorPropSync({ editor, value, isEditable, placeholder });
+
+  return editor;
+};
+
+interface EditorSkeletonProps {
+  className?: string;
+}
+
+const EditorSkeleton = ({ className }: EditorSkeletonProps) => {
+  return (
+    <div
+      data-slot="rich-text-editor"
+      className={cn('grow rounded-md border border-input bg-transparent shadow-xs', className)}
+    >
+      <div className="flex flex-wrap items-center gap-2 border-b border-border p-2">
+        {Array.from({ length: 18 }).map((_, i) => (
+          <Skeleton key={i} className="size-7 rounded" />
+        ))}
       </div>
-    );
-  }
+      <div className="min-h-[150px] space-y-2.5 px-3 py-3">
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-5/6" />
+      </div>
+    </div>
+  );
+};
+
+const RichTextEditor = ({
+  value,
+  onValueChange,
+  onChange,
+  defaultValue = '',
+  placeholder = 'Write something…',
+  editable = true,
+  disabled = false,
+  onFocus,
+  onBlur,
+  className,
+  labels,
+  children,
+  ...props
+}: RichTextEditorProps) => {
+  const resolvedLabels = { ...DEFAULT_LABELS, ...labels };
+  const isEditable = editable && !disabled;
+  const editor = useEditorInstance({
+    value,
+    defaultValue,
+    placeholder,
+    isEditable,
+    onValueChange,
+    onChange,
+    onFocus,
+    onBlur,
+  });
+
+  if (!editor) return <EditorSkeleton className={className} />;
 
   return (
     <RichTextEditorContext.Provider value={editor}>

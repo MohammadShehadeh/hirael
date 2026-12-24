@@ -84,8 +84,7 @@ interface PendingInvite {
   invited: string;
 }
 
-const ROLES: readonly MemberRole[] = ['Owner', 'Admin', 'Member', 'Viewer'];
-const ASSIGNABLE_ROLES = ROLES.filter((r) => r !== 'Owner');
+const assignableRoles: readonly MemberRole[] = MEMBER_ROLE_VALUES.filter((role) => role !== 'Owner');
 
 const ROLE_HINT: Record<MemberRole, string> = {
   Owner: 'Full access, including billing and deleting the workspace.',
@@ -179,7 +178,7 @@ const MembersRoleSelect = ({
   value,
   onValueChange,
   disabled,
-  roles = ASSIGNABLE_ROLES,
+  roles = assignableRoles,
   size = 'sm',
   className,
   id,
@@ -235,6 +234,19 @@ const MembersStatus = ({ status, className, ...props }: MembersStatusProps) => {
   );
 };
 
+interface MembersColumn {
+  label: string;
+  /** Hides the column on narrow screens. `MembersRow` hides the matching cell. */
+  className?: string;
+}
+
+const COLUMNS: readonly MembersColumn[] = [
+  { label: 'Member' },
+  { label: 'Role' },
+  { label: 'Status', className: 'hidden sm:table-cell' },
+  { label: 'Joined', className: 'hidden md:table-cell' },
+];
+
 type MembersTableProps = React.ComponentProps<'div'>;
 
 const MembersTable = ({ className, children, ...props }: MembersTableProps) => {
@@ -247,18 +259,11 @@ const MembersTable = ({ className, children, ...props }: MembersTableProps) => {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>
-              <span className="text-xs font-normal text-muted-foreground uppercase">Member</span>
-            </TableHead>
-            <TableHead>
-              <span className="text-xs font-normal text-muted-foreground uppercase">Role</span>
-            </TableHead>
-            <TableHead className="hidden sm:table-cell">
-              <span className="text-xs font-normal text-muted-foreground uppercase">Status</span>
-            </TableHead>
-            <TableHead className="hidden md:table-cell">
-              <span className="text-xs font-normal text-muted-foreground uppercase">Joined</span>
-            </TableHead>
+            {COLUMNS.map((column) => (
+              <TableHead key={column.label} className={column.className}>
+                <span className="text-xs font-normal text-muted-foreground uppercase">{column.label}</span>
+              </TableHead>
+            ))}
             <TableHead>
               <span className="sr-only">Actions</span>
             </TableHead>
@@ -267,6 +272,105 @@ const MembersTable = ({ className, children, ...props }: MembersTableProps) => {
         <TableBody>{children}</TableBody>
       </Table>
     </div>
+  );
+};
+
+interface MemberIdentityProps {
+  name: string;
+  email: string;
+  isYou: boolean;
+}
+
+const MemberIdentity = ({ name, email, isYou }: MemberIdentityProps) => {
+  return (
+    <span className="flex items-center gap-3">
+      <Avatar>
+        <AvatarFallback>
+          <span className="text-xs font-medium text-foreground">{initialsOf(name)}</span>
+        </AvatarFallback>
+      </Avatar>
+      <span className="flex min-w-0 flex-col">
+        <span className="flex items-center gap-1.5 truncate font-medium text-foreground">
+          {name}
+          {isYou ? <span className="text-xs text-muted-foreground uppercase">you</span> : null}
+        </span>
+        <span className="truncate text-xs text-muted-foreground">{email}</span>
+      </span>
+    </span>
+  );
+};
+
+interface MemberActionsMenuProps {
+  member: Pick<Member, 'name' | 'role' | 'status'>;
+  isRoleLocked: boolean;
+  onRoleChange?: (role: MemberRole) => void;
+  onResend?: () => void;
+  onRemove: () => void;
+}
+
+const MemberActionsMenu = ({ member, isRoleLocked, onRoleChange, onResend, onRemove }: MemberActionsMenuProps) => {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="icon" className="size-7" aria-label={`Actions for ${member.name}`} />}
+      >
+        <MoreHorizontal className="size-3.5" aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuSub>
+          <DropdownMenuSubTrigger disabled={isRoleLocked}>Change role</DropdownMenuSubTrigger>
+          <DropdownMenuSubContent>
+            <DropdownMenuRadioGroup
+              value={member.role}
+              onValueChange={(next) => {
+                if (isMemberRole(next)) onRoleChange?.(next);
+              }}
+            >
+              {assignableRoles.map((role) => (
+                <DropdownMenuRadioItem key={role} value={role}>
+                  {role}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuSubContent>
+        </DropdownMenuSub>
+        <DropdownMenuItem disabled={member.status !== 'Pending'} onClick={onResend}>
+          Resend invite
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem variant="destructive" disabled={isRoleLocked} onClick={onRemove}>
+          Remove from team
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
+
+interface RemoveMemberDialogProps {
+  memberName: string;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+}
+
+const RemoveMemberDialog = ({ memberName, isOpen, onOpenChange, onConfirm }: RemoveMemberDialogProps) => {
+  return (
+    <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+      <AlertDialogContent data-slot="members-remove-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Remove {memberName}?</AlertDialogTitle>
+          <AlertDialogDescription>
+            They lose access to the workspace right away. You can invite them again later.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep member</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onConfirm}>
+            Remove
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };
 
@@ -282,29 +386,21 @@ interface MembersRowProps {
 
 const MembersRow = ({ member, isYou = false, onRoleChange, onResend, onRemove, className }: MembersRowProps) => {
   const isOwner = member.role === 'Owner';
-  const roleLocked = isOwner || isYou;
-  const [confirmOpen, setConfirmOpen] = React.useState(false);
+  const isRoleLocked = isOwner || isYou;
+  const [isConfirmOpen, setIsConfirmOpen] = React.useState(false);
+
+  const handleRemove = () => {
+    setIsConfirmOpen(false);
+    onRemove?.();
+  };
 
   return (
     <TableRow data-slot="members-row" data-status={member.status.toLowerCase()} className={className}>
       <TableCell>
-        <span className="flex items-center gap-3">
-          <Avatar>
-            <AvatarFallback>
-              <span className="text-xs font-medium text-foreground">{initialsOf(member.name)}</span>
-            </AvatarFallback>
-          </Avatar>
-          <span className="flex min-w-0 flex-col">
-            <span className="flex items-center gap-1.5 truncate font-medium text-foreground">
-              {member.name}
-              {isYou ? <span className="text-xs text-muted-foreground uppercase">you</span> : null}
-            </span>
-            <span className="truncate text-xs text-muted-foreground">{member.email}</span>
-          </span>
-        </span>
+        <MemberIdentity name={member.name} email={member.email} isYou={isYou} />
       </TableCell>
       <TableCell>
-        {roleLocked ? (
+        {isRoleLocked ? (
           <Badge variant={isOwner ? 'secondary' : 'outline'} className="h-8">
             {member.role}
           </Badge>
@@ -319,64 +415,147 @@ const MembersRow = ({ member, isYou = false, onRoleChange, onResend, onRemove, c
         <span className="text-xs text-muted-foreground tabular-nums">{member.joined}</span>
       </TableCell>
       <TableCell className="text-end">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={<Button variant="ghost" size="icon" className="size-7" aria-label={`Actions for ${member.name}`} />}
-          >
-            <MoreHorizontal className="size-3.5" aria-hidden />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger disabled={roleLocked}>Change role</DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                <DropdownMenuRadioGroup
-                  value={member.role}
-                  onValueChange={(next) => {
-                    if (isMemberRole(next)) onRoleChange?.(next);
-                  }}
-                >
-                  {ROLES.filter((r) => r !== 'Owner').map((role) => (
-                    <DropdownMenuRadioItem key={role} value={role}>
-                      {role}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-            <DropdownMenuItem disabled={member.status !== 'Pending'} onClick={onResend}>
-              Resend invite
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" disabled={roleLocked} onClick={() => setConfirmOpen(true)}>
-              Remove from team
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-          <AlertDialogContent data-slot="members-remove-dialog">
-            <AlertDialogHeader>
-              <AlertDialogTitle>Remove {member.name}?</AlertDialogTitle>
-              <AlertDialogDescription>
-                They lose access to the workspace right away. You can invite them again later.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Keep member</AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                onClick={() => {
-                  setConfirmOpen(false);
-                  onRemove?.();
-                }}
-              >
-                Remove
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <MemberActionsMenu
+          member={member}
+          isRoleLocked={isRoleLocked}
+          onRoleChange={onRoleChange}
+          onResend={onResend}
+          onRemove={() => setIsConfirmOpen(true)}
+        />
+        <RemoveMemberDialog
+          memberName={member.name}
+          isOpen={isConfirmOpen}
+          onOpenChange={setIsConfirmOpen}
+          onConfirm={handleRemove}
+        />
       </TableCell>
     </TableRow>
   );
+};
+
+const validateInviteEmail = (candidate: string, takenEmails: ReadonlySet<string>): true | string => {
+  if (!EMAIL_RE.test(candidate)) return 'That is not an email address.';
+  if (takenEmails.has(candidate.toLowerCase())) return `${candidate} is already on the team.`;
+
+  return true;
+};
+
+interface InviteEmailsFieldProps {
+  emails: string[];
+  takenEmails: ReadonlySet<string>;
+  onEmailsChange: (emails: string[]) => void;
+  onDraftChange: (hasDraft: boolean) => void;
+}
+
+const InviteEmailsField = ({ emails, takenEmails, onEmailsChange, onDraftChange }: InviteEmailsFieldProps) => {
+  const id = React.useId();
+
+  return (
+    <Field className="gap-2">
+      <FieldLabel htmlFor={id}>Email addresses</FieldLabel>
+      <TagInput
+        value={emails}
+        onValueChange={(next) => {
+          onEmailsChange(next);
+          onDraftChange(false);
+        }}
+        validate={(candidate) => validateInviteEmail(candidate, takenEmails)}
+        commitKeys={['Enter', ',', ' ']}
+        splitOn={/[,\s]+/}
+      >
+        <TagInputContainer>
+          <TagInputTags />
+          <TagInputField
+            id={id}
+            autoComplete="off"
+            onInput={(event) => onDraftChange(event.currentTarget.value.trim() !== '')}
+            placeholder="name@hirael.com, another@hirael.com"
+          />
+        </TagInputContainer>
+        <TagInputError />
+      </TagInput>
+      <FieldDescription>
+        Press Enter, comma, or space after each address. Paste a list to add several at once.
+      </FieldDescription>
+    </Field>
+  );
+};
+
+interface InviteFormProps {
+  emails: string[];
+  hasDraft: boolean;
+  role: MemberRole;
+  existingEmails: readonly string[];
+  onEmailsChange: (emails: string[]) => void;
+  onDraftChange: (hasDraft: boolean) => void;
+  onRoleChange: (role: MemberRole) => void;
+  onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
+  onCancel: () => void;
+}
+
+const InviteForm = ({
+  emails,
+  hasDraft,
+  role,
+  existingEmails,
+  onEmailsChange,
+  onDraftChange,
+  onRoleChange,
+  onSubmit,
+  onCancel,
+}: InviteFormProps) => {
+  const roleId = React.useId();
+  const takenEmails = new Set(existingEmails.map((email) => email.toLowerCase()));
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-5">
+      <DialogHeader>
+        <DialogTitle>Invite people</DialogTitle>
+        <DialogDescription>They get an email with a link that works for 7 days.</DialogDescription>
+      </DialogHeader>
+
+      <FieldGroup className="gap-5">
+        <InviteEmailsField
+          emails={emails}
+          takenEmails={takenEmails}
+          onEmailsChange={onEmailsChange}
+          onDraftChange={onDraftChange}
+        />
+
+        <Field className="gap-2">
+          <FieldLabel htmlFor={roleId}>Role</FieldLabel>
+          <MembersRoleSelect id={roleId} value={role} onValueChange={onRoleChange} size="default" className="w-full" />
+          <FieldDescription>{ROLE_HINT[role]}</FieldDescription>
+        </Field>
+      </FieldGroup>
+
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={emails.length === 0 && !hasDraft}>
+          <MailPlus className="size-3.5" aria-hidden />
+          {emails.length > 1 ? `Send ${emails.length} invites` : 'Send invite'}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+};
+
+const useInviteFormState = (defaultRole: MemberRole) => {
+  const [emails, setEmails] = React.useState<string[]>([]);
+  // A typed address only becomes a tag on Enter, comma, space or blur, so the send button
+  // stays usable while one is pending: its click blurs the field and commits it first.
+  const [hasDraft, setHasDraft] = React.useState(false);
+  const [role, setRole] = React.useState<MemberRole>(defaultRole);
+
+  const reset = () => {
+    setEmails([]);
+    setHasDraft(false);
+    setRole(defaultRole);
+  };
+
+  return { emails, hasDraft, role, setEmails, setHasDraft, setRole, reset };
 };
 
 interface MembersInviteDialogProps {
@@ -395,45 +574,23 @@ const MembersInviteDialog = ({
   defaultRole = 'Member',
   trigger,
 }: MembersInviteDialogProps) => {
-  const [open, setOpen] = React.useState(false);
-  const [emails, setEmails] = React.useState<string[]>([]);
-  // A typed address only becomes a tag on Enter, comma, space or blur, so the send button
-  // stays usable while one is pending: its click blurs the field and commits it first.
-  const [hasDraft, setHasDraft] = React.useState(false);
-  const [role, setRole] = React.useState<MemberRole>(defaultRole);
-  const roleId = React.useId();
-  const emailsId = React.useId();
-
-  const taken = new Set(existingEmails.map((e) => e.toLowerCase()));
-
-  const validate = (candidate: string) => {
-    if (!EMAIL_RE.test(candidate)) return 'That is not an email address.';
-    if (taken.has(candidate.toLowerCase())) {
-      return `${candidate} is already on the team.`;
-    }
-
-    return true as const;
-  };
-
-  const reset = () => {
-    setEmails([]);
-    setHasDraft(false);
-    setRole(defaultRole);
-  };
+  const [isOpen, setIsOpen] = React.useState(false);
+  const { emails, hasDraft, role, setEmails, setHasDraft, setRole, reset } = useInviteFormState(defaultRole);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (emails.length === 0) return;
+
     onInvite?.(emails, role);
-    setOpen(false);
+    setIsOpen(false);
     reset();
   };
 
   return (
     <Dialog
-      open={open}
+      open={isOpen}
       onOpenChange={(next) => {
-        setOpen(next);
+        setIsOpen(next);
         if (!next) reset();
       }}
     >
@@ -448,58 +605,17 @@ const MembersInviteDialog = ({
         }
       />
       <DialogContent data-slot="members-invite-dialog" className="sm:max-w-md">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-          <DialogHeader>
-            <DialogTitle>Invite people</DialogTitle>
-            <DialogDescription>They get an email with a link that works for 7 days.</DialogDescription>
-          </DialogHeader>
-
-          <FieldGroup className="gap-5">
-            <Field className="gap-2">
-              <FieldLabel htmlFor={emailsId}>Email addresses</FieldLabel>
-              <TagInput
-                value={emails}
-                onValueChange={(next) => {
-                  setEmails(next);
-                  setHasDraft(false);
-                }}
-                validate={validate}
-                commitKeys={['Enter', ',', ' ']}
-                splitOn={/[,\s]+/}
-              >
-                <TagInputContainer>
-                  <TagInputTags />
-                  <TagInputField
-                    id={emailsId}
-                    autoComplete="off"
-                    onInput={(event) => setHasDraft(event.currentTarget.value.trim() !== '')}
-                    placeholder="name@hirael.com, another@hirael.com"
-                  />
-                </TagInputContainer>
-                <TagInputError />
-              </TagInput>
-              <FieldDescription>
-                Press Enter, comma, or space after each address. Paste a list to add several at once.
-              </FieldDescription>
-            </Field>
-
-            <Field className="gap-2">
-              <FieldLabel htmlFor={roleId}>Role</FieldLabel>
-              <MembersRoleSelect id={roleId} value={role} onValueChange={setRole} size="default" className="w-full" />
-              <FieldDescription>{ROLE_HINT[role]}</FieldDescription>
-            </Field>
-          </FieldGroup>
-
-          <DialogFooter>
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={emails.length === 0 && !hasDraft}>
-              <MailPlus className="size-3.5" aria-hidden />
-              {emails.length > 1 ? `Send ${emails.length} invites` : 'Send invite'}
-            </Button>
-          </DialogFooter>
-        </form>
+        <InviteForm
+          emails={emails}
+          hasDraft={hasDraft}
+          role={role}
+          existingEmails={existingEmails}
+          onEmailsChange={setEmails}
+          onDraftChange={setHasDraft}
+          onRoleChange={setRole}
+          onSubmit={handleSubmit}
+          onCancel={() => setIsOpen(false)}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -524,6 +640,31 @@ const MembersPending = ({ count, className, children, ...props }: MembersPending
       </div>
       <ul className="divide-y divide-border">{children}</ul>
     </section>
+  );
+};
+
+interface RevokeInviteDialogProps {
+  email: string;
+  onRevoke?: () => void;
+}
+
+const RevokeInviteDialog = ({ email, onRevoke }: RevokeInviteDialogProps) => {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>Revoke</AlertDialogTrigger>
+      <AlertDialogContent data-slot="members-revoke-dialog">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Revoke the invite for {email}?</AlertDialogTitle>
+          <AlertDialogDescription>The link in their email stops working.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Keep invite</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onRevoke}>
+            Revoke
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };
 
@@ -576,21 +717,7 @@ const MembersPendingItem = ({
             'Resend'
           )}
         </Button>
-        <AlertDialog>
-          <AlertDialogTrigger render={<Button type="button" variant="ghost" size="sm" />}>Revoke</AlertDialogTrigger>
-          <AlertDialogContent data-slot="members-revoke-dialog">
-            <AlertDialogHeader>
-              <AlertDialogTitle>Revoke the invite for {invite.email}?</AlertDialogTitle>
-              <AlertDialogDescription>The link in their email stops working.</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Keep invite</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" onClick={onRevoke}>
-                Revoke
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <RevokeInviteDialog email={invite.email} onRevoke={onRevoke} />
       </span>
     </li>
   );
@@ -621,23 +748,6 @@ const MembersEmpty = ({
       {action ? <EmptyContent>{action}</EmptyContent> : null}
     </Empty>
   );
-};
-
-export {
-  Members,
-  MembersHeader,
-  MembersInviteDialog,
-  MembersTable,
-  MembersRow,
-  MembersRoleSelect,
-  MembersStatus,
-  MembersPending,
-  MembersPendingItem,
-  MembersEmpty,
-  type Member,
-  type MemberRole,
-  type MemberStatus,
-  type PendingInvite,
 };
 
 const MEMBERS: readonly Member[] = [
@@ -703,48 +813,133 @@ const PENDING: readonly PendingInvite[] = [
 
 const CURRENT_USER_ID = 'm1';
 
+const searchMembers = (members: readonly Member[], query: string): readonly Member[] => {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return members;
+
+  return members.filter(
+    (member) =>
+      member.name.toLowerCase().includes(needle) ||
+      member.email.toLowerCase().includes(needle) ||
+      member.role.toLowerCase().includes(needle),
+  );
+};
+
+const toPendingInvites = (emails: readonly string[], role: MemberRole): PendingInvite[] => {
+  return emails.map((email, index) => ({
+    id: `p-${Date.now()}-${index}`,
+    email,
+    role,
+    invited: 'just now',
+  }));
+};
+
+interface MemberSearchProps {
+  ref: React.Ref<HTMLInputElement>;
+  query: string;
+  onQueryChange: (query: string) => void;
+}
+
+const MemberSearch = ({ ref, query, onQueryChange }: MemberSearchProps) => {
+  return (
+    <InputGroup className="h-8 w-full sm:w-56">
+      <InputGroupAddon align="inline-start">
+        <Search className="size-3.5" aria-hidden />
+      </InputGroupAddon>
+      <InputGroupInput
+        ref={ref}
+        type="search"
+        placeholder="Search members…"
+        aria-label="Search members"
+        value={query}
+        onChange={(event) => onQueryChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !query) return;
+
+          event.preventDefault();
+          onQueryChange('');
+        }}
+      />
+    </InputGroup>
+  );
+};
+
+interface NoMatchingMembersProps {
+  query: string;
+  onClear: () => void;
+}
+
+const NoMatchingMembers = ({ query, onClear }: NoMatchingMembersProps) => {
+  return (
+    <MembersEmpty
+      className={SWAP}
+      title="No matching members"
+      description={
+        <>
+          Nothing matched <span className="text-foreground">&ldquo;{query}&rdquo;</span>. Try a name, an email, or a
+          role.
+        </>
+      }
+      action={
+        <Button type="button" variant="outline" size="sm" onClick={onClear}>
+          Clear search
+        </Button>
+      }
+    />
+  );
+};
+
+interface PendingInvitesProps {
+  invites: readonly PendingInvite[];
+  onRevoke: (id: string) => void;
+}
+
+const PendingInvites = ({ invites, onRevoke }: PendingInvitesProps) => {
+  const [resentIds, setResentIds] = React.useState<ReadonlySet<string>>(new Set());
+
+  if (invites.length === 0) return null;
+
+  const handleResend = (id: string) => setResentIds((ids) => new Set(ids).add(id));
+
+  return (
+    <MembersPending count={invites.length} style={stagger(2)} className={ENTER}>
+      {invites.map((invite) => (
+        <MembersPendingItem
+          key={invite.id}
+          invite={invite}
+          className={cn(invite.invited === 'just now' && SWAP)}
+          resent={resentIds.has(invite.id)}
+          onResend={() => handleResend(invite.id)}
+          onRevoke={() => onRevoke(invite.id)}
+        />
+      ))}
+    </MembersPending>
+  );
+};
+
 const Members01 = () => {
   const [members, setMembers] = React.useState<readonly Member[]>(MEMBERS);
   const [pending, setPending] = React.useState<readonly PendingInvite[]>(PENDING);
   const [query, setQuery] = React.useState('');
-  const [resent, setResent] = React.useState<ReadonlySet<string>>(new Set());
   const searchRef = React.useRef<HTMLInputElement>(null);
 
-  const q = query.trim().toLowerCase();
-  const visible = q
-    ? members.filter(
-        (m) =>
-          m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q) || m.role.toLowerCase().includes(q),
-      )
-    : members;
-
+  const visible = searchMembers(members, query);
   const existingEmails = [...members.map((m) => m.email), ...pending.map((p) => p.email)];
 
-  const setRole = (id: string, role: MemberRole) =>
+  const handleRoleChange = (id: string, role: MemberRole) =>
     setMembers((list) => list.map((m) => (m.id === id ? { ...m, role } : m)));
 
-  const remove = (id: string) => setMembers((list) => list.filter((m) => m.id !== id));
+  const handleRemove = (id: string) => setMembers((list) => list.filter((m) => m.id !== id));
 
-  const resend = (id: string) =>
-    setResent((set) => {
-      const next = new Set(set);
-      next.add(id);
-
-      return next;
-    });
-
-  const revoke = (id: string) => setPending((list) => list.filter((p) => p.id !== id));
+  const handleRevoke = (id: string) => setPending((list) => list.filter((p) => p.id !== id));
 
   const handleInvite = (emails: string[], role: MemberRole) =>
-    setPending((list) => [
-      ...emails.map((email, i) => ({
-        id: `p-${Date.now()}-${i}`,
-        email,
-        role,
-        invited: 'just now',
-      })),
-      ...list,
-    ]);
+    setPending((list) => [...toPendingInvites(emails, role), ...list]);
+
+  const handleClearSearch = () => {
+    setQuery('');
+    searchRef.current?.focus();
+  };
 
   return (
     <section data-slot="members-01-block" className="min-h-svh w-full bg-background">
@@ -756,51 +951,12 @@ const Members01 = () => {
             description="Everyone with access to the Hirael workspace."
             className={ENTER}
           >
-            <InputGroup className="h-8 w-full sm:w-56">
-              <InputGroupAddon align="inline-start">
-                <Search className="size-3.5" aria-hidden />
-              </InputGroupAddon>
-              <InputGroupInput
-                ref={searchRef}
-                type="search"
-                placeholder="Search members…"
-                aria-label="Search members"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Escape' || !query) return;
-                  e.preventDefault();
-                  setQuery('');
-                }}
-              />
-            </InputGroup>
+            <MemberSearch ref={searchRef} query={query} onQueryChange={setQuery} />
             <MembersInviteDialog onInvite={handleInvite} existingEmails={existingEmails} />
           </MembersHeader>
 
           {visible.length === 0 ? (
-            <MembersEmpty
-              className={SWAP}
-              title="No matching members"
-              description={
-                <>
-                  Nothing matched <span className="text-foreground">&ldquo;{query.trim()}&rdquo;</span>. Try a name, an
-                  email, or a role.
-                </>
-              }
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setQuery('');
-                    searchRef.current?.focus();
-                  }}
-                >
-                  Clear search
-                </Button>
-              }
-            />
+            <NoMatchingMembers query={query.trim()} onClear={handleClearSearch} />
           ) : (
             <MembersTable style={stagger(1)} className={ENTER}>
               {visible.map((m) => (
@@ -808,31 +964,35 @@ const Members01 = () => {
                   key={m.id}
                   member={m}
                   isYou={m.id === CURRENT_USER_ID}
-                  onRoleChange={(role) => setRole(m.id, role)}
-                  onRemove={() => remove(m.id)}
+                  onRoleChange={(role) => handleRoleChange(m.id, role)}
+                  onRemove={() => handleRemove(m.id)}
                 />
               ))}
             </MembersTable>
           )}
 
-          {pending.length > 0 ? (
-            <MembersPending count={pending.length} style={stagger(2)} className={ENTER}>
-              {pending.map((p) => (
-                <MembersPendingItem
-                  key={p.id}
-                  invite={p}
-                  className={cn(p.invited === 'just now' && SWAP)}
-                  resent={resent.has(p.id)}
-                  onResend={() => resend(p.id)}
-                  onRevoke={() => revoke(p.id)}
-                />
-              ))}
-            </MembersPending>
-          ) : null}
+          <PendingInvites invites={pending} onRevoke={handleRevoke} />
         </Members>
       </div>
     </section>
   );
+};
+
+export {
+  Members,
+  MembersHeader,
+  MembersInviteDialog,
+  MembersTable,
+  MembersRow,
+  MembersRoleSelect,
+  MembersStatus,
+  MembersPending,
+  MembersPendingItem,
+  MembersEmpty,
+  type Member,
+  type MemberRole,
+  type MemberStatus,
+  type PendingInvite,
 };
 
 export default Members01;

@@ -620,6 +620,12 @@ const TABS: StatusTab[] = [
   { value: 'closed', label: 'Closed' },
 ];
 
+const EMPTY_TITLE: Record<Status, string> = {
+  open: 'Inbox zero',
+  snoozed: 'Nothing snoozed',
+  closed: 'Nothing closed',
+};
+
 const SNOOZE_OPTIONS = [
   { label: 'Later today', until: 'Today 17:00' },
   { label: 'Tomorrow', until: 'Tomorrow 09:00' },
@@ -897,7 +903,12 @@ const toMinutes = (time: string) => {
   return hours * 60 + minutes;
 };
 
-const authorName = (author: Assignee | undefined) => (author === 'me' ? 'You' : author ? TEAM[author].name : '');
+const authorName = (author: Assignee | undefined) => {
+  if (!author) return '';
+  if (author === 'me') return 'You';
+
+  return TEAM[author].name;
+};
 
 type Row =
   | { type: 'day'; key: string; label: string }
@@ -1205,9 +1216,7 @@ const Chat04 = () => {
               {visible.length === 0 ? (
                 <Empty key={`${tab}-${filter}`} className={SWAP}>
                   <EmptyHeader>
-                    <EmptyTitle>
-                      {tab === 'open' ? 'Inbox zero' : tab === 'snoozed' ? 'Nothing snoozed' : 'Nothing closed'}
-                    </EmptyTitle>
+                    <EmptyTitle>{EMPTY_TITLE[tab]}</EmptyTitle>
                     <EmptyDescription>
                       {filter === 'all'
                         ? 'New conversations land in Open.'
@@ -1355,7 +1364,8 @@ const Chat04 = () => {
                             <Lock aria-hidden className="size-3" />
                             Internal note, {authorName(row.author)}
                           </ChatMessageSender>
-                        ) : own ? (
+                        ) : null}
+                        {row.kind !== 'note' && own ? (
                           <ChatMessageSender>{authorName(row.author)}</ChatMessageSender>
                         ) : null}
                         {row.entries.map((entry) => (

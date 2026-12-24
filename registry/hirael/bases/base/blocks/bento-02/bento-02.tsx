@@ -131,6 +131,22 @@ const describeMove = (step: number, before: Locations) => {
   return `${name} moved to ${move.to}`;
 };
 
+interface FollowStatusProps {
+  followed?: Pick<Person, 'name'> | null;
+  section?: string | null;
+}
+
+const FollowStatus = ({ followed, section }: FollowStatusProps) => {
+  if (!followed) return 'Not following anyone.';
+  if (!section) return <>{followed.name} is not in the doc right now.</>;
+
+  return (
+    <>
+      Following <span className="text-foreground">{followed.name}</span> in {section}.
+    </>
+  );
+};
+
 const PresenceTile = (props: TileProps) => {
   const [presence, setPresence] = React.useState({ step: 0, locations: INITIAL_LOCATIONS, last: '' });
   const [following, setFollowing] = React.useState<string | null>(null);
@@ -231,17 +247,7 @@ const PresenceTile = (props: TileProps) => {
         </ol>
 
         <p className="text-sm text-muted-foreground">
-          {followed ? (
-            followedSection ? (
-              <>
-                Following <span className="text-foreground">{followed.name}</span> in {followedSection}.
-              </>
-            ) : (
-              <>{followed.name} is not in the doc right now.</>
-            )
-          ) : (
-            'Not following anyone.'
-          )}
+          <FollowStatus followed={followed} section={followedSection} />
         </p>
       </div>
     </BentoTile>
@@ -610,16 +616,20 @@ const perDay = (scope: Scope, delivery: Delivery) => {
   return events;
 };
 
+const describeNotifications = (scope: Scope, delivery: Delivery) => {
+  if (scope === 'none') return 'You will only see updates when you open the app.';
+  const eventNoun = scope === 'all' ? 'updates' : 'mentions and replies';
+
+  return `${DAILY_EVENTS[scope]} ${eventNoun} on a typical day, ${DELIVERY_PHRASE[delivery]}.`;
+};
+
 const NotificationPrefs = (props: TileProps) => {
   const [scope, setScope] = React.useState<Scope>('mentions');
   const [delivery, setDelivery] = React.useState<Delivery>('instant');
   const [weekends, setWeekends] = React.useState(true);
 
   const weekly = perDay(scope, delivery) * (weekends ? 5 : 7);
-  const summary =
-    scope === 'none'
-      ? 'You will only see updates when you open the app.'
-      : `${DAILY_EVENTS[scope]} ${scope === 'all' ? 'updates' : 'mentions and replies'} on a typical day, ${DELIVERY_PHRASE[delivery]}.`;
+  const summary = describeNotifications(scope, delivery);
 
   return (
     <BentoTile

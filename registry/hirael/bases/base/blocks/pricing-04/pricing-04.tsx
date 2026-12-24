@@ -52,6 +52,26 @@ const TIERS = [
 
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 
+interface BillingNoteProps {
+  /** The monthly price under the chosen billing period. */
+  price: number;
+  billing: Billing;
+}
+
+const BillingNote = ({ price, billing }: BillingNoteProps) => {
+  if (price === 0) return 'No card needed';
+  if (billing !== 'yearly') return 'Billed monthly';
+
+  return (
+    <>
+      <span dir="ltr" className="tabular-nums">
+        {money.format(price * 12)}
+      </span>{' '}
+      billed once a year
+    </>
+  );
+};
+
 const Pricing04 = () => {
   const [billing, setBilling] = React.useState<Billing>('monthly');
 
@@ -122,18 +142,7 @@ const Pricing04 = () => {
                     <span className="text-sm text-muted-foreground">/ month</span>
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    {price === 0 ? (
-                      'No card needed'
-                    ) : billing === 'yearly' ? (
-                      <>
-                        <span dir="ltr" className="tabular-nums">
-                          {money.format(price * 12)}
-                        </span>{' '}
-                        billed once a year
-                      </>
-                    ) : (
-                      'Billed monthly'
-                    )}
+                    <BillingNote price={price} billing={billing} />
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">{tier.tagline}</p>

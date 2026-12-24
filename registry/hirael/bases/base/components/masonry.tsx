@@ -39,6 +39,24 @@ const sameAssignment = (a: number[][] | null, b: number[][]) => {
   return true;
 };
 
+interface MasonryCellProps {
+  index: number;
+  onTrack: (index: number, node: HTMLDivElement | null) => (() => void) | undefined;
+  children: React.ReactNode;
+}
+
+// Its own component so the ref callback only changes when the item's index does.
+const MasonryCell = ({ index, onTrack, children }: MasonryCellProps) => (
+  <div
+    ref={(node) => onTrack(index, node)}
+    data-slot="masonry-item-wrapper"
+    data-masonry-index={index}
+    className="min-w-0"
+  >
+    {children}
+  </div>
+);
+
 const Masonry = ({
   columns = { base: 1, sm: 2, lg: 3 },
   gap = 16,
@@ -181,24 +199,6 @@ const Masonry = ({
     </div>
   );
 };
-
-interface MasonryCellProps {
-  index: number;
-  onTrack: (index: number, node: HTMLDivElement | null) => (() => void) | undefined;
-  children: React.ReactNode;
-}
-
-// Its own component so the ref callback only changes when the item's index does.
-const MasonryCell = ({ index, onTrack, children }: MasonryCellProps) => (
-  <div
-    ref={(node) => onTrack(index, node)}
-    data-slot="masonry-item-wrapper"
-    data-masonry-index={index}
-    className="min-w-0"
-  >
-    {children}
-  </div>
-);
 
 const MasonryItem = ({ className, ...props }: React.ComponentProps<'div'>) => {
   return <div data-slot="masonry-item" className={cn('min-w-0', className)} {...props} />;

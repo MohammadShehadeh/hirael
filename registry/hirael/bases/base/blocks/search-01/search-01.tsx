@@ -140,8 +140,6 @@ const SearchFilterChip = ({ onRemove, removeLabel, className, children, ...props
   );
 };
 
-export { SearchHighlight, SearchFacet, SearchFacetLegend, SearchFacetOption, SearchFacetCount, SearchFilterChip };
-
 const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)]';
 const ENTER = `animate-in fade-in slide-in-from-bottom-4 duration-500 ${EASE} fill-mode-both motion-reduce:animate-none`;
 const SWAP = `animate-in fade-in slide-in-from-bottom-2 duration-300 ${EASE} fill-mode-both motion-reduce:animate-none`;
@@ -149,17 +147,42 @@ const SWAP = `animate-in fade-in slide-in-from-bottom-2 duration-300 ${EASE} fil
 const stagger = (index: number, step = 60): React.CSSProperties => ({ animationDelay: `${index * step}ms` });
 
 // A fixed "today" keeps relative dates identical on the server and in the browser.
-const TODAY = Date.UTC(2026, 8, 24);
+const today = Date.UTC(2026, 8, 24);
 const DAY = 86_400_000;
 
-type DocType = 'doc' | 'guide' | 'api' | 'changelog';
-type Area = 'auth' | 'billing' | 'webhooks' | 'storage' | 'cli';
-const UPDATED_RANGE_VALUES = ['any', 'week', 'month'] as const;
+const DOC_TYPES = ['doc', 'guide', 'api', 'changelog'] as const;
 
-type UpdatedRange = (typeof UPDATED_RANGE_VALUES)[number];
+type DocType = (typeof DOC_TYPES)[number];
 
-const isUpdatedRange = (value: unknown): value is UpdatedRange =>
-  UPDATED_RANGE_VALUES.some((option) => option === value);
+const TYPE_LABEL: Record<DocType, string> = {
+  doc: 'Doc',
+  guide: 'Guide',
+  api: 'API reference',
+  changelog: 'Changelog',
+};
+
+const AREAS = ['auth', 'billing', 'webhooks', 'storage', 'cli'] as const;
+
+type Area = (typeof AREAS)[number];
+
+const AREA_LABEL: Record<Area, string> = {
+  auth: 'Authentication',
+  billing: 'Billing',
+  webhooks: 'Webhooks',
+  storage: 'Storage',
+  cli: 'CLI',
+};
+
+const RANGES = [
+  { value: 'any', label: 'Any time', days: Infinity },
+  { value: 'week', label: 'Past week', days: 7 },
+  { value: 'month', label: 'Past month', days: 30 },
+] as const;
+
+type UpdatedRange = (typeof RANGES)[number]['value'];
+
+const isUpdatedRange = (value: unknown): value is UpdatedRange => RANGES.some((option) => option.value === value);
+
 const SORT_VALUES = ['relevance', 'newest'] as const;
 
 type Sort = (typeof SORT_VALUES)[number];
@@ -175,47 +198,6 @@ interface DocRecord {
   /** ISO date of the last edit. */
   updated: string;
 }
-
-interface DocTypeOption {
-  value: DocType;
-  label: string;
-}
-
-const TYPES: readonly DocTypeOption[] = [
-  { value: 'doc', label: 'Doc' },
-  { value: 'guide', label: 'Guide' },
-  { value: 'api', label: 'API reference' },
-  { value: 'changelog', label: 'Changelog' },
-];
-
-interface AreaOption {
-  value: Area;
-  label: string;
-}
-
-const AREAS: readonly AreaOption[] = [
-  { value: 'auth', label: 'Authentication' },
-  { value: 'billing', label: 'Billing' },
-  { value: 'webhooks', label: 'Webhooks' },
-  { value: 'storage', label: 'Storage' },
-  { value: 'cli', label: 'CLI' },
-];
-
-interface UpdatedRangeOption {
-  value: UpdatedRange;
-  label: string;
-  days: number;
-}
-
-const RANGES: readonly UpdatedRangeOption[] = [
-  { value: 'any', label: 'Any time', days: Infinity },
-  { value: 'week', label: 'Past week', days: 7 },
-  { value: 'month', label: 'Past month', days: 30 },
-];
-
-// fromEntries types its keys as string; TYPES and AREAS list every value.
-const TYPE_LABEL = Object.fromEntries(TYPES.map((type) => [type.value, type.label])) as Record<DocType, string>;
-const AREA_LABEL = Object.fromEntries(AREAS.map((area) => [area.value, area.label])) as Record<Area, string>;
 
 const RECORDS: readonly DocRecord[] = [
   {
@@ -445,7 +427,7 @@ const RECORDS: readonly DocRecord[] = [
   },
 ];
 
-const daysAgo = (date: string) => Math.round((TODAY - Date.parse(date)) / DAY);
+const daysAgo = (date: string) => Math.round((today - Date.parse(date)) / DAY);
 
 const shortDate = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 
@@ -494,101 +476,15 @@ const passes = (record: DocRecord, filters: Filters, skip?: FacetKey) => {
 const toggle = <T,>(list: readonly T[], value: T) =>
   list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 
-interface FacetPanelProps {
-  matches: readonly DocRecord[];
-  filters: Filters;
-  onToggleType: (value: DocType) => void;
-  onToggleArea: (value: Area) => void;
-  onUpdatedChange: (value: UpdatedRange) => void;
-}
-
-const FacetPanel = ({ matches, filters, onToggleType, onToggleArea, onUpdatedChange }: FacetPanelProps) => {
-  // Each group counts against the other groups' filters, so a count is what you get by ticking that box.
-  const countFor = (skip: FacetKey, test: (record: DocRecord) => boolean) =>
-    matches.filter((record) => passes(record, filters, skip) && test(record)).length;
-
-  return (
-    <div data-slot="search-facets" className="flex flex-col gap-7">
-      <SearchFacet>
-        <SearchFacetLegend>Type</SearchFacetLegend>
-        {TYPES.map((type) => {
-          const checked = filters.types.includes(type.value);
-          const count = countFor('types', (record) => record.type === type.value);
-
-          return (
-            <SearchFacetOption key={type.value}>
-              <Checkbox
-                checked={checked}
-                disabled={count === 0 && !checked}
-                onCheckedChange={() => onToggleType(type.value)}
-              />
-              {type.label}
-              <SearchFacetCount>{count}</SearchFacetCount>
-            </SearchFacetOption>
-          );
-        })}
-      </SearchFacet>
-
-      <SearchFacet>
-        <SearchFacetLegend>Product area</SearchFacetLegend>
-        {AREAS.map((area) => {
-          const checked = filters.areas.includes(area.value);
-          const count = countFor('areas', (record) => record.area === area.value);
-
-          return (
-            <SearchFacetOption key={area.value}>
-              <Checkbox
-                checked={checked}
-                disabled={count === 0 && !checked}
-                onCheckedChange={() => onToggleArea(area.value)}
-              />
-              {area.label}
-              <SearchFacetCount>{count}</SearchFacetCount>
-            </SearchFacetOption>
-          );
-        })}
-      </SearchFacet>
-
-      <SearchFacet>
-        <SearchFacetLegend>Updated</SearchFacetLegend>
-        <RadioGroup
-          value={filters.updated}
-          onValueChange={(value) => {
-            if (isUpdatedRange(value)) onUpdatedChange(value);
-          }}
-          aria-label="Updated"
-        >
-          <div className="flex flex-col gap-1">
-            {RANGES.map((range) => (
-              <SearchFacetOption key={range.value}>
-                <RadioGroupItem value={range.value} />
-                {range.label}
-                <SearchFacetCount>
-                  {countFor('updated', (record) => daysAgo(record.updated) <= range.days)}
-                </SearchFacetCount>
-              </SearchFacetOption>
-            ))}
-          </div>
-        </RadioGroup>
-      </SearchFacet>
-    </div>
-  );
-};
-
 const NO_FILTERS: Filters = { types: [], areas: [], updated: 'any' };
 
-const Search01 = () => {
-  const [query, setQuery] = React.useState('webhook');
-  const [filters, setFilters] = React.useState<Filters>(NO_FILTERS);
-  const [sort, setSort] = React.useState<Sort>('relevance');
-  const [filtersOpen, setFiltersOpen] = React.useState(false);
+const searchRecords = (terms: readonly string[]) =>
+  RECORDS.map((record) => ({ record, score: scoreRecord(record, terms) })).filter((entry) => entry.score >= 0);
 
-  const terms = tokenize(query);
-  const scored = RECORDS.map((record) => ({ record, score: scoreRecord(record, terms) })).filter(
-    (entry) => entry.score >= 0,
-  );
-  const matches = scored.map((entry) => entry.record);
-  const results = scored
+type ScoredRecord = ReturnType<typeof searchRecords>[number];
+
+const listResults = (scored: readonly ScoredRecord[], filters: Filters, sort: Sort) =>
+  scored
     .filter((entry) => passes(entry.record, filters))
     .sort((a, b) =>
       sort === 'relevance' && a.score !== b.score
@@ -597,223 +493,392 @@ const Search01 = () => {
     )
     .map((entry) => entry.record);
 
-  const activeCount = filters.types.length + filters.areas.length + (filters.updated === 'any' ? 0 : 1);
-  const updatedLabel = RANGES.find((range) => range.value === filters.updated)?.label;
+// Each group counts against the other groups' filters, so a count is what you get by ticking that box.
+const countFor = (
+  matches: readonly DocRecord[],
+  filters: Filters,
+  skip: FacetKey,
+  test: (record: DocRecord) => boolean,
+) => matches.filter((record) => passes(record, filters, skip) && test(record)).length;
+
+const useFacets = () => {
+  const [filters, setFilters] = React.useState<Filters>(NO_FILTERS);
 
   const toggleType = (value: DocType) => setFilters((current) => ({ ...current, types: toggle(current.types, value) }));
   const toggleArea = (value: Area) => setFilters((current) => ({ ...current, areas: toggle(current.areas, value) }));
   const changeUpdated = (value: UpdatedRange) => setFilters((current) => ({ ...current, updated: value }));
-  const handleClearAll = () => setFilters(NO_FILTERS);
+  const clear = () => setFilters(NO_FILTERS);
 
-  const facetProps: FacetPanelProps = {
-    matches,
-    filters,
-    onToggleType: toggleType,
-    onToggleArea: toggleArea,
-    onUpdatedChange: changeUpdated,
+  const activeCount = filters.types.length + filters.areas.length + (filters.updated === 'any' ? 0 : 1);
+
+  return { filters, activeCount, toggleType, toggleArea, changeUpdated, clear };
+};
+
+type Facets = ReturnType<typeof useFacets>;
+
+type FacetSelection = Pick<Facets, 'filters' | 'toggleType' | 'toggleArea' | 'changeUpdated'>;
+
+interface FacetCheckboxProps {
+  label: string;
+  count: number;
+  isChecked: boolean;
+  onToggle: () => void;
+}
+
+const FacetCheckbox = ({ label, count, isChecked, onToggle }: FacetCheckboxProps) => (
+  <SearchFacetOption>
+    <Checkbox checked={isChecked} disabled={count === 0 && !isChecked} onCheckedChange={onToggle} />
+    {label}
+    <SearchFacetCount>{count}</SearchFacetCount>
+  </SearchFacetOption>
+);
+
+interface UpdatedFacetProps {
+  matches: readonly DocRecord[];
+  filters: Filters;
+  onUpdatedChange: (value: UpdatedRange) => void;
+}
+
+const UpdatedFacet = ({ matches, filters, onUpdatedChange }: UpdatedFacetProps) => (
+  <SearchFacet>
+    <SearchFacetLegend>Updated</SearchFacetLegend>
+    <RadioGroup
+      value={filters.updated}
+      onValueChange={(value) => {
+        if (isUpdatedRange(value)) onUpdatedChange(value);
+      }}
+      aria-label="Updated"
+    >
+      <div className="flex flex-col gap-1">
+        {RANGES.map((range) => (
+          <SearchFacetOption key={range.value}>
+            <RadioGroupItem value={range.value} />
+            {range.label}
+            <SearchFacetCount>
+              {countFor(matches, filters, 'updated', (record) => daysAgo(record.updated) <= range.days)}
+            </SearchFacetCount>
+          </SearchFacetOption>
+        ))}
+      </div>
+    </RadioGroup>
+  </SearchFacet>
+);
+
+interface FacetPanelProps {
+  matches: readonly DocRecord[];
+  facets: FacetSelection;
+}
+
+const FacetPanel = ({ matches, facets }: FacetPanelProps) => {
+  const { filters, toggleType, toggleArea, changeUpdated } = facets;
+
+  return (
+    <div data-slot="search-facets" className="flex flex-col gap-7">
+      <SearchFacet>
+        <SearchFacetLegend>Type</SearchFacetLegend>
+        {DOC_TYPES.map((type) => (
+          <FacetCheckbox
+            key={type}
+            label={TYPE_LABEL[type]}
+            count={countFor(matches, filters, 'types', (record) => record.type === type)}
+            isChecked={filters.types.includes(type)}
+            onToggle={() => toggleType(type)}
+          />
+        ))}
+      </SearchFacet>
+
+      <SearchFacet>
+        <SearchFacetLegend>Product area</SearchFacetLegend>
+        {AREAS.map((area) => (
+          <FacetCheckbox
+            key={area}
+            label={AREA_LABEL[area]}
+            count={countFor(matches, filters, 'areas', (record) => record.area === area)}
+            isChecked={filters.areas.includes(area)}
+            onToggle={() => toggleArea(area)}
+          />
+        ))}
+      </SearchFacet>
+
+      <UpdatedFacet matches={matches} filters={filters} onUpdatedChange={changeUpdated} />
+    </div>
+  );
+};
+
+const SearchHeader = () => (
+  <header data-slot="faceted-search-header" className="flex max-w-2xl flex-col gap-3">
+    <h2 id="search-01-heading" className={cn(ENTER, 'text-3xl font-semibold tracking-tight text-balance sm:text-4xl')}>
+      Search the docs
+    </h2>
+    <p style={stagger(1, 80)} className={cn(ENTER, 'text-base leading-relaxed text-muted-foreground')}>
+      Guides, API reference and release notes for every part of Hirael.
+    </p>
+  </header>
+);
+
+interface SearchFieldProps {
+  query: string;
+  onQueryChange: (query: string) => void;
+}
+
+const SearchField = ({ query, onQueryChange }: SearchFieldProps) => (
+  <form
+    role="search"
+    data-slot="faceted-search-form"
+    style={stagger(2, 80)}
+    className={ENTER}
+    onSubmit={(event) => event.preventDefault()}
+  >
+    <InputGroup className="h-11">
+      <InputGroupAddon>
+        <Search aria-hidden />
+      </InputGroupAddon>
+      <InputGroupInput
+        type="search"
+        value={query}
+        onChange={(event) => onQueryChange(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !query) return;
+          event.preventDefault();
+          onQueryChange('');
+        }}
+        placeholder="Search guides, endpoints and releases"
+        aria-label="Search documentation"
+      />
+      {query ? (
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton size="icon-xs" aria-label="Clear search" onClick={() => onQueryChange('')}>
+            <X aria-hidden />
+          </InputGroupButton>
+        </InputGroupAddon>
+      ) : null}
+    </InputGroup>
+  </form>
+);
+
+interface ResultsSummaryProps {
+  count: number;
+  query: string;
+}
+
+const ResultsSummary = ({ count, query }: ResultsSummaryProps) => (
+  <p aria-live="polite" className="text-sm text-muted-foreground">
+    <span className="font-medium text-foreground tabular-nums">{count}</span> {count === 1 ? 'result' : 'results'}
+    {query.trim() ? (
+      <>
+        {' '}
+        for <span className="text-foreground">&ldquo;{query.trim()}&rdquo;</span>
+      </>
+    ) : null}
+  </p>
+);
+
+interface MobileFiltersSheetProps {
+  activeCount: number;
+  resultCount: number;
+  children: React.ReactNode;
+}
+
+const MobileFiltersSheet = ({ activeCount, resultCount, children }: MobileFiltersSheetProps) => {
+  const [isOpen, setIsOpen] = React.useState(false);
+
+  return (
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+      <SheetTrigger render={<Button type="button" variant="outline" size="sm" className="md:hidden" />}>
+        <SlidersHorizontal aria-hidden />
+        Filters
+        {activeCount > 0 ? <span className="tabular-nums">{activeCount}</span> : null}
+      </SheetTrigger>
+      <SheetContent side="bottom" className="max-h-[85vh]">
+        <SheetHeader>
+          <SheetTitle>Filters</SheetTitle>
+          <SheetDescription>Narrow results by type, product area and date.</SheetDescription>
+        </SheetHeader>
+        <div className="overflow-y-auto px-4">{children}</div>
+        <SheetFooter>
+          <Button type="button" onClick={() => setIsOpen(false)}>
+            Show {resultCount} {resultCount === 1 ? 'result' : 'results'}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+};
+
+interface SortToggleProps {
+  sort: Sort;
+  onSortChange: (sort: Sort) => void;
+}
+
+const SortToggle = ({ sort, onSortChange }: SortToggleProps) => (
+  <ToggleGroup
+    variant="outline"
+    size="sm"
+    value={[sort]}
+    onValueChange={([next]) => {
+      if (isSort(next)) onSortChange(next);
+    }}
+    aria-label="Sort results"
+    data-slot="faceted-search-sort"
+  >
+    <ToggleGroupItem value="relevance">Relevance</ToggleGroupItem>
+    <ToggleGroupItem value="newest">Newest</ToggleGroupItem>
+  </ToggleGroup>
+);
+
+interface ActiveFilterChipsProps {
+  facets: FacetSelection;
+  onClear: () => void;
+}
+
+const ActiveFilterChips = ({ facets, onClear }: ActiveFilterChipsProps) => {
+  const { filters, toggleType, toggleArea, changeUpdated } = facets;
+  const updatedLabel = RANGES.find((range) => range.value === filters.updated)?.label;
+
+  return (
+    <div data-slot="faceted-search-chips" className={cn(SWAP, 'flex flex-wrap items-center gap-2')}>
+      {filters.types.map((type) => (
+        <SearchFilterChip
+          key={type}
+          removeLabel={`Remove ${TYPE_LABEL[type]} filter`}
+          onRemove={() => toggleType(type)}
+        >
+          {TYPE_LABEL[type]}
+        </SearchFilterChip>
+      ))}
+      {filters.areas.map((area) => (
+        <SearchFilterChip
+          key={area}
+          removeLabel={`Remove ${AREA_LABEL[area]} filter`}
+          onRemove={() => toggleArea(area)}
+        >
+          {AREA_LABEL[area]}
+        </SearchFilterChip>
+      ))}
+      {filters.updated !== 'any' ? (
+        <SearchFilterChip removeLabel={`Remove ${updatedLabel} filter`} onRemove={() => changeUpdated('any')}>
+          {updatedLabel}
+        </SearchFilterChip>
+      ) : null}
+      <Button type="button" variant="ghost" size="xs" onClick={onClear}>
+        Clear all
+      </Button>
+    </div>
+  );
+};
+
+interface ResultListProps {
+  results: readonly DocRecord[];
+  query: string;
+}
+
+const ResultList = ({ results, query }: ResultListProps) => (
+  <ul data-slot="faceted-search-list" className="flex flex-col divide-y divide-border border-t border-border">
+    {results.map((record, index) => (
+      <li
+        key={record.id}
+        data-slot="search-result"
+        style={stagger(Math.min(index, 6), 40)}
+        className={cn(SWAP, 'flex flex-col gap-1.5 py-5')}
+      >
+        <a
+          href="#"
+          className="w-fit text-base leading-snug font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
+        >
+          <SearchHighlight text={record.title} query={query} />
+        </a>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          <SearchHighlight text={record.snippet} query={query} />
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+          <Badge variant="outline">{TYPE_LABEL[record.type]}</Badge>
+          <span>{AREA_LABEL[record.area]}</span>
+          <span className="ms-auto">
+            Updated{' '}
+            <time dateTime={record.updated} className="tabular-nums">
+              {formatUpdated(record.updated)}
+            </time>
+          </span>
+        </div>
+      </li>
+    ))}
+  </ul>
+);
+
+interface NoResultsProps {
+  hasFilters: boolean;
+  onClear: () => void;
+}
+
+const NoResults = ({ hasFilters, onClear }: NoResultsProps) => (
+  <Empty data-slot="faceted-search-empty" className={SWAP}>
+    <EmptyHeader>
+      <EmptyMedia variant="icon">
+        <SearchX />
+      </EmptyMedia>
+      <EmptyTitle>No pages match</EmptyTitle>
+      <EmptyDescription>
+        {hasFilters
+          ? 'Try removing a filter, or search with fewer words.'
+          : 'Check the spelling, or search with fewer words.'}
+      </EmptyDescription>
+    </EmptyHeader>
+    <EmptyContent>
+      <Button type="button" variant="outline" size="sm" onClick={onClear}>
+        Clear search and filters
+      </Button>
+    </EmptyContent>
+  </Empty>
+);
+
+const Search01 = () => {
+  const [query, setQuery] = React.useState('webhook');
+  const [sort, setSort] = React.useState<Sort>('relevance');
+  const facets = useFacets();
+
+  const scored = searchRecords(tokenize(query));
+  const matches = scored.map((entry) => entry.record);
+  const results = listResults(scored, facets.filters, sort);
+
+  const handleClearEverything = () => {
+    setQuery('');
+    facets.clear();
   };
 
   return (
     <section data-slot="faceted-search" aria-labelledby="search-01-heading" className="bg-background py-16 sm:py-24">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 md:gap-10 md:px-10">
-        <header data-slot="faceted-search-header" className="flex max-w-2xl flex-col gap-3">
-          <h2
-            id="search-01-heading"
-            className={cn(ENTER, 'text-3xl font-semibold tracking-tight text-balance sm:text-4xl')}
-          >
-            Search the docs
-          </h2>
-          <p style={stagger(1, 80)} className={cn(ENTER, 'text-base leading-relaxed text-muted-foreground')}>
-            Guides, API reference and release notes for every part of Hirael.
-          </p>
-        </header>
+        <SearchHeader />
 
-        <form
-          role="search"
-          data-slot="faceted-search-form"
-          style={stagger(2, 80)}
-          className={ENTER}
-          onSubmit={(event) => event.preventDefault()}
-        >
-          <InputGroup className="h-11">
-            <InputGroupAddon>
-              <Search aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Escape' && query) {
-                  event.preventDefault();
-                  setQuery('');
-                }
-              }}
-              placeholder="Search guides, endpoints and releases"
-              aria-label="Search documentation"
-            />
-            {query ? (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton size="icon-xs" aria-label="Clear search" onClick={() => setQuery('')}>
-                  <X aria-hidden />
-                </InputGroupButton>
-              </InputGroupAddon>
-            ) : null}
-          </InputGroup>
-        </form>
+        <SearchField query={query} onQueryChange={setQuery} />
 
         <div
           style={stagger(3, 80)}
           className={cn(ENTER, 'grid grid-cols-1 gap-10 md:grid-cols-[13rem_minmax(0,1fr)] lg:gap-14')}
         >
           <aside data-slot="faceted-search-sidebar" aria-label="Filters" className="hidden md:block">
-            <FacetPanel {...facetProps} />
+            <FacetPanel matches={matches} facets={facets} />
           </aside>
 
           <div data-slot="faceted-search-results" className="flex min-w-0 flex-col gap-4">
             <div data-slot="faceted-search-toolbar" className="flex flex-wrap items-center justify-between gap-3">
-              <p aria-live="polite" className="text-sm text-muted-foreground">
-                <span className="font-medium text-foreground tabular-nums">{results.length}</span>{' '}
-                {results.length === 1 ? 'result' : 'results'}
-                {query.trim() ? (
-                  <>
-                    {' '}
-                    for <span className="text-foreground">&ldquo;{query.trim()}&rdquo;</span>
-                  </>
-                ) : null}
-              </p>
+              <ResultsSummary count={results.length} query={query} />
 
               <div className="flex items-center gap-2">
-                <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
-                  <SheetTrigger render={<Button type="button" variant="outline" size="sm" className="md:hidden" />}>
-                    <SlidersHorizontal aria-hidden />
-                    Filters
-                    {activeCount > 0 ? <span className="tabular-nums">{activeCount}</span> : null}
-                  </SheetTrigger>
-                  <SheetContent side="bottom" className="max-h-[85vh]">
-                    <SheetHeader>
-                      <SheetTitle>Filters</SheetTitle>
-                      <SheetDescription>Narrow results by type, product area and date.</SheetDescription>
-                    </SheetHeader>
-                    <div className="overflow-y-auto px-4">
-                      <FacetPanel {...facetProps} />
-                    </div>
-                    <SheetFooter>
-                      <Button type="button" onClick={() => setFiltersOpen(false)}>
-                        Show {results.length} {results.length === 1 ? 'result' : 'results'}
-                      </Button>
-                    </SheetFooter>
-                  </SheetContent>
-                </Sheet>
+                <MobileFiltersSheet activeCount={facets.activeCount} resultCount={results.length}>
+                  <FacetPanel matches={matches} facets={facets} />
+                </MobileFiltersSheet>
 
-                <ToggleGroup
-                  variant="outline"
-                  size="sm"
-                  value={[sort]}
-                  onValueChange={([next]) => {
-                    if (isSort(next)) setSort(next);
-                  }}
-                  aria-label="Sort results"
-                  data-slot="faceted-search-sort"
-                >
-                  <ToggleGroupItem value="relevance">Relevance</ToggleGroupItem>
-                  <ToggleGroupItem value="newest">Newest</ToggleGroupItem>
-                </ToggleGroup>
+                <SortToggle sort={sort} onSortChange={setSort} />
               </div>
             </div>
 
-            {activeCount > 0 ? (
-              <div data-slot="faceted-search-chips" className={cn(SWAP, 'flex flex-wrap items-center gap-2')}>
-                {filters.types.map((type) => (
-                  <SearchFilterChip
-                    key={type}
-                    removeLabel={`Remove ${TYPE_LABEL[type]} filter`}
-                    onRemove={() => toggleType(type)}
-                  >
-                    {TYPE_LABEL[type]}
-                  </SearchFilterChip>
-                ))}
-                {filters.areas.map((area) => (
-                  <SearchFilterChip
-                    key={area}
-                    removeLabel={`Remove ${AREA_LABEL[area]} filter`}
-                    onRemove={() => toggleArea(area)}
-                  >
-                    {AREA_LABEL[area]}
-                  </SearchFilterChip>
-                ))}
-                {filters.updated !== 'any' ? (
-                  <SearchFilterChip removeLabel={`Remove ${updatedLabel} filter`} onRemove={() => changeUpdated('any')}>
-                    {updatedLabel}
-                  </SearchFilterChip>
-                ) : null}
-                <Button type="button" variant="ghost" size="xs" onClick={handleClearAll}>
-                  Clear all
-                </Button>
-              </div>
-            ) : null}
+            {facets.activeCount > 0 ? <ActiveFilterChips facets={facets} onClear={facets.clear} /> : null}
 
             {results.length > 0 ? (
-              <ul
-                data-slot="faceted-search-list"
-                className="flex flex-col divide-y divide-border border-t border-border"
-              >
-                {results.map((record, index) => (
-                  <li
-                    key={record.id}
-                    data-slot="search-result"
-                    style={stagger(Math.min(index, 6), 40)}
-                    className={cn(SWAP, 'flex flex-col gap-1.5 py-5')}
-                  >
-                    <a
-                      href="#"
-                      className="w-fit text-base leading-snug font-medium underline-offset-4 outline-none hover:underline focus-visible:underline"
-                    >
-                      <SearchHighlight text={record.title} query={query} />
-                    </a>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      <SearchHighlight text={record.snippet} query={query} />
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
-                      <Badge variant="outline">{TYPE_LABEL[record.type]}</Badge>
-                      <span>{AREA_LABEL[record.area]}</span>
-                      <span className="ms-auto">
-                        Updated{' '}
-                        <time dateTime={record.updated} className="tabular-nums">
-                          {formatUpdated(record.updated)}
-                        </time>
-                      </span>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <ResultList results={results} query={query} />
             ) : (
-              <Empty data-slot="faceted-search-empty" className={SWAP}>
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <SearchX />
-                  </EmptyMedia>
-                  <EmptyTitle>No pages match</EmptyTitle>
-                  <EmptyDescription>
-                    {activeCount > 0
-                      ? 'Try removing a filter, or search with fewer words.'
-                      : 'Check the spelling, or search with fewer words.'}
-                  </EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setQuery('');
-                      handleClearAll();
-                    }}
-                  >
-                    Clear search and filters
-                  </Button>
-                </EmptyContent>
-              </Empty>
+              <NoResults hasFilters={facets.activeCount > 0} onClear={handleClearEverything} />
             )}
           </div>
         </div>
@@ -821,5 +886,7 @@ const Search01 = () => {
     </section>
   );
 };
+
+export { SearchHighlight, SearchFacet, SearchFacetLegend, SearchFacetOption, SearchFacetCount, SearchFilterChip };
 
 export default Search01;

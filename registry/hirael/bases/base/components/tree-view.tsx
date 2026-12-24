@@ -215,17 +215,15 @@ const TreeItem = ({
     onFocus: () => setTabbable(value),
   };
 
-  const leadingIcon =
-    icon !== undefined ? (
-      icon
-    ) : hasChildren ? (
-      <>
-        <Folder className="size-4 text-muted-foreground group-data-panel-open:hidden" />
-        <FolderOpen className="hidden size-4 text-muted-foreground group-data-panel-open:block" />
-      </>
-    ) : (
-      <File className="size-4 text-muted-foreground" />
-    );
+  const defaultIcon = hasChildren ? (
+    <>
+      <Folder className="size-4 text-muted-foreground group-data-panel-open:hidden" />
+      <FolderOpen className="hidden size-4 text-muted-foreground group-data-panel-open:block" />
+    </>
+  ) : (
+    <File className="size-4 text-muted-foreground" />
+  );
+  const leadingIcon = icon !== undefined ? icon : defaultIcon;
 
   const labelRow = (
     <>

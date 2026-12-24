@@ -59,6 +59,10 @@ const useConfirm = (): ConfirmFn => {
   return ctx;
 };
 
+interface OpenChangeDetails {
+  reason?: string;
+}
+
 interface ConfirmRequest {
   options: ConfirmOptions;
   resolve: (value: boolean) => void;
@@ -156,7 +160,7 @@ const ConfirmProvider = ({ children, defaultOptions }: ConfirmProviderProps) => 
 
   // Escape is the only implicit dismissal an alert dialog allows; the cancel
   // button still settles a non-dismissible request.
-  const handleOpenChange = (next: boolean, eventDetails?: { reason?: string }) => {
+  const handleOpenChange = (next: boolean, eventDetails?: OpenChangeDetails) => {
     if (next || pending) return;
     if (!dismissible && eventDetails?.reason === 'escape-key') return;
     settle(false);

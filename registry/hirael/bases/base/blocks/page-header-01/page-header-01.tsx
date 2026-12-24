@@ -160,6 +160,14 @@ const DetailHeaderActions = ({ className, ...props }: DetailHeaderActionsProps) 
   );
 };
 
+type ShareStatus = 'idle' | 'copied' | 'failed';
+
+const SHARE_LABEL: Record<ShareStatus, string> = {
+  idle: 'Share',
+  copied: 'Copied',
+  failed: 'Copy failed',
+};
+
 interface DetailHeaderShareProps extends Omit<React.ComponentProps<typeof Button>, 'onClick' | 'children'> {
   /** Link to copy. Defaults to the current page URL. */
   url?: string;
@@ -167,26 +175,25 @@ interface DetailHeaderShareProps extends Omit<React.ComponentProps<typeof Button
   resetAfter?: number;
 }
 
-type ShareStatus = 'idle' | 'copied' | 'failed';
-
 const DetailHeaderShare = ({ url, resetAfter = 1500, variant = 'outline', ...props }: DetailHeaderShareProps) => {
-  const [state, setState] = React.useState<ShareStatus>('idle');
+  const [status, setStatus] = React.useState<ShareStatus>('idle');
 
   React.useEffect(() => {
-    if (state === 'idle') return;
-    const timer = window.setTimeout(() => setState('idle'), resetAfter);
+    if (status === 'idle') return;
+
+    const timer = window.setTimeout(() => setStatus('idle'), resetAfter);
 
     return () => window.clearTimeout(timer);
-  }, [state, resetAfter]);
+  }, [status, resetAfter]);
 
   const handleCopy = async () => {
     const shareUrl = url ?? window.location.href;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setState('copied');
+      setStatus('copied');
     } catch {
       // Clipboard access is blocked in some embeds and insecure origins.
-      setState('failed');
+      setStatus('failed');
     }
   };
 
@@ -195,11 +202,11 @@ const DetailHeaderShare = ({ url, resetAfter = 1500, variant = 'outline', ...pro
       type="button"
       variant={variant}
       data-slot="detail-header-share"
-      data-state={state}
+      data-state={status}
       onClick={handleCopy}
       {...props}
     >
-      {state === 'copied' ? (
+      {status === 'copied' ? (
         <Check
           key="copied"
           aria-hidden
@@ -208,7 +215,7 @@ const DetailHeaderShare = ({ url, resetAfter = 1500, variant = 'outline', ...pro
       ) : (
         <Link2 key="share" aria-hidden />
       )}
-      <span aria-live="polite">{state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy failed' : 'Share'}</span>
+      <span aria-live="polite">{SHARE_LABEL[status]}</span>
     </Button>
   );
 };
@@ -235,21 +242,6 @@ const DetailHeaderNotice = ({ action, className, children, ...props }: DetailHea
   );
 };
 
-export {
-  DetailHeader,
-  DetailHeaderBack,
-  DetailHeaderRow,
-  DetailHeaderContent,
-  DetailHeaderTitle,
-  DetailHeaderStatus,
-  DetailHeaderDescription,
-  DetailHeaderMeta,
-  DetailHeaderMetaItem,
-  DetailHeaderActions,
-  DetailHeaderShare,
-  DetailHeaderNotice,
-};
-
 const EASE = 'ease-[cubic-bezier(0.22,1,0.36,1)]';
 const ENTER = `animate-in fade-in slide-in-from-bottom-4 duration-500 ${EASE} fill-mode-both motion-reduce:animate-none`;
 const SWAP = `animate-in fade-in slide-in-from-bottom-2 duration-300 ${EASE} fill-mode-both motion-reduce:animate-none`;
@@ -271,6 +263,20 @@ interface Milestone {
   detail: string;
 }
 
+interface ProjectDetails {
+  name: string;
+  description: string;
+}
+
+const INITIAL_PROJECT: ProjectDetails = {
+  name: 'Checkout redesign',
+  description: 'Move checkout to a single page with saved cards, Apple Pay, and address lookup.',
+};
+
+// The path above the project, outermost first. The last entry is the parent the back link points to.
+const ANCESTORS = ['Projects', 'Web platform'] as const;
+const parentName = ANCESTORS[ANCESTORS.length - 1];
+
 const OWNER: Person = { name: 'Mohammad Shehadeh', initials: 'MS' };
 
 // Placeholder photos served from hirael.com. Swap them for your own assets.
@@ -285,6 +291,7 @@ const CONTRIBUTORS: readonly Person[] = [
 ];
 
 const VISIBLE_CONTRIBUTORS = 4;
+const hiddenContributors = CONTRIBUTORS.slice(VISIBLE_CONTRIBUTORS);
 
 const MILESTONES: readonly Milestone[] = [
   { title: 'Flows and designs signed off', due: '2026-08-29', state: 'done', detail: '14 screens, 3 reviews' },
@@ -292,6 +299,8 @@ const MILESTONES: readonly Milestone[] = [
   { title: 'Saved cards and Apple Pay', due: '2026-10-10', state: 'active', detail: '3 of 10 tasks done' },
   { title: 'Roll out to 10 percent of traffic', due: '2026-10-24', state: 'planned', detail: 'Not started' },
 ];
+
+const doneMilestoneCount = MILESTONES.filter((milestone) => milestone.state === 'done').length;
 
 const MILESTONE_LABEL: Record<MilestoneState, string> = {
   done: 'Done',
@@ -310,294 +319,404 @@ const shortDate = new Intl.DateTimeFormat('en-US', {
 
 const formatDate = (date: string) => shortDate.format(new Date(date));
 
-type Notice = { kind: 'duplicated'; name: string } | null;
+interface DeletedProjectProps {
+  name: string;
+  onUndo: () => void;
+}
 
-const PageHeader01 = () => {
-  const [name, setName] = React.useState('Checkout redesign');
-  const [description, setDescription] = React.useState(
-    'Move checkout to a single page with saved cards, Apple Pay, and address lookup.',
+const DeletedProject = ({ name, onUndo }: DeletedProjectProps) => {
+  return (
+    <div className={cn(SWAP, 'rounded-lg border border-dashed border-border')}>
+      <Empty data-slot="page-header-01-deleted">
+        <EmptyHeader>
+          <EmptyTitle>{name} was deleted</EmptyTitle>
+          <EmptyDescription>
+            The project and its {MILESTONES.length} milestones are in the trash for 30 days.
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button type="button" variant="outline" size="sm" onClick={onUndo}>
+            Undo
+          </Button>
+        </EmptyContent>
+      </Empty>
+    </div>
   );
-  const [archived, setArchived] = React.useState(false);
-  const [deleted, setDeleted] = React.useState(false);
-  const [notice, setNotice] = React.useState<Notice>(null);
-  const [draft, setDraft] = React.useState<{ name: string; description: string } | null>(null);
-  const [copies, setCopies] = React.useState(0);
+};
+
+interface ProjectBreadcrumbProps {
+  projectName: string;
+}
+
+const ProjectBreadcrumb = ({ projectName }: ProjectBreadcrumbProps) => {
+  return (
+    <div className={cn(ENTER, 'flex flex-col')}>
+      <DetailHeaderBack href="#" className="sm:hidden">
+        {parentName}
+      </DetailHeaderBack>
+      <Breadcrumb className="hidden sm:block">
+        <BreadcrumbList>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="#">Hirael</BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbSeparator />
+          <BreadcrumbItem className="md:hidden">
+            <DropdownMenu>
+              <DropdownMenuTrigger className="flex items-center" aria-label="Show full path">
+                <BreadcrumbEllipsis className="size-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {ANCESTORS.map((ancestor) => (
+                  <DropdownMenuItem key={ancestor} render={<a href="#" />}>
+                    {ancestor}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </BreadcrumbItem>
+          {ANCESTORS.map((ancestor, index) => (
+            <React.Fragment key={ancestor}>
+              {index > 0 ? <BreadcrumbSeparator className="hidden md:block" /> : null}
+              <BreadcrumbItem className="hidden md:inline-flex">
+                <BreadcrumbLink href="#">{ancestor}</BreadcrumbLink>
+              </BreadcrumbItem>
+            </React.Fragment>
+          ))}
+          <BreadcrumbSeparator />
+          <BreadcrumbItem>
+            <BreadcrumbPage>{projectName}</BreadcrumbPage>
+          </BreadcrumbItem>
+        </BreadcrumbList>
+      </Breadcrumb>
+    </div>
+  );
+};
+
+interface ProjectDetailsFormProps {
+  project: ProjectDetails;
+  onSave: (details: ProjectDetails) => void;
+  onCancel: () => void;
+}
+
+const ProjectDetailsForm = ({ project, onSave, onCancel }: ProjectDetailsFormProps) => {
+  const [draft, setDraft] = React.useState(project);
   const formId = React.useId();
+  const isNameMissing = draft.name.trim() === '';
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isNameMissing) return;
+
+    onSave({ name: draft.name.trim(), description: draft.description.trim() });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className={cn(SWAP, 'flex flex-col gap-5')} aria-label="Edit project details">
+      <FieldGroup className="max-w-2xl gap-4">
+        <Field data-invalid={isNameMissing || undefined}>
+          <FieldLabel htmlFor={`${formId}-name`}>Project name</FieldLabel>
+          <Input
+            id={`${formId}-name`}
+            name="name"
+            aria-invalid={isNameMissing || undefined}
+            value={draft.name}
+            onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+            autoFocus
+          />
+          {isNameMissing ? <FieldError>Give the project a name.</FieldError> : null}
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${formId}-description`}>Description</FieldLabel>
+          <Input
+            id={`${formId}-description`}
+            name="description"
+            value={draft.description}
+            onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+          />
+        </Field>
+      </FieldGroup>
+      <div className="flex items-center gap-2">
+        <Button type="submit" disabled={isNameMissing}>
+          Save
+        </Button>
+        <Button type="button" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+};
+
+const ContributorAvatars = () => {
+  return (
+    <AvatarGroup aria-label={`${CONTRIBUTORS.length} contributors`}>
+      {CONTRIBUTORS.slice(0, VISIBLE_CONTRIBUTORS).map((person) => (
+        <Avatar key={person.name} size="sm" title={person.name}>
+          {person.avatar ? <AvatarImage src={person.avatar} alt={person.name} /> : null}
+          <AvatarFallback>{person.initials}</AvatarFallback>
+        </Avatar>
+      ))}
+      {hiddenContributors.length > 0 ? (
+        <AvatarGroupCount title={hiddenContributors.map((person) => person.name).join(', ')}>
+          <span className="text-xs tabular-nums">+{hiddenContributors.length}</span>
+        </AvatarGroupCount>
+      ) : null}
+    </AvatarGroup>
+  );
+};
+
+interface ProjectSummaryProps {
+  project: ProjectDetails;
+  isArchived: boolean;
+}
+
+const ProjectSummary = ({ project, isArchived }: ProjectSummaryProps) => {
+  return (
+    <DetailHeaderContent>
+      <div style={stagger(1, 80)} className={cn(ENTER, 'flex flex-wrap items-center gap-x-3 gap-y-2')}>
+        <DetailHeaderTitle>{project.name}</DetailHeaderTitle>
+        <DetailHeaderStatus key={isArchived ? 'archived' : 'active'} tone={isArchived ? 'muted' : 'success'}>
+          {isArchived ? 'Archived' : 'Active'}
+        </DetailHeaderStatus>
+      </div>
+      <DetailHeaderDescription style={stagger(2, 80)} className={ENTER}>
+        {project.description}
+      </DetailHeaderDescription>
+      <DetailHeaderMeta style={stagger(3, 80)} className={ENTER}>
+        <DetailHeaderMetaItem label="Owner">
+          <Avatar size="sm">
+            <AvatarFallback>{OWNER.initials}</AvatarFallback>
+          </Avatar>
+          {OWNER.name}
+        </DetailHeaderMetaItem>
+        <DetailHeaderMetaItem label="Created">
+          <time dateTime={CREATED} className="tabular-nums">
+            {formatDate(CREATED)}
+          </time>
+        </DetailHeaderMetaItem>
+        <DetailHeaderMetaItem label="Contributors">
+          <ContributorAvatars />
+        </DetailHeaderMetaItem>
+      </DetailHeaderMeta>
+    </DetailHeaderContent>
+  );
+};
+
+interface ProjectActionsProps {
+  isArchived: boolean;
+  onEdit: () => void;
+  onDuplicate: () => void;
+  onArchiveToggle: () => void;
+  onDelete: () => void;
+}
+
+const ProjectActions = ({ isArchived, onEdit, onDuplicate, onArchiveToggle, onDelete }: ProjectActionsProps) => {
+  return (
+    <DetailHeaderActions style={stagger(2, 80)} className={ENTER}>
+      <DetailHeaderShare />
+      <Button type="button" disabled={isArchived} onClick={onEdit} data-slot="detail-header-edit">
+        <Pencil aria-hidden />
+        Edit
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button type="button" variant="outline" size="icon" aria-label="More actions" />}>
+          <MoreHorizontal aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem onClick={onDuplicate}>
+            <Copy aria-hidden />
+            Duplicate
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onArchiveToggle}>
+            {isArchived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
+            {isArchived ? 'Restore' : 'Archive'}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={onDelete}>
+            <Trash2 aria-hidden />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </DetailHeaderActions>
+  );
+};
+
+interface MilestoneListProps {
+  isArchived: boolean;
+}
+
+const MilestoneList = ({ isArchived }: MilestoneListProps) => {
+  return (
+    <div
+      data-slot="page-header-01-body"
+      style={stagger(4, 80)}
+      className={cn(ENTER, 'flex flex-col transition-opacity duration-200', isArchived && 'opacity-60')}
+    >
+      <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
+        <h2 className="text-sm font-medium">Milestones</h2>
+        <span className="text-xs text-muted-foreground tabular-nums">
+          {doneMilestoneCount} of {MILESTONES.length} done
+        </span>
+      </div>
+      <ol className="flex flex-col divide-y divide-border">
+        {MILESTONES.map((milestone) => (
+          <li
+            key={milestone.title}
+            data-slot="page-header-01-milestone"
+            data-state={milestone.state}
+            className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+          >
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-medium">{milestone.title}</span>
+              <span className="text-xs text-muted-foreground tabular-nums">{milestone.detail}</span>
+            </div>
+            <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground sm:gap-4">
+              <span className={cn(milestone.state === 'active' && 'text-foreground')}>
+                {MILESTONE_LABEL[milestone.state]}
+              </span>
+              <time dateTime={milestone.due} className="tabular-nums sm:w-24 sm:text-end">
+                {formatDate(milestone.due)}
+              </time>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+};
+
+interface ArchivedNoticeProps {
+  onRestore: () => void;
+}
+
+const ArchivedNotice = ({ onRestore }: ArchivedNoticeProps) => {
+  return (
+    <DetailHeaderNotice
+      className={SWAP}
+      action={
+        <Button type="button" variant="outline" size="sm" onClick={onRestore}>
+          <ArchiveRestore aria-hidden />
+          Restore
+        </Button>
+      }
+    >
+      This project is archived. It is read-only and hidden from search.
+    </DetailHeaderNotice>
+  );
+};
+
+interface DuplicateNoticeProps {
+  name: string;
+  onDismiss: () => void;
+}
+
+const DuplicateNotice = ({ name, onDismiss }: DuplicateNoticeProps) => {
+  return (
+    <DetailHeaderNotice
+      className={SWAP}
+      action={
+        <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
+          Dismiss
+        </Button>
+      }
+    >
+      Created {name} with the same milestones and contributors.
+    </DetailHeaderNotice>
+  );
+};
+
+const NOTICE_MS = 4000;
+
+const useDuplicateNotice = () => {
+  const [duplicateName, setDuplicateName] = React.useState<string | null>(null);
+  const [copyCount, setCopyCount] = React.useState(0);
 
   React.useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 4000);
+    if (!duplicateName) return;
+
+    const timer = window.setTimeout(() => setDuplicateName(null), NOTICE_MS);
 
     return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [duplicateName]);
 
-  const editing = draft !== null;
-  const draftInvalid = editing && draft.name.trim() === '';
-
-  const handleSave = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!draft || draftInvalid) return;
-    setName(draft.name.trim());
-    setDescription(draft.description.trim());
-    setDraft(null);
+  const showDuplicate = (projectName: string) => {
+    const next = copyCount + 1;
+    setCopyCount(next);
+    setDuplicateName(next === 1 ? `${projectName} (copy)` : `${projectName} (copy ${next})`);
   };
 
-  const handleDuplicate = () => {
-    const next = copies + 1;
-    setCopies(next);
-    setNotice({ kind: 'duplicated', name: next === 1 ? `${name} (copy)` : `${name} (copy ${next})` });
-  };
+  return { duplicateName, showDuplicate, dismissDuplicate: () => setDuplicateName(null) };
+};
 
-  if (deleted) {
+const PageHeader01 = () => {
+  const [project, setProject] = React.useState(INITIAL_PROJECT);
+  const [isArchived, setIsArchived] = React.useState(false);
+  const [isDeleted, setIsDeleted] = React.useState(false);
+  const [isEditing, setIsEditing] = React.useState(false);
+  const { duplicateName, showDuplicate, dismissDuplicate } = useDuplicateNotice();
+
+  if (isDeleted) {
     return (
       <section data-slot="page-header-01" className="bg-background py-16 sm:py-20">
         <div className="mx-auto w-full max-w-5xl px-6 md:px-10">
-          <div className={cn(SWAP, 'rounded-lg border border-dashed border-border')}>
-            <Empty data-slot="page-header-01-deleted">
-              <EmptyHeader>
-                <EmptyTitle>{name} was deleted</EmptyTitle>
-                <EmptyDescription>
-                  The project and its {MILESTONES.length} milestones are in the trash for 30 days.
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button type="button" variant="outline" size="sm" onClick={() => setDeleted(false)}>
-                  Undo
-                </Button>
-              </EmptyContent>
-            </Empty>
-          </div>
+          <DeletedProject name={project.name} onUndo={() => setIsDeleted(false)} />
         </div>
       </section>
     );
   }
 
-  const hiddenContributors = CONTRIBUTORS.length - VISIBLE_CONTRIBUTORS;
+  const handleSave = (details: ProjectDetails) => {
+    setProject(details);
+    setIsEditing(false);
+  };
 
   return (
     <section data-slot="page-header-01" className="bg-background py-16 sm:py-20">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-6 md:px-10">
         <DetailHeader>
-          <div className={cn(ENTER, 'flex flex-col')}>
-            <DetailHeaderBack href="#" className="sm:hidden">
-              Web platform
-            </DetailHeaderBack>
-            <Breadcrumb className="hidden sm:block">
-              <BreadcrumbList>
-                <BreadcrumbItem>
-                  <BreadcrumbLink href="#">Hirael</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem className="md:hidden">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger className="flex items-center" aria-label="Show full path">
-                      <BreadcrumbEllipsis className="size-4" />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      <DropdownMenuItem render={<a href="#" />}>Projects</DropdownMenuItem>
-                      <DropdownMenuItem render={<a href="#" />}>Web platform</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </BreadcrumbItem>
-                <BreadcrumbItem className="hidden md:inline-flex">
-                  <BreadcrumbLink href="#">Projects</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator className="hidden md:block" />
-                <BreadcrumbItem className="hidden md:inline-flex">
-                  <BreadcrumbLink href="#">Web platform</BreadcrumbLink>
-                </BreadcrumbItem>
-                <BreadcrumbSeparator />
-                <BreadcrumbItem>
-                  <BreadcrumbPage>{name}</BreadcrumbPage>
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
-          </div>
+          <ProjectBreadcrumb projectName={project.name} />
 
-          {editing ? (
-            <form onSubmit={handleSave} className={cn(SWAP, 'flex flex-col gap-5')} aria-label="Edit project details">
-              <FieldGroup className="max-w-2xl gap-4">
-                <Field data-invalid={draftInvalid || undefined}>
-                  <FieldLabel htmlFor={`${formId}-name`}>Project name</FieldLabel>
-                  <Input
-                    id={`${formId}-name`}
-                    name="name"
-                    aria-invalid={draftInvalid || undefined}
-                    value={draft.name}
-                    onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                    autoFocus
-                  />
-                  {draftInvalid ? <FieldError>Give the project a name.</FieldError> : null}
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${formId}-description`}>Description</FieldLabel>
-                  <Input
-                    id={`${formId}-description`}
-                    name="description"
-                    value={draft.description}
-                    onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                  />
-                </Field>
-              </FieldGroup>
-              <div className="flex items-center gap-2">
-                <Button type="submit" disabled={draftInvalid}>
-                  Save
-                </Button>
-                <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
+          {isEditing ? (
+            <ProjectDetailsForm project={project} onSave={handleSave} onCancel={() => setIsEditing(false)} />
           ) : (
             <DetailHeaderRow>
-              <DetailHeaderContent>
-                <div style={stagger(1, 80)} className={cn(ENTER, 'flex flex-wrap items-center gap-x-3 gap-y-2')}>
-                  <DetailHeaderTitle>{name}</DetailHeaderTitle>
-                  <DetailHeaderStatus key={archived ? 'archived' : 'active'} tone={archived ? 'muted' : 'success'}>
-                    {archived ? 'Archived' : 'Active'}
-                  </DetailHeaderStatus>
-                </div>
-                <DetailHeaderDescription style={stagger(2, 80)} className={ENTER}>
-                  {description}
-                </DetailHeaderDescription>
-                <DetailHeaderMeta style={stagger(3, 80)} className={ENTER}>
-                  <DetailHeaderMetaItem label="Owner">
-                    <Avatar size="sm">
-                      <AvatarFallback>{OWNER.initials}</AvatarFallback>
-                    </Avatar>
-                    {OWNER.name}
-                  </DetailHeaderMetaItem>
-                  <DetailHeaderMetaItem label="Created">
-                    <time dateTime={CREATED} className="tabular-nums">
-                      {formatDate(CREATED)}
-                    </time>
-                  </DetailHeaderMetaItem>
-                  <DetailHeaderMetaItem label="Contributors">
-                    <AvatarGroup aria-label={`${CONTRIBUTORS.length} contributors`}>
-                      {CONTRIBUTORS.slice(0, VISIBLE_CONTRIBUTORS).map((person) => (
-                        <Avatar key={person.name} size="sm" title={person.name}>
-                          {person.avatar ? <AvatarImage src={person.avatar} alt={person.name} /> : null}
-                          <AvatarFallback>{person.initials}</AvatarFallback>
-                        </Avatar>
-                      ))}
-                      {hiddenContributors > 0 ? (
-                        <AvatarGroupCount
-                          title={CONTRIBUTORS.slice(VISIBLE_CONTRIBUTORS)
-                            .map((person) => person.name)
-                            .join(', ')}
-                        >
-                          <span className="text-xs tabular-nums">+{hiddenContributors}</span>
-                        </AvatarGroupCount>
-                      ) : null}
-                    </AvatarGroup>
-                  </DetailHeaderMetaItem>
-                </DetailHeaderMeta>
-              </DetailHeaderContent>
-
-              <DetailHeaderActions style={stagger(2, 80)} className={ENTER}>
-                <DetailHeaderShare />
-                <Button
-                  type="button"
-                  disabled={archived}
-                  onClick={() => setDraft({ name, description })}
-                  data-slot="detail-header-edit"
-                >
-                  <Pencil aria-hidden />
-                  Edit
-                </Button>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={<Button type="button" variant="outline" size="icon" aria-label="More actions" />}
-                  >
-                    <MoreHorizontal aria-hidden />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44">
-                    <DropdownMenuItem onClick={handleDuplicate}>
-                      <Copy aria-hidden />
-                      Duplicate
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setArchived(!archived)}>
-                      {archived ? <ArchiveRestore aria-hidden /> : <Archive aria-hidden />}
-                      {archived ? 'Restore' : 'Archive'}
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem variant="destructive" onClick={() => setDeleted(true)}>
-                      <Trash2 aria-hidden />
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </DetailHeaderActions>
+              <ProjectSummary project={project} isArchived={isArchived} />
+              <ProjectActions
+                isArchived={isArchived}
+                onEdit={() => setIsEditing(true)}
+                onDuplicate={() => showDuplicate(project.name)}
+                onArchiveToggle={() => setIsArchived(!isArchived)}
+                onDelete={() => setIsDeleted(true)}
+              />
             </DetailHeaderRow>
           )}
 
-          {archived ? (
-            <DetailHeaderNotice
-              className={SWAP}
-              action={
-                <Button type="button" variant="outline" size="sm" onClick={() => setArchived(false)}>
-                  <ArchiveRestore aria-hidden />
-                  Restore
-                </Button>
-              }
-            >
-              This project is archived. It is read-only and hidden from search.
-            </DetailHeaderNotice>
-          ) : null}
-
-          {notice ? (
-            <DetailHeaderNotice
-              key={notice.name}
-              className={SWAP}
-              action={
-                <Button type="button" variant="ghost" size="sm" onClick={() => setNotice(null)}>
-                  Dismiss
-                </Button>
-              }
-            >
-              Created {notice.name} with the same milestones and contributors.
-            </DetailHeaderNotice>
+          {isArchived ? <ArchivedNotice onRestore={() => setIsArchived(false)} /> : null}
+          {duplicateName ? (
+            <DuplicateNotice key={duplicateName} name={duplicateName} onDismiss={dismissDuplicate} />
           ) : null}
         </DetailHeader>
 
-        <div
-          data-slot="page-header-01-body"
-          style={stagger(4, 80)}
-          className={cn(ENTER, 'flex flex-col transition-opacity duration-200', archived && 'opacity-60')}
-        >
-          <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3">
-            <h2 className="text-sm font-medium">Milestones</h2>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {MILESTONES.filter((milestone) => milestone.state === 'done').length} of {MILESTONES.length} done
-            </span>
-          </div>
-          <ol className="flex flex-col divide-y divide-border">
-            {MILESTONES.map((milestone) => (
-              <li
-                key={milestone.title}
-                data-slot="page-header-01-milestone"
-                data-state={milestone.state}
-                className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-              >
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-sm font-medium">{milestone.title}</span>
-                  <span className="text-xs text-muted-foreground tabular-nums">{milestone.detail}</span>
-                </div>
-                <div className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground sm:gap-4">
-                  <span className={cn(milestone.state === 'active' && 'text-foreground')}>
-                    {MILESTONE_LABEL[milestone.state]}
-                  </span>
-                  <time dateTime={milestone.due} className="tabular-nums sm:w-24 sm:text-end">
-                    {formatDate(milestone.due)}
-                  </time>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <MilestoneList isArchived={isArchived} />
       </div>
     </section>
   );
+};
+
+export {
+  DetailHeader,
+  DetailHeaderBack,
+  DetailHeaderRow,
+  DetailHeaderContent,
+  DetailHeaderTitle,
+  DetailHeaderStatus,
+  DetailHeaderDescription,
+  DetailHeaderMeta,
+  DetailHeaderMetaItem,
+  DetailHeaderActions,
+  DetailHeaderShare,
+  DetailHeaderNotice,
 };
 
 export default PageHeader01;

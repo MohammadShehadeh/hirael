@@ -295,6 +295,7 @@ const Search04 = () => {
   const trimmed = query.trim();
   const results = trimmed ? searchArticles(trimmed) : [];
   const mode = viewMode(trimmed, results.length);
+  const matchSummary = `${results.length} ${results.length === 1 ? 'article' : 'articles'} match ${trimmed}`;
 
   const fillQuery = (value: string) => {
     setQuery(value);
@@ -375,14 +376,11 @@ const Search04 = () => {
 
         <div data-slot="help-search-body" style={stagger(4, 80)} className={ENTER}>
           <p aria-live="polite" className="sr-only">
-            {mode === 'browse'
-              ? ''
-              : `${results.length} ${results.length === 1 ? 'article' : 'articles'} match ${trimmed}`}
+            {mode === 'browse' ? '' : matchSummary}
           </p>
 
           {mode === 'browse' ? (
             <div
-              key="browse"
               data-slot="help-search-categories"
               className={cn(SWAP, 'grid grid-cols-1 gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3')}
             >
@@ -420,8 +418,9 @@ const Search04 = () => {
                 );
               })}
             </div>
-          ) : mode === 'results' ? (
-            <div key="results" data-slot="help-search-results" className="mx-auto flex max-w-3xl flex-col gap-3">
+          ) : null}
+          {mode === 'results' ? (
+            <div data-slot="help-search-results" className="mx-auto flex max-w-3xl flex-col gap-3">
               <p className="text-xs text-muted-foreground uppercase">
                 <span className="tabular-nums">{results.length}</span> {results.length === 1 ? 'article' : 'articles'}
               </p>
@@ -457,12 +456,9 @@ const Search04 = () => {
                 ))}
               </ul>
             </div>
-          ) : (
-            <div
-              key="empty"
-              data-slot="help-search-empty"
-              className={cn(SWAP, 'mx-auto max-w-xl border-y border-border')}
-            >
+          ) : null}
+          {mode === 'empty' ? (
+            <div data-slot="help-search-empty" className={cn(SWAP, 'mx-auto max-w-xl border-y border-border')}>
               <Empty>
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
@@ -487,7 +483,7 @@ const Search04 = () => {
                 </EmptyContent>
               </Empty>
             </div>
-          )}
+          ) : null}
         </div>
       </div>
     </section>

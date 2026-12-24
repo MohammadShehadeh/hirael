@@ -198,6 +198,12 @@ const LegendToggle = ({ series, value, change, pressed, locked, onToggle }: Lege
   );
 };
 
+const plotHeightFor = (visibleCount: number, isLast: boolean) => {
+  if (visibleCount === 1) return 'h-81';
+
+  return isLast ? 'h-40' : 'h-32';
+};
+
 const Chart02 = () => {
   const [range, setRange] = React.useState<Range>('30');
   const [hidden, setHidden] = React.useState<Series[]>([]);
@@ -278,10 +284,7 @@ const Chart02 = () => {
                 return (
                   <div key={key} className={cn(SWAP, 'flex flex-col gap-1')}>
                     <span className="text-xs text-muted-foreground uppercase">{chartConfig[key].label} per day</span>
-                    <ChartContainer
-                      config={chartConfig}
-                      className={cn('w-full', visible.length === 1 ? 'h-81' : last ? 'h-40' : 'h-32')}
-                    >
+                    <ChartContainer config={chartConfig} className={cn('w-full', plotHeightFor(visible.length, last))}>
                       <AreaChart
                         data={current}
                         syncId="traffic-chart"

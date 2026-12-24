@@ -73,6 +73,24 @@ const INTEGRATIONS: readonly Integration[] = [
 
 const CATEGORIES: readonly Category[] = ['All', 'Source', 'Messaging', 'Data', 'Billing'];
 
+interface ConnectionIconProps {
+  isConnected: boolean;
+  isPending: boolean;
+}
+
+const ConnectionIcon = ({ isConnected, isPending }: ConnectionIconProps) => {
+  if (isPending) return <Spinner aria-hidden className="size-3.5 motion-reduce:animate-none" />;
+  if (isConnected) return <Check aria-hidden className="size-3.5 text-primary" />;
+
+  return <Plus aria-hidden className="size-3.5" />;
+};
+
+const connectionLabel = (isConnected: boolean, isPending: boolean) => {
+  if (isPending) return isConnected ? 'Disconnecting' : 'Connecting';
+
+  return isConnected ? 'Connected' : 'Connect';
+};
+
 const Integrations02 = () => {
   const [active, setActive] = React.useState<Category>('All');
   const [connected, setConnected] = React.useState<ReadonlySet<string>>(
@@ -181,14 +199,8 @@ const Integrations02 = () => {
                   aria-label={isConnected ? `Disconnect ${item.name}` : `Connect ${item.name}`}
                   className="mt-auto w-full"
                 >
-                  {isPending ? (
-                    <Spinner aria-hidden className="size-3.5 motion-reduce:animate-none" />
-                  ) : isConnected ? (
-                    <Check aria-hidden className="size-3.5 text-primary" />
-                  ) : (
-                    <Plus aria-hidden className="size-3.5" />
-                  )}
-                  {isPending ? (isConnected ? 'Disconnecting' : 'Connecting') : isConnected ? 'Connected' : 'Connect'}
+                  <ConnectionIcon isConnected={isConnected} isPending={isPending} />
+                  {connectionLabel(isConnected, isPending)}
                 </Button>
               </li>
             );

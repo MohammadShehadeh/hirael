@@ -276,19 +276,6 @@ const OnboardingFooter = ({
   );
 };
 
-export {
-  Onboarding,
-  OnboardingHeader,
-  OnboardingProgress,
-  OnboardingStep,
-  OnboardingStepTitle,
-  OnboardingStepDescription,
-  OnboardingBody,
-  OnboardingFooter,
-  useOnboarding,
-  type OnboardingStepMeta,
-};
-
 const STEPS: readonly OnboardingStepMeta[] = [
   { title: 'Workspace' },
   { title: 'Profile' },
@@ -315,6 +302,8 @@ const THEMES = [
 ];
 
 const MAX_INVITES = 6;
+const EMPTY_INVITES: readonly string[] = ['', '', ''];
+const INVITE_PLACEHOLDERS: readonly string[] = ['jane@hirael.com', 'richard@hirael.com', 'mary@hirael.com'];
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const slugify = (value: string) => {
@@ -327,47 +316,350 @@ const slugify = (value: string) => {
     .slice(0, 32);
 };
 
+const countInvited = (invites: readonly string[]) => invites.filter((email) => EMAIL_RE.test(email)).length;
+
+const describeSentInvites = (count: number) => {
+  if (count === 0) return '';
+
+  return `We sent ${count} ${count === 1 ? 'invite' : 'invites'}. `;
+};
+
+const describePendingInvites = (count: number) => {
+  if (count === 0) return 'Leave these empty to skip. You can invite people any time.';
+
+  return `${count} ${count === 1 ? 'person' : 'people'} will get an invite.`;
+};
+
 /** Seeded so the first step opens with an enabled primary action. */
 const DEMO_WORKSPACE = 'Hirael';
 
-const Onboarding01 = () => {
-  const [step, setStep] = React.useState(0);
-  const [done, setDone] = React.useState(false);
-
+const useOnboardingForm = () => {
   const [workspace, setWorkspace] = React.useState(DEMO_WORKSPACE);
   const [slug, setSlug] = React.useState('');
-  const [slugTouched, setSlugTouched] = React.useState(false);
-
+  const [isSlugEdited, setIsSlugEdited] = React.useState(false);
   const [fullName, setFullName] = React.useState('');
   const [role, setRole] = React.useState('');
-
-  const [invites, setInvites] = React.useState<string[]>(['', '', '']);
-
+  const [invites, setInvites] = React.useState(EMPTY_INVITES);
   const [theme, setTheme] = React.useState('system');
-  const [notify, setNotify] = React.useState(true);
+  const [isDigestEnabled, setIsDigestEnabled] = React.useState(true);
 
-  const effectiveSlug = slugTouched ? slug : slugify(workspace);
-  const invitesValid = invites.every((e) => !e.trim() || EMAIL_RE.test(e));
-  const invitedCount = invites.filter((e) => EMAIL_RE.test(e)).length;
+  const changeSlug = (value: string) => {
+    setIsSlugEdited(true);
+    setSlug(slugify(value));
+  };
 
-  const canContinue = [
-    workspace.trim().length > 1 && effectiveSlug.length > 1,
-    fullName.trim().length > 1 && role !== '',
-    invitesValid,
-    true,
-  ][step];
-
-  const handleRestart = () => {
-    setDone(false);
-    setStep(0);
+  const reset = () => {
     setWorkspace(DEMO_WORKSPACE);
     setSlug('');
-    setSlugTouched(false);
+    setIsSlugEdited(false);
     setFullName('');
     setRole('');
-    setInvites(['', '', '']);
+    setInvites(EMPTY_INVITES);
     setTheme('system');
-    setNotify(true);
+    setIsDigestEnabled(true);
+  };
+
+  return {
+    workspace,
+    slug: isSlugEdited ? slug : slugify(workspace),
+    fullName,
+    role,
+    invites,
+    theme,
+    isDigestEnabled,
+    setWorkspace,
+    changeSlug,
+    setFullName,
+    setRole,
+    setInvites,
+    setTheme,
+    setIsDigestEnabled,
+    reset,
+  };
+};
+
+type OnboardingForm = ReturnType<typeof useOnboardingForm>;
+
+interface OnboardingDoneProps {
+  workspace: string;
+  invitedCount: number;
+  onRestart: () => void;
+}
+
+const OnboardingDone = ({ workspace, invitedCount, onRestart }: OnboardingDoneProps) => (
+  <div
+    data-slot="onboarding-done"
+    className="flex animate-in flex-col items-center gap-5 py-6 text-center duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] fill-mode-both fade-in zoom-in-97 motion-reduce:animate-none"
+  >
+    <div className="flex flex-col items-center gap-1.5">
+      <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.02em] text-foreground">
+        <Check className="size-5 shrink-0 text-success" strokeWidth={2.5} aria-hidden />
+        {workspace.trim() || 'Your workspace'} is ready.
+      </h2>
+      <p className="max-w-sm text-sm text-muted-foreground">
+        {describeSentInvites(invitedCount)}
+        You can change any of this later in Settings.
+      </p>
+    </div>
+    <Button type="button" size="lg" onClick={onRestart}>
+      Set up another workspace
+      <ArrowRight className="rtl:rotate-180" aria-hidden />
+    </Button>
+  </div>
+);
+
+interface StepHeadingProps {
+  title: string;
+  description: string;
+}
+
+const StepHeading = ({ title, description }: StepHeadingProps) => (
+  <div className="flex flex-col gap-1">
+    <OnboardingStepTitle>{title}</OnboardingStepTitle>
+    <OnboardingStepDescription>{description}</OnboardingStepDescription>
+  </div>
+);
+
+interface WorkspaceStepProps {
+  workspace: string;
+  slug: string;
+  onWorkspaceChange: (workspace: string) => void;
+  onSlugChange: (slug: string) => void;
+}
+
+const WorkspaceStep = ({ workspace, slug, onWorkspaceChange, onSlugChange }: WorkspaceStepProps) => (
+  <OnboardingStep index={0}>
+    <StepHeading title="Name your workspace" description="Usually your company or team name. Teammates will see it." />
+    <OnboardingBody>
+      <FieldGroup className="gap-5">
+        <Field className="gap-2">
+          <FieldLabel htmlFor="onboarding-workspace">Workspace name</FieldLabel>
+          <Input
+            id="onboarding-workspace"
+            value={workspace}
+            onChange={(event) => onWorkspaceChange(event.target.value)}
+            placeholder="Hirael Labs"
+            autoComplete="organization"
+            autoFocus
+          />
+        </Field>
+        <Field className="gap-2">
+          <FieldLabel htmlFor="onboarding-slug">Workspace URL</FieldLabel>
+          <InputGroup>
+            <InputGroupAddon align="inline-start">
+              <span className="text-muted-foreground">hirael.com/</span>
+            </InputGroupAddon>
+            <InputGroupInput
+              id="onboarding-slug"
+              value={slug}
+              onChange={(event) => onSlugChange(event.target.value)}
+              placeholder="hirael-labs"
+              spellCheck={false}
+              autoComplete="off"
+            />
+          </InputGroup>
+          <FieldDescription>
+            {slug ? (
+              <>
+                Your team signs in at <span className="text-foreground">hirael.com/{slug}</span>.
+              </>
+            ) : (
+              'Lowercase letters, numbers, and dashes. Derived from the name until you edit it.'
+            )}
+          </FieldDescription>
+        </Field>
+      </FieldGroup>
+    </OnboardingBody>
+    <OnboardingFooter canContinue={workspace.trim().length > 1 && slug.length > 1} />
+  </OnboardingStep>
+);
+
+interface ProfileStepProps {
+  fullName: string;
+  role: string;
+  onFullNameChange: (fullName: string) => void;
+  onRoleChange: (role: string) => void;
+}
+
+const ProfileStep = ({ fullName, role, onFullNameChange, onRoleChange }: ProfileStepProps) => (
+  <OnboardingStep index={1}>
+    <StepHeading
+      title="Tell us about you"
+      description="Shown on comments and activity. Your role tunes the defaults."
+    />
+    <OnboardingBody>
+      <FieldGroup className="gap-5">
+        <Field className="gap-2">
+          <FieldLabel htmlFor="onboarding-name">Full name</FieldLabel>
+          <Input
+            id="onboarding-name"
+            value={fullName}
+            onChange={(event) => onFullNameChange(event.target.value)}
+            placeholder="Mohammad Shehadeh"
+            autoComplete="name"
+            autoFocus
+          />
+        </Field>
+        <Field className="gap-2">
+          <FieldLabel htmlFor="onboarding-role">What do you do?</FieldLabel>
+          <Select value={role} onValueChange={(value) => onRoleChange(value ?? '')}>
+            <SelectTrigger id="onboarding-role" className="w-full">
+              <SelectValue placeholder="Pick a role" />
+            </SelectTrigger>
+            <SelectContent>
+              {ROLES.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      </FieldGroup>
+    </OnboardingBody>
+    <OnboardingFooter canContinue={fullName.trim().length > 1 && role !== ''} />
+  </OnboardingStep>
+);
+
+interface InviteEmailRowProps {
+  email: string;
+  index: number;
+  canRemove: boolean;
+  onChange: (email: string) => void;
+  onRemove: () => void;
+}
+
+const InviteEmailRow = ({ email, index, canRemove, onChange, onRemove }: InviteEmailRowProps) => {
+  const isInvalid = email.trim() !== '' && !EMAIL_RE.test(email);
+
+  return (
+    <div className="flex items-center gap-2">
+      <Input
+        type="email"
+        value={email}
+        aria-label={`Teammate ${index + 1} email`}
+        aria-invalid={isInvalid || undefined}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={INVITE_PLACEHOLDERS[index] ?? 'name@hirael.com'}
+        autoComplete="off"
+        autoFocus={index === 0}
+      />
+      {canRemove ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={`Remove teammate ${index + 1}`}
+          onClick={onRemove}
+          className="size-9 shrink-0"
+        >
+          <X aria-hidden />
+        </Button>
+      ) : null}
+    </div>
+  );
+};
+
+interface TeamStepProps {
+  invites: readonly string[];
+  onInvitesChange: OnboardingForm['setInvites'];
+}
+
+const TeamStep = ({ invites, onInvitesChange }: TeamStepProps) => (
+  <OnboardingStep index={2}>
+    <StepHeading title="Invite your team" description="They join as members. You can change roles once they accept." />
+    <OnboardingBody>
+      <div className="flex flex-col gap-2">
+        {invites.map((email, index) => (
+          <InviteEmailRow
+            key={index}
+            email={email}
+            index={index}
+            canRemove={invites.length > 1}
+            onChange={(next) => onInvitesChange((list) => list.map((value, at) => (at === index ? next : value)))}
+            onRemove={() => onInvitesChange((list) => list.filter((_, at) => at !== index))}
+          />
+        ))}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          disabled={invites.length >= MAX_INVITES}
+          onClick={() => onInvitesChange((list) => [...list, ''])}
+          className="self-start"
+        >
+          <Plus className="size-3.5" aria-hidden />
+          Add another
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground" aria-live="polite">
+        {describePendingInvites(countInvited(invites))}
+      </p>
+    </OnboardingBody>
+    <OnboardingFooter
+      canContinue={invites.every((email) => !email.trim() || EMAIL_RE.test(email))}
+      skippable
+      onSkip={() => onInvitesChange(EMPTY_INVITES)}
+    />
+  </OnboardingStep>
+);
+
+interface PreferencesStepProps {
+  theme: string;
+  isDigestEnabled: boolean;
+  onThemeChange: (theme: string) => void;
+  onDigestEnabledChange: (isDigestEnabled: boolean) => void;
+}
+
+const PreferencesStep = ({ theme, isDigestEnabled, onThemeChange, onDigestEnabledChange }: PreferencesStepProps) => (
+  <OnboardingStep index={3}>
+    <StepHeading title="A few preferences" description="Both of these live in Settings if you change your mind." />
+    <OnboardingBody>
+      <FieldSet>
+        <FieldLegend variant="label" className="mb-2">
+          Appearance
+        </FieldLegend>
+        <RadioGroup value={theme} onValueChange={onThemeChange} className="grid sm:grid-cols-3">
+          {THEMES.map((option) => {
+            const id = `onboarding-theme-${option.value}`;
+
+            return (
+              <FieldLabel key={option.value} htmlFor={id}>
+                <Field orientation="horizontal" className="gap-3">
+                  <FieldContent className="gap-0.5">
+                    <FieldTitle>{option.label}</FieldTitle>
+                    <FieldDescription>{option.description}</FieldDescription>
+                  </FieldContent>
+                  <RadioGroupItem id={id} value={option.value} />
+                </Field>
+              </FieldLabel>
+            );
+          })}
+        </RadioGroup>
+      </FieldSet>
+      <div className="rounded-md border border-border p-3">
+        <Field orientation="horizontal" className="items-center justify-between">
+          <FieldContent className="gap-0.5">
+            <FieldLabel htmlFor="onboarding-notify">Email me a weekly digest</FieldLabel>
+            <FieldDescription>What changed, who joined, and what needs a look. Sent Monday mornings.</FieldDescription>
+          </FieldContent>
+          <Switch id="onboarding-notify" checked={isDigestEnabled} onCheckedChange={onDigestEnabledChange} />
+        </Field>
+      </div>
+    </OnboardingBody>
+    <OnboardingFooter />
+  </OnboardingStep>
+);
+
+const Onboarding01 = () => {
+  const [step, setStep] = React.useState(0);
+  const [isDone, setIsDone] = React.useState(false);
+  const form = useOnboardingForm();
+
+  const handleRestart = () => {
+    setIsDone(false);
+    setStep(0);
+    form.reset();
   };
 
   return (
@@ -377,235 +669,57 @@ const Onboarding01 = () => {
     >
       <Card className={cn(ENTER, 'w-full max-w-xl')}>
         <CardContent>
-          {done ? (
-            <div
-              data-slot="onboarding-done"
-              className="flex animate-in flex-col items-center gap-5 py-6 text-center duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] fill-mode-both fade-in zoom-in-97 motion-reduce:animate-none"
-            >
-              <div className="flex flex-col items-center gap-1.5">
-                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-[-0.02em] text-foreground">
-                  <Check className="size-5 shrink-0 text-success" strokeWidth={2.5} aria-hidden />
-                  {workspace.trim() || 'Your workspace'} is ready.
-                </h2>
-                <p className="max-w-sm text-sm text-muted-foreground">
-                  {invitedCount > 0 ? `We sent ${invitedCount} ${invitedCount === 1 ? 'invite' : 'invites'}. ` : ''}
-                  You can change any of this later in Settings.
-                </p>
-              </div>
-              <Button type="button" size="lg" onClick={handleRestart}>
-                Set up another workspace
-                <ArrowRight className="rtl:rotate-180" aria-hidden />
-              </Button>
-            </div>
+          {isDone ? (
+            <OnboardingDone
+              workspace={form.workspace}
+              invitedCount={countInvited(form.invites)}
+              onRestart={handleRestart}
+            />
           ) : (
-            <Onboarding steps={STEPS} step={step} onStepChange={setStep} onComplete={() => setDone(true)}>
+            <Onboarding steps={STEPS} step={step} onStepChange={setStep} onComplete={() => setIsDone(true)}>
               <OnboardingHeader />
 
-              <OnboardingStep index={0}>
-                <div className="flex flex-col gap-1">
-                  <OnboardingStepTitle>Name your workspace</OnboardingStepTitle>
-                  <OnboardingStepDescription>
-                    Usually your company or team name. Teammates will see it.
-                  </OnboardingStepDescription>
-                </div>
-                <OnboardingBody>
-                  <FieldGroup className="gap-5">
-                    <Field className="gap-2">
-                      <FieldLabel htmlFor="onboarding-workspace">Workspace name</FieldLabel>
-                      <Input
-                        id="onboarding-workspace"
-                        value={workspace}
-                        onChange={(e) => setWorkspace(e.target.value)}
-                        placeholder="Hirael Labs"
-                        autoComplete="organization"
-                        autoFocus
-                      />
-                    </Field>
-                    <Field className="gap-2">
-                      <FieldLabel htmlFor="onboarding-slug">Workspace URL</FieldLabel>
-                      <InputGroup>
-                        <InputGroupAddon align="inline-start">
-                          <span className="text-muted-foreground">hirael.com/</span>
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          id="onboarding-slug"
-                          value={effectiveSlug}
-                          onChange={(e) => {
-                            setSlugTouched(true);
-                            setSlug(slugify(e.target.value));
-                          }}
-                          placeholder="hirael-labs"
-                          spellCheck={false}
-                          autoComplete="off"
-                        />
-                      </InputGroup>
-                      <FieldDescription>
-                        {effectiveSlug ? (
-                          <>
-                            Your team signs in at <span className="text-foreground">hirael.com/{effectiveSlug}</span>.
-                          </>
-                        ) : (
-                          'Lowercase letters, numbers, and dashes. Derived from the name until you edit it.'
-                        )}
-                      </FieldDescription>
-                    </Field>
-                  </FieldGroup>
-                </OnboardingBody>
-                <OnboardingFooter canContinue={canContinue} />
-              </OnboardingStep>
+              <WorkspaceStep
+                workspace={form.workspace}
+                slug={form.slug}
+                onWorkspaceChange={form.setWorkspace}
+                onSlugChange={form.changeSlug}
+              />
 
-              <OnboardingStep index={1}>
-                <div className="flex flex-col gap-1">
-                  <OnboardingStepTitle>Tell us about you</OnboardingStepTitle>
-                  <OnboardingStepDescription>
-                    Shown on comments and activity. Your role tunes the defaults.
-                  </OnboardingStepDescription>
-                </div>
-                <OnboardingBody>
-                  <FieldGroup className="gap-5">
-                    <Field className="gap-2">
-                      <FieldLabel htmlFor="onboarding-name">Full name</FieldLabel>
-                      <Input
-                        id="onboarding-name"
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        placeholder="Mohammad Shehadeh"
-                        autoComplete="name"
-                        autoFocus
-                      />
-                    </Field>
-                    <Field className="gap-2">
-                      <FieldLabel htmlFor="onboarding-role">What do you do?</FieldLabel>
-                      <Select value={role} onValueChange={(v) => setRole(v ?? '')}>
-                        <SelectTrigger id="onboarding-role" className="w-full">
-                          <SelectValue placeholder="Pick a role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {ROLES.map((r) => (
-                            <SelectItem key={r.value} value={r.value}>
-                              {r.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                  </FieldGroup>
-                </OnboardingBody>
-                <OnboardingFooter canContinue={canContinue} />
-              </OnboardingStep>
+              <ProfileStep
+                fullName={form.fullName}
+                role={form.role}
+                onFullNameChange={form.setFullName}
+                onRoleChange={form.setRole}
+              />
 
-              <OnboardingStep index={2}>
-                <div className="flex flex-col gap-1">
-                  <OnboardingStepTitle>Invite your team</OnboardingStepTitle>
-                  <OnboardingStepDescription>
-                    They join as members. You can change roles once they accept.
-                  </OnboardingStepDescription>
-                </div>
-                <OnboardingBody>
-                  <div className="flex flex-col gap-2">
-                    {invites.map((email, i) => {
-                      const invalid = email.trim() !== '' && !EMAIL_RE.test(email);
+              <TeamStep invites={form.invites} onInvitesChange={form.setInvites} />
 
-                      return (
-                        <div key={i} className="flex items-center gap-2">
-                          <Input
-                            type="email"
-                            value={email}
-                            aria-label={`Teammate ${i + 1} email`}
-                            aria-invalid={invalid || undefined}
-                            onChange={(e) => setInvites((list) => list.map((v, j) => (j === i ? e.target.value : v)))}
-                            placeholder={
-                              ['jane@hirael.com', 'richard@hirael.com', 'mary@hirael.com'][i] ?? 'name@hirael.com'
-                            }
-                            autoComplete="off"
-                            autoFocus={i === 0}
-                          />
-                          {invites.length > 1 ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              aria-label={`Remove teammate ${i + 1}`}
-                              onClick={() => setInvites((list) => list.filter((_, j) => j !== i))}
-                              className="size-9 shrink-0"
-                            >
-                              <X aria-hidden />
-                            </Button>
-                          ) : null}
-                        </div>
-                      );
-                    })}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={invites.length >= MAX_INVITES}
-                      onClick={() => setInvites((list) => [...list, ''])}
-                      className="self-start"
-                    >
-                      <Plus className="size-3.5" aria-hidden />
-                      Add another
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground" aria-live="polite">
-                    {invitedCount === 0
-                      ? 'Leave these empty to skip. You can invite people any time.'
-                      : `${invitedCount} ${invitedCount === 1 ? 'person' : 'people'} will get an invite.`}
-                  </p>
-                </OnboardingBody>
-                <OnboardingFooter canContinue={canContinue} skippable onSkip={() => setInvites(['', '', ''])} />
-              </OnboardingStep>
-
-              <OnboardingStep index={3}>
-                <div className="flex flex-col gap-1">
-                  <OnboardingStepTitle>A few preferences</OnboardingStepTitle>
-                  <OnboardingStepDescription>
-                    Both of these live in Settings if you change your mind.
-                  </OnboardingStepDescription>
-                </div>
-                <OnboardingBody>
-                  <FieldSet>
-                    <FieldLegend variant="label" className="mb-2">
-                      Appearance
-                    </FieldLegend>
-                    <RadioGroup value={theme} onValueChange={setTheme} className="grid sm:grid-cols-3">
-                      {THEMES.map((t) => {
-                        const id = `onboarding-theme-${t.value}`;
-
-                        return (
-                          <FieldLabel key={t.value} htmlFor={id}>
-                            <Field orientation="horizontal" className="gap-3">
-                              <FieldContent className="gap-0.5">
-                                <FieldTitle>{t.label}</FieldTitle>
-                                <FieldDescription>{t.description}</FieldDescription>
-                              </FieldContent>
-                              <RadioGroupItem id={id} value={t.value} />
-                            </Field>
-                          </FieldLabel>
-                        );
-                      })}
-                    </RadioGroup>
-                  </FieldSet>
-                  <div className="rounded-md border border-border p-3">
-                    <Field orientation="horizontal" className="items-center justify-between">
-                      <FieldContent className="gap-0.5">
-                        <FieldLabel htmlFor="onboarding-notify">Email me a weekly digest</FieldLabel>
-                        <FieldDescription>
-                          What changed, who joined, and what needs a look. Sent Monday mornings.
-                        </FieldDescription>
-                      </FieldContent>
-                      <Switch id="onboarding-notify" checked={notify} onCheckedChange={setNotify} />
-                    </Field>
-                  </div>
-                </OnboardingBody>
-                <OnboardingFooter canContinue={canContinue} />
-              </OnboardingStep>
+              <PreferencesStep
+                theme={form.theme}
+                isDigestEnabled={form.isDigestEnabled}
+                onThemeChange={form.setTheme}
+                onDigestEnabledChange={form.setIsDigestEnabled}
+              />
             </Onboarding>
           )}
         </CardContent>
       </Card>
     </section>
   );
+};
+
+export {
+  Onboarding,
+  OnboardingHeader,
+  OnboardingProgress,
+  OnboardingStep,
+  OnboardingStepTitle,
+  OnboardingStepDescription,
+  OnboardingBody,
+  OnboardingFooter,
+  useOnboarding,
+  type OnboardingStepMeta,
 };
 
 export default Onboarding01;

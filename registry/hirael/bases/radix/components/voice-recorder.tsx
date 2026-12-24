@@ -98,6 +98,13 @@ const openSession = (stream: MediaStream, { onLevel, onStop }: SessionHandlers):
 
 const silentLevels = () => Array<number>(BARS).fill(0);
 
+// Unmounting mid-recording must not fire onstop, which would set state on an unmounted component.
+const closeSession = (session: Session) => {
+  session.recorder.onstop = null;
+  if (session.recorder.state !== 'inactive') session.recorder.stop();
+  releaseSession(session);
+};
+
 const useSession = () => {
   const sessionRef = React.useRef<Session | null>(null);
 
@@ -128,13 +135,6 @@ const requestMicrophone = async (): Promise<MediaStream | 'unsupported' | 'denie
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null);
 
   return stream ?? 'denied';
-};
-
-// Unmounting mid-recording must not fire onstop, which would set state on an unmounted component.
-const closeSession = (session: Session) => {
-  session.recorder.onstop = null;
-  if (session.recorder.state !== 'inactive') session.recorder.stop();
-  releaseSession(session);
 };
 
 // Each replaced recording revokes its object URL, or the audio blob stays in memory.

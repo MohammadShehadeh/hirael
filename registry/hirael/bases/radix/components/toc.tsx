@@ -162,7 +162,16 @@ const TableOfContentsLink = ({
   );
 };
 
-export { TableOfContents, TableOfContentsLabel, TableOfContentsList, TableOfContentsItem, TableOfContentsLink };
+const TableOfContentsItem = ({ item, level = 0, className, ...props }: TableOfContentsItemProps) => {
+  return (
+    <li data-slot="toc-item" className={className} {...props}>
+      <TableOfContentsLink href={`#${item.id}`} level={item.level}>
+        {item.text}
+      </TableOfContentsLink>
+      {!!item.children?.length && <TableOfContentsList items={item.children} level={level + 1} />}
+    </li>
+  );
+};
 
 const TableOfContentsList = ({ items, level = 0, className, children, ...props }: TableOfContentsListProps) => {
   if (children === undefined && (!items || items.length === 0)) return null;
@@ -234,13 +243,4 @@ const TableOfContents = ({
   );
 };
 
-const TableOfContentsItem = ({ item, level = 0, className, ...props }: TableOfContentsItemProps) => {
-  return (
-    <li data-slot="toc-item" className={className} {...props}>
-      <TableOfContentsLink href={`#${item.id}`} level={item.level}>
-        {item.text}
-      </TableOfContentsLink>
-      {!!item.children?.length && <TableOfContentsList items={item.children} level={level + 1} />}
-    </li>
-  );
-};
+export { TableOfContents, TableOfContentsLabel, TableOfContentsList, TableOfContentsItem, TableOfContentsLink };

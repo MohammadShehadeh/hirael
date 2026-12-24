@@ -320,14 +320,6 @@ const ChangelogEntryVersion = ({ className, ...props }: ChangelogEntryVersionPro
   return <Badge variant="outline" data-slot="changelog-entry-version" className={className} {...props} />;
 };
 
-interface ChangelogEntryProps extends React.ComponentProps<'article'> {
-  version: string;
-  /** ISO date, e.g. "2026-08-12". */
-  date: string;
-  /** Used by the filter; the entry hides itself when it has no matching tag. */
-  tags?: readonly ChangelogTagKind[];
-}
-
 type ChangelogEntryTagsProps = React.ComponentProps<'div'>;
 
 const ChangelogEntryTags = ({ className, ...props }: ChangelogEntryTagsProps) => {
@@ -382,6 +374,38 @@ const ChangelogEntryBody = ({ className, ...props }: ChangelogEntryBodyProps) =>
   );
 };
 
+interface ChangelogEntryProps extends React.ComponentProps<'article'> {
+  version: string;
+  /** ISO date, e.g. "2026-08-12". */
+  date: string;
+  /** Used by the filter; the entry hides itself when it has no matching tag. */
+  tags?: readonly ChangelogTagKind[];
+}
+
+const ChangelogEntry = ({ version, date, tags = [], className, children, ...props }: ChangelogEntryProps) => {
+  const { filter } = useChangelog();
+  if (filter !== 'all' && !tags.includes(filter)) return null;
+
+  return (
+    <article
+      data-slot="changelog-entry"
+      data-version={version}
+      className={cn(
+        SWAP,
+        'grid grid-cols-1 gap-4 border-b border-border py-10 last-of-type:border-b-0 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10',
+        className,
+      )}
+      {...props}
+    >
+      <div className="flex flex-row items-center gap-3 self-start lg:sticky lg:top-6 lg:flex-col lg:items-start lg:gap-2">
+        <ChangelogEntryDate date={date} />
+        <ChangelogEntryVersion>v{version}</ChangelogEntryVersion>
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">{children}</div>
+    </article>
+  );
+};
+
 export {
   Changelog,
   ChangelogHeader,
@@ -408,30 +432,6 @@ interface ChangelogRelease {
   tags: readonly ChangelogTagKind[];
   items: readonly string[];
 }
-
-const ChangelogEntry = ({ version, date, tags = [], className, children, ...props }: ChangelogEntryProps) => {
-  const { filter } = useChangelog();
-  if (filter !== 'all' && !tags.includes(filter)) return null;
-
-  return (
-    <article
-      data-slot="changelog-entry"
-      data-version={version}
-      className={cn(
-        SWAP,
-        'grid grid-cols-1 gap-4 border-b border-border py-10 last-of-type:border-b-0 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-10',
-        className,
-      )}
-      {...props}
-    >
-      <div className="flex flex-row items-center gap-3 self-start lg:sticky lg:top-6 lg:flex-col lg:items-start lg:gap-2">
-        <ChangelogEntryDate date={date} />
-        <ChangelogEntryVersion>v{version}</ChangelogEntryVersion>
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">{children}</div>
-    </article>
-  );
-};
 
 const ENTRIES: readonly ChangelogRelease[] = [
   {

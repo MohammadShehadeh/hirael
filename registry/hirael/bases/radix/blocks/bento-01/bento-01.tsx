@@ -63,6 +63,8 @@ const BentoTile = ({ title, description, action, className, children, ...props }
   );
 };
 
+type TileProps = Omit<BentoTileProps, 'title' | 'description' | 'action' | 'children'>;
+
 interface DeployLine {
   at: string;
   text: string;
@@ -120,19 +122,135 @@ const RECENT_RELEASES: readonly Release[] = [
   { commit: '9b20f11', message: 'Upgrade to Next.js 16.2', author: 'Jane Doe', duration: '44s', when: 'Sep 22' },
 ];
 
-type DeployLogProps = Omit<BentoTileProps, 'title' | 'description' | 'action' | 'children'>;
+type DeployStatus = 'idle' | 'running' | 'done';
 
-const DeployLog = (props: DeployLogProps) => {
-  const [shown, setShown] = React.useState<number | null>(null);
-  const running = shown !== null && shown < DEPLOY_LINES.length;
-  const done = shown === DEPLOY_LINES.length;
+interface DeployCopy {
+  button: string;
+  label: string;
+  tone: string;
+}
+
+const DEPLOY_COPY: Record<DeployStatus, DeployCopy> = {
+  idle: { button: 'Deploy', label: `Last deploy: ${RECENT_RELEASES[0].commit}`, tone: 'text-muted-foreground' },
+  running: { button: 'Deploying', label: 'Building', tone: 'text-foreground' },
+  done: { button: 'Deploy again', label: `Live in ${CURRENT_RELEASE.duration}`, tone: 'text-success' },
+};
+
+const deployStatus = (shownLineCount: number | null): DeployStatus => {
+  if (shownLineCount === null) return 'idle';
+
+  return shownLineCount < DEPLOY_LINES.length ? 'running' : 'done';
+};
+
+interface DeployStatusLineProps {
+  status: DeployStatus;
+}
+
+const DeployStatusLine = ({ status }: DeployStatusLineProps) => {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-2.5 text-sm">
+      <span className="flex min-w-0 items-center gap-2">
+        <GitCommitHorizontal aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+        <span className="truncate">{CURRENT_RELEASE.message}</span>
+        <span className="shrink-0 text-muted-foreground">{CURRENT_RELEASE.commit}</span>
+      </span>
+      <span
+        data-slot="deploy-log-status"
+        data-state={status}
+        className={cn('flex items-center gap-1.5 text-xs', DEPLOY_COPY[status].tone)}
+      >
+        {status === 'done' ? <Check aria-hidden className="size-3.5" /> : null}
+        {DEPLOY_COPY[status].label}
+      </span>
+    </div>
+  );
+};
+
+interface DeployOutputProps {
+  /** Lines of the running deploy printed so far. `null` before the first deploy, when the previous log shows. */
+  shownLineCount: number | null;
+}
+
+const DeployOutput = ({ shownLineCount }: DeployOutputProps) => {
+  return (
+    <ol
+      role="log"
+      aria-live="polite"
+      aria-label="Deploy output"
+      className="grid min-h-64 auto-rows-min grid-cols-[auto_1fr] content-start gap-x-4 gap-y-2 p-4 text-sm"
+    >
+      {shownLineCount === null
+        ? PREVIOUS_LINES.map((line) => (
+            <li key={line.at + line.text} className="col-span-2 grid grid-cols-subgrid text-muted-foreground">
+              <span className="tabular-nums">{line.at}</span>
+              <span className="min-w-0 break-words">{line.text}</span>
+            </li>
+          ))
+        : DEPLOY_LINES.slice(0, shownLineCount).map((line, index) => {
+            const isLast = index === DEPLOY_LINES.length - 1;
+
+            return (
+              <li key={line.at + line.text} className={cn(SWAP, 'col-span-2 grid grid-cols-subgrid')}>
+                <span className="text-muted-foreground tabular-nums">{line.at}</span>
+                <span className={cn('min-w-0 break-words', isLast && 'font-medium text-success')}>{line.text}</span>
+              </li>
+            );
+          })}
+    </ol>
+  );
+};
+
+interface RecentDeploysProps {
+  isDeployDone: boolean;
+}
+
+const RecentDeploys = ({ isDeployDone }: RecentDeploysProps) => {
+  const releases = isDeployDone ? [CURRENT_RELEASE, ...RECENT_RELEASES.slice(0, 2)] : RECENT_RELEASES;
+
+  return (
+    <div className="mt-6 flex flex-col gap-2">
+      <span className="text-xs text-muted-foreground uppercase">Recent deploys</span>
+      <ul className="flex flex-col divide-y divide-border">
+        {releases.map((release, index) => (
+          <li
+            key={release.commit}
+            className={cn(
+              release === CURRENT_RELEASE && SWAP,
+              'flex items-center gap-3 py-2.5 text-sm first:pt-1 last:pb-0',
+            )}
+          >
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="truncate">{release.message}</span>
+              {index === 0 ? <Badge variant="secondary">Live</Badge> : null}
+            </span>
+            <span className="shrink-0 text-muted-foreground max-sm:hidden">{release.author}</span>
+            <span className="w-10 shrink-0 text-end text-muted-foreground tabular-nums max-sm:hidden">
+              {release.duration}
+            </span>
+            <span className="w-16 shrink-0 text-end text-muted-foreground tabular-nums">{release.when}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
+const DeployLog = (props: TileProps) => {
+  const [shownLineCount, setShownLineCount] = React.useState<number | null>(null);
 
   React.useEffect(() => {
-    if (shown === null || shown >= DEPLOY_LINES.length) return;
-    const id = window.setTimeout(() => setShown((count) => (count ?? 0) + 1), DEPLOY_LINES[shown].delay);
+    if (shownLineCount === null || shownLineCount >= DEPLOY_LINES.length) return;
+
+    const id = window.setTimeout(
+      () => setShownLineCount((count) => (count ?? 0) + 1),
+      DEPLOY_LINES[shownLineCount].delay,
+    );
 
     return () => window.clearTimeout(id);
-  }, [shown]);
+  }, [shownLineCount]);
+
+  const status = deployStatus(shownLineCount);
+  const isRunning = status === 'running';
 
   return (
     <BentoTile
@@ -140,87 +258,24 @@ const DeployLog = (props: DeployLogProps) => {
       title="Deploy from a commit"
       description="Every push to main builds, checks and goes live. Press Deploy to watch one."
       action={
-        <Button size="sm" onClick={() => setShown(0)} disabled={running}>
-          {running ? <Spinner aria-hidden /> : <Rocket aria-hidden />}
-          {running ? 'Deploying' : done ? 'Deploy again' : 'Deploy'}
+        <Button size="sm" onClick={() => setShownLineCount(0)} disabled={isRunning}>
+          {isRunning ? <Spinner aria-hidden /> : <Rocket aria-hidden />}
+          {DEPLOY_COPY[status].button}
         </Button>
       }
       {...props}
     >
       <div className="flex flex-1 flex-col overflow-hidden rounded-lg border border-border bg-muted/40">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-4 py-2.5 text-sm">
-          <span className="flex min-w-0 items-center gap-2">
-            <GitCommitHorizontal aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-            <span className="truncate">Fix rounding in cart totals</span>
-            <span className="shrink-0 text-muted-foreground">8f3c2a1</span>
-          </span>
-          <span
-            data-slot="deploy-log-status"
-            data-state={running ? 'running' : done ? 'done' : 'idle'}
-            className={cn(
-              'flex items-center gap-1.5 text-xs',
-              done ? 'text-success' : running ? 'text-foreground' : 'text-muted-foreground',
-            )}
-          >
-            {done ? <Check aria-hidden className="size-3.5" /> : null}
-            {running ? 'Building' : done ? 'Live in 24s' : 'Last deploy: 3d91b07'}
-          </span>
-        </div>
+        <DeployStatusLine status={status} />
         <div aria-hidden className="h-px bg-border">
           <div
             className="h-px bg-primary transition-transform duration-300 ease-out ltr:origin-left rtl:origin-right"
-            style={{ transform: `scaleX(${(shown ?? 0) / DEPLOY_LINES.length})` }}
+            style={{ transform: `scaleX(${(shownLineCount ?? 0) / DEPLOY_LINES.length})` }}
           />
         </div>
-        <ol
-          role="log"
-          aria-live="polite"
-          aria-label="Deploy output"
-          className="grid min-h-64 auto-rows-min grid-cols-[auto_1fr] content-start gap-x-4 gap-y-2 p-4 text-sm"
-        >
-          {shown === null
-            ? PREVIOUS_LINES.map((line) => (
-                <li key={line.at + line.text} className="col-span-2 grid grid-cols-subgrid text-muted-foreground">
-                  <span className="tabular-nums">{line.at}</span>
-                  <span className="min-w-0 break-words">{line.text}</span>
-                </li>
-              ))
-            : DEPLOY_LINES.slice(0, shown).map((line, index) => {
-                const last = index === DEPLOY_LINES.length - 1;
-
-                return (
-                  <li key={line.at + line.text} className={cn(SWAP, 'col-span-2 grid grid-cols-subgrid')}>
-                    <span className="text-muted-foreground tabular-nums">{line.at}</span>
-                    <span className={cn('min-w-0 break-words', last && 'font-medium text-success')}>{line.text}</span>
-                  </li>
-                );
-              })}
-        </ol>
+        <DeployOutput shownLineCount={shownLineCount} />
       </div>
-      <div className="mt-6 flex flex-col gap-2">
-        <span className="text-xs text-muted-foreground uppercase">Recent deploys</span>
-        <ul className="flex flex-col divide-y divide-border">
-          {(done ? [CURRENT_RELEASE, ...RECENT_RELEASES.slice(0, 2)] : RECENT_RELEASES).map((release, index) => (
-            <li
-              key={release.commit}
-              className={cn(
-                release === CURRENT_RELEASE && SWAP,
-                'flex items-center gap-3 py-2.5 text-sm first:pt-1 last:pb-0',
-              )}
-            >
-              <span className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="truncate">{release.message}</span>
-                {index === 0 ? <Badge variant="secondary">Live</Badge> : null}
-              </span>
-              <span className="shrink-0 text-muted-foreground max-sm:hidden">{release.author}</span>
-              <span className="w-10 shrink-0 text-end text-muted-foreground tabular-nums max-sm:hidden">
-                {release.duration}
-              </span>
-              <span className="w-16 shrink-0 text-end text-muted-foreground tabular-nums">{release.when}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <RecentDeploys isDeployDone={status === 'done'} />
     </BentoTile>
   );
 };
@@ -246,9 +301,56 @@ const LATENCY_CEILING = 260;
 const latencyAt = (region: Region, index: number, tick: number) =>
   Math.round(region.base * (0.88 + 0.24 * noise(tick * 31 + index)));
 
-type RegionPickerProps = Omit<BentoTileProps, 'title' | 'description' | 'action' | 'children'>;
+interface RegionOptionProps {
+  region: Region;
+  latency: number;
+  isSelected: boolean;
+  isFastest: boolean;
+  onSelect: () => void;
+}
 
-const RegionPicker = (props: RegionPickerProps) => {
+const RegionOption = ({ region, latency, isSelected, isFastest, onSelect }: RegionOptionProps) => {
+  return (
+    <li>
+      <button
+        type="button"
+        data-slot="region-picker-option"
+        aria-pressed={isSelected}
+        onClick={onSelect}
+        className={cn(
+          'grid w-full grid-cols-[1fr_auto] items-center gap-3 rounded-md px-2 py-1.5 text-start text-sm transition-colors duration-150 outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 @sm:grid-cols-[1fr_4.5rem_3.5rem] pointer-coarse:py-2.5',
+          isSelected && 'bg-muted',
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <Check
+            aria-hidden
+            className={cn(
+              'size-3.5 shrink-0 text-primary transition-opacity duration-150',
+              isSelected ? 'opacity-100' : 'opacity-0',
+            )}
+          />
+          <span className="truncate">{region.city}</span>
+          <span className="shrink-0 text-xs text-muted-foreground">{region.id}</span>
+        </span>
+        <span aria-hidden className="hidden h-1 overflow-hidden rounded-full bg-border @sm:block">
+          <span
+            className={cn(
+              'block h-full rounded-full transition-transform duration-500 ease-out ltr:origin-left rtl:origin-right',
+              isFastest ? 'bg-primary' : 'bg-muted-foreground/60',
+            )}
+            style={{ transform: `scaleX(${Math.min(latency / LATENCY_CEILING, 1)})` }}
+          />
+        </span>
+        <span className="text-end text-muted-foreground">
+          <AnimatedNumber value={latency} startValue={region.base} duration={400} suffix=" ms" />
+        </span>
+      </button>
+    </li>
+  );
+};
+
+const RegionPicker = (props: TileProps) => {
   const [selected, setSelected] = React.useState('fra1');
   const [tick, setTick] = React.useState(0);
 
@@ -259,7 +361,7 @@ const RegionPicker = (props: RegionPickerProps) => {
   }, []);
 
   const latencies = REGIONS.map((region, index) => latencyAt(region, index, tick));
-  const fastest = latencies.indexOf(Math.min(...latencies));
+  const fastestIndex = latencies.indexOf(Math.min(...latencies));
   const primary = REGIONS.find((region) => region.id === selected) ?? REGIONS[0];
 
   return (
@@ -270,53 +372,20 @@ const RegionPicker = (props: RegionPickerProps) => {
       {...props}
     >
       <ul className="@container -mx-2 flex flex-col">
-        {REGIONS.map((region, index) => {
-          const isSelected = region.id === selected;
-          const latency = latencies[index];
-
-          return (
-            <li key={region.id}>
-              <button
-                type="button"
-                data-slot="region-picker-option"
-                aria-pressed={isSelected}
-                onClick={() => setSelected(region.id)}
-                className={cn(
-                  'grid w-full grid-cols-[1fr_auto] items-center gap-3 rounded-md px-2 py-1.5 text-start text-sm transition-colors duration-150 outline-none hover:bg-muted/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 @sm:grid-cols-[1fr_4.5rem_3.5rem] pointer-coarse:py-2.5',
-                  isSelected && 'bg-muted',
-                )}
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <Check
-                    aria-hidden
-                    className={cn(
-                      'size-3.5 shrink-0 text-primary transition-opacity duration-150',
-                      isSelected ? 'opacity-100' : 'opacity-0',
-                    )}
-                  />
-                  <span className="truncate">{region.city}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{region.id}</span>
-                </span>
-                <span aria-hidden className="hidden h-1 overflow-hidden rounded-full bg-border @sm:block">
-                  <span
-                    className={cn(
-                      'block h-full rounded-full transition-transform duration-500 ease-out ltr:origin-left rtl:origin-right',
-                      index === fastest ? 'bg-primary' : 'bg-muted-foreground/60',
-                    )}
-                    style={{ transform: `scaleX(${Math.min(latency / LATENCY_CEILING, 1)})` }}
-                  />
-                </span>
-                <span className="text-end text-muted-foreground">
-                  <AnimatedNumber value={latency} startValue={region.base} duration={400} suffix=" ms" />
-                </span>
-              </button>
-            </li>
-          );
-        })}
+        {REGIONS.map((region, index) => (
+          <RegionOption
+            key={region.id}
+            region={region}
+            latency={latencies[index]}
+            isSelected={region.id === selected}
+            isFastest={index === fastestIndex}
+            onSelect={() => setSelected(region.id)}
+          />
+        ))}
       </ul>
       <p className="mt-auto border-t border-border pt-4 text-sm text-muted-foreground">
         Deploys land in <span className="text-foreground">{primary.city}</span> first. Fastest right now:{' '}
-        <span className="text-foreground">{REGIONS[fastest].city}</span>.
+        <span className="text-foreground">{REGIONS[fastestIndex].city}</span>.
       </p>
     </BentoTile>
   );
@@ -368,9 +437,9 @@ const SERVICES: readonly Service[] = [
 
 const DAYS = 90;
 const DAY_MS = 86_400_000;
-const LAST_DAY = Date.UTC(2026, 8, 23);
+const lastDay = Date.UTC(2026, 8, 23);
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const dayLabel = (index: number) => dayFormat.format(new Date(LAST_DAY - (DAYS - 1 - index) * DAY_MS));
+const formatDay = (index: number) => dayFormat.format(new Date(lastDay - (DAYS - 1 - index) * DAY_MS));
 
 const STATUS_CLASS: Record<UptimeStatus, string> = {
   up: 'bg-success',
@@ -384,39 +453,138 @@ const STATUS_LABEL: Record<UptimeStatus, string> = {
   down: 'Outage',
 };
 
-type UptimeStripProps = Omit<BentoTileProps, 'title' | 'description' | 'action' | 'children'>;
+interface UptimeSummaryProps {
+  uptimePercent: number;
+  incidentCount: number;
+}
 
-const UptimeStrip = (props: UptimeStripProps) => {
+const UptimeSummary = ({ uptimePercent, incidentCount }: UptimeSummaryProps) => {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <span className="flex items-baseline gap-2">
+        <span className="text-2xl font-medium">
+          <AnimatedNumber value={uptimePercent} decimals={2} suffix="%" duration={500} />
+        </span>
+        <span className="text-sm text-muted-foreground">
+          {incidentCount} {incidentCount === 1 ? 'incident' : 'incidents'}
+        </span>
+      </span>
+      <span className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="relative flex size-2">
+          <span className="absolute inset-0 animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
+          <span className="relative size-2 rounded-full bg-success" />
+        </span>
+        Operational now
+      </span>
+    </div>
+  );
+};
+
+/** The day an arrow, Home or End key moves to, or `null` for any other key. */
+const nextDayIndex = (key: string, current: number, isRtl: boolean): number | null => {
+  if (key === 'Home') return 0;
+  if (key === 'End') return DAYS - 1;
+  if (key !== 'ArrowRight' && key !== 'ArrowLeft') return null;
+
+  const isForward = isRtl ? key === 'ArrowLeft' : key === 'ArrowRight';
+
+  return Math.min(DAYS - 1, Math.max(0, current + (isForward ? 1 : -1)));
+};
+
+interface UptimeDaysProps {
+  service: Pick<Service, 'label' | 'incidents'>;
+  activeDay: number | null;
+  onActiveDayChange: React.Dispatch<React.SetStateAction<number | null>>;
+}
+
+const UptimeDays = ({ service, activeDay, onActiveDayChange }: UptimeDaysProps) => {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    const isRtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+    const next = nextDayIndex(event.key, activeDay ?? DAYS - 1, isRtl);
+    if (next === null) return;
+
+    event.preventDefault();
+    onActiveDayChange(next);
+  };
+
+  return (
+    <div
+      role="group"
+      tabIndex={0}
+      aria-label={`${service.label} uptime by day`}
+      onKeyDown={handleKeyDown}
+      onFocus={() => onActiveDayChange((current) => current ?? DAYS - 1)}
+      onBlur={() => onActiveDayChange(null)}
+      onPointerLeave={() => onActiveDayChange(null)}
+      className="flex h-10 gap-px rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:gap-0.5"
+    >
+      {Array.from({ length: DAYS }, (_, index) => {
+        const status: UptimeStatus = service.incidents[index]?.status ?? 'up';
+
+        return (
+          <span
+            key={index}
+            data-slot="uptime-strip-day"
+            data-status={status}
+            data-active={activeDay === index || undefined}
+            onPointerEnter={() => onActiveDayChange(index)}
+            className={cn(
+              'flex-1 rounded-[1px] transition-opacity duration-150',
+              STATUS_CLASS[status],
+              index < DAYS / 2 && 'max-sm:hidden',
+              activeDay !== null && activeDay !== index && 'opacity-40',
+            )}
+          />
+        );
+      })}
+    </div>
+  );
+};
+
+interface UptimeDayDetailProps {
+  service: Pick<Service, 'id' | 'incidents'>;
+  activeDay: number | null;
+  downMinutes: number;
+}
+
+const UptimeDayDetail = ({ service, activeDay, downMinutes }: UptimeDayDetailProps) => {
+  const incident = activeDay === null ? undefined : service.incidents[activeDay];
+
+  return (
+    <p aria-live="polite" className="min-h-10 border-t border-border pt-3 text-sm">
+      {activeDay === null ? (
+        <span className="text-muted-foreground">
+          {downMinutes}
+          {` minutes of degraded service or downtime in ${DAYS} days.`}
+        </span>
+      ) : (
+        <span key={`${service.id}-${activeDay}`} className={cn(SWAP, 'flex flex-wrap gap-x-2')}>
+          <span className="font-medium">{formatDay(activeDay)}</span>
+          <span className="text-muted-foreground">
+            {incident
+              ? `${STATUS_LABEL[incident.status]} for ${incident.minutes} min. ${incident.note}.`
+              : STATUS_LABEL.up}
+          </span>
+        </span>
+      )}
+    </p>
+  );
+};
+
+const UptimeStrip = (props: TileProps) => {
   const [serviceId, setServiceId] = React.useState(SERVICES[0].id);
-  const [active, setActive] = React.useState<number | null>(null);
+  const [activeDay, setActiveDay] = React.useState<number | null>(null);
   const service = SERVICES.find((s) => s.id === serviceId) ?? SERVICES[0];
 
   const downMinutes = Object.values(service.incidents).reduce((sum, incident) => sum + incident.minutes, 0);
   const uptime = (1 - downMinutes / (DAYS * 24 * 60)) * 100;
   const incidentCount = Object.keys(service.incidents).length;
-  const activeIncident = active === null ? undefined : service.incidents[active];
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
-    const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1 }[event.key];
-    const current = active ?? DAYS - 1;
-    if (step !== undefined) {
-      event.preventDefault();
-      setActive(Math.min(DAYS - 1, Math.max(0, current + step)));
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      setActive(0);
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      setActive(DAYS - 1);
-    }
-  };
 
   return (
     <BentoTile
       data-slot="uptime-strip"
       title="Uptime you can check"
-      description="The last 90 days for each service. Hover a day, or focus the strip and use the arrow keys."
+      description={`The last ${DAYS} days for each service. Hover a day, or focus the strip and use the arrow keys.`}
       action={
         <ToggleGroup
           type="single"
@@ -425,8 +593,9 @@ const UptimeStrip = (props: UptimeStripProps) => {
           value={serviceId}
           onValueChange={(next) => {
             if (!next) return;
+
             setServiceId(next);
-            setActive(null);
+            setActiveDay(null);
           }}
           aria-label="Service"
         >
@@ -440,79 +609,18 @@ const UptimeStrip = (props: UptimeStripProps) => {
       {...props}
     >
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <span className="flex items-baseline gap-2">
-            <span className="text-2xl font-medium">
-              <AnimatedNumber value={uptime} decimals={2} suffix="%" duration={500} />
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {incidentCount} {incidentCount === 1 ? 'incident' : 'incidents'}
-            </span>
-          </span>
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="relative flex size-2">
-              <span className="absolute inset-0 animate-ping rounded-full bg-success opacity-60 motion-reduce:animate-none" />
-              <span className="relative size-2 rounded-full bg-success" />
-            </span>
-            Operational now
-          </span>
-        </div>
-
-        <div
-          role="group"
-          tabIndex={0}
-          aria-label={`${service.label} uptime by day`}
-          onKeyDown={handleKeyDown}
-          onFocus={() => setActive((current) => current ?? DAYS - 1)}
-          onBlur={() => setActive(null)}
-          onPointerLeave={() => setActive(null)}
-          className="flex h-10 gap-px rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:gap-0.5"
-        >
-          {Array.from({ length: DAYS }, (_, index) => {
-            const status: UptimeStatus = service.incidents[index]?.status ?? 'up';
-
-            return (
-              <span
-                key={index}
-                data-slot="uptime-strip-day"
-                data-status={status}
-                data-active={active === index || undefined}
-                onPointerEnter={() => setActive(index)}
-                className={cn(
-                  'flex-1 rounded-[1px] transition-opacity duration-150',
-                  STATUS_CLASS[status],
-                  index < DAYS / 2 && 'max-sm:hidden',
-                  active !== null && active !== index && 'opacity-40',
-                )}
-              />
-            );
-          })}
-        </div>
+        <UptimeSummary uptimePercent={uptime} incidentCount={incidentCount} />
+        <UptimeDays service={service} activeDay={activeDay} onActiveDayChange={setActiveDay} />
 
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>
-            <span className="sm:hidden">45 days ago</span>
-            <span className="max-sm:hidden">90 days ago</span>
+            <span className="sm:hidden">{`${DAYS / 2} days ago`}</span>
+            <span className="max-sm:hidden">{`${DAYS} days ago`}</span>
           </span>
           <span>Today</span>
         </div>
 
-        <p aria-live="polite" className="min-h-10 border-t border-border pt-3 text-sm">
-          {active === null ? (
-            <span className="text-muted-foreground">
-              {downMinutes} minutes of degraded service or downtime in 90 days.
-            </span>
-          ) : (
-            <span key={`${service.id}-${active}`} className={cn(SWAP, 'flex flex-wrap gap-x-2')}>
-              <span className="font-medium">{dayLabel(active)}</span>
-              <span className="text-muted-foreground">
-                {activeIncident
-                  ? `${STATUS_LABEL[activeIncident.status]} for ${activeIncident.minutes} min. ${activeIncident.note}.`
-                  : STATUS_LABEL.up}
-              </span>
-            </span>
-          )}
-        </p>
+        <UptimeDayDetail service={service} activeDay={activeDay} downMinutes={downMinutes} />
       </div>
     </BentoTile>
   );
@@ -532,11 +640,39 @@ const isPackageManager = (value: unknown): value is PackageManager =>
 
 const NEXT_STEPS = ['Install the CLI', 'Run hirael login', 'Run hirael deploy in your project'] as const;
 
-type InstallCommandProps = Omit<BentoTileProps, 'title' | 'description' | 'action' | 'children'>;
+interface NextStepsProps {
+  isInstallCopied: boolean;
+}
 
-const InstallCommand = (props: InstallCommandProps) => {
+const NextSteps = ({ isInstallCopied }: NextStepsProps) => {
+  return (
+    <ol className="flex flex-col gap-2 text-sm">
+      {NEXT_STEPS.map((step, index) => {
+        const isComplete = index === 0 && isInstallCopied;
+
+        return (
+          <li key={step} className="flex items-center gap-3">
+            <span
+              className={cn(
+                'flex size-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums transition-colors duration-200',
+                isComplete
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border text-muted-foreground',
+              )}
+            >
+              {isComplete ? <Check aria-hidden className="size-3" /> : index + 1}
+            </span>
+            <span className={cn(isComplete ? 'text-muted-foreground line-through' : 'text-foreground')}>{step}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+};
+
+const InstallCommand = (props: TileProps) => {
   const [manager, setManager] = React.useState<PackageManager>('npm');
-  const [copied, setCopied] = React.useState(false);
+  const [isCopied, setIsCopied] = React.useState(false);
   const command = PACKAGE_MANAGERS.find((pm) => pm.id === manager)?.command ?? PACKAGE_MANAGERS[0].command;
 
   return (
@@ -570,29 +706,9 @@ const InstallCommand = (props: InstallCommandProps) => {
           <span key={command} className={cn(SWAP, 'min-w-0 flex-1 truncate')}>
             {command}
           </span>
-          <CopyButton value={command} label="Copy install command" onCopy={() => setCopied(true)} />
+          <CopyButton value={command} label="Copy install command" onCopy={() => setIsCopied(true)} />
         </div>
-        <ol className="flex flex-col gap-2 text-sm">
-          {NEXT_STEPS.map((step, index) => {
-            const complete = index === 0 && copied;
-
-            return (
-              <li key={step} className="flex items-center gap-3">
-                <span
-                  className={cn(
-                    'flex size-5 shrink-0 items-center justify-center rounded-full border text-xs tabular-nums transition-colors duration-200',
-                    complete
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border text-muted-foreground',
-                  )}
-                >
-                  {complete ? <Check aria-hidden className="size-3" /> : index + 1}
-                </span>
-                <span className={cn(complete ? 'text-muted-foreground line-through' : 'text-foreground')}>{step}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <NextSteps isInstallCopied={isCopied} />
       </div>
     </BentoTile>
   );
@@ -653,11 +769,29 @@ const USAGE: Record<UsageRange, UsageSeries> = {
 
 const COMPACT: Intl.NumberFormatOptions = { notation: 'compact', maximumFractionDigits: 1 };
 
-type UsageChartProps = Omit<BentoTileProps, 'title' | 'description' | 'action' | 'children'>;
-
 const wholeNumber = new Intl.NumberFormat('en-US');
 
-const UsageChart = (props: UsageChartProps) => {
+interface UsageTotalProps {
+  total: number;
+  changePercent: number;
+}
+
+const UsageTotal = ({ total, changePercent }: UsageTotalProps) => {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <span className="text-3xl font-medium tracking-tight">
+        <AnimatedNumber value={total} format={COMPACT} />
+      </span>
+      <span className="text-sm text-muted-foreground">requests</span>
+      <span className={cn('text-sm tabular-nums', changePercent >= 0 ? 'text-success' : 'text-destructive')}>
+        {changePercent >= 0 ? '+' : ''}
+        {changePercent.toFixed(1)}% vs previous
+      </span>
+    </div>
+  );
+};
+
+const UsageChart = (props: TileProps) => {
   const [range, setRange] = React.useState<UsageRange>('7d');
   const usage = USAGE[range];
   const total = usage.data.reduce((sum, value) => sum + value, 0);
@@ -679,24 +813,17 @@ const UsageChart = (props: UsageChartProps) => {
           }}
           aria-label="Range"
         >
-          <ToggleGroupItem value="24h">24h</ToggleGroupItem>
-          <ToggleGroupItem value="7d">7d</ToggleGroupItem>
-          <ToggleGroupItem value="30d">30d</ToggleGroupItem>
+          {USAGE_RANGE_VALUES.map((value) => (
+            <ToggleGroupItem key={value} value={value}>
+              {value}
+            </ToggleGroupItem>
+          ))}
         </ToggleGroup>
       }
       {...props}
     >
       <div className="flex flex-1 flex-col gap-4">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-3xl font-medium tracking-tight">
-            <AnimatedNumber value={total} format={COMPACT} />
-          </span>
-          <span className="text-sm text-muted-foreground">requests</span>
-          <span className={cn('text-sm tabular-nums', change >= 0 ? 'text-success' : 'text-destructive')}>
-            {change >= 0 ? '+' : ''}
-            {change.toFixed(1)}% vs previous
-          </span>
-        </div>
+        <UsageTotal total={total} changePercent={change} />
         <Sparkline
           data={usage.data}
           curve

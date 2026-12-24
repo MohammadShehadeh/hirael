@@ -600,6 +600,7 @@ const PreferencesSection = () => {
         {PREFERENCE_FIELDS.map((field) => (
           <SettingsRow key={field.key} label={field.label} description={field.description} htmlFor={field.id}>
             <Select
+              items={field.options}
               value={prefs[field.key]}
               onValueChange={(value) => setPrefs((previous) => ({ ...previous, [field.key]: value ?? '' }))}
             >

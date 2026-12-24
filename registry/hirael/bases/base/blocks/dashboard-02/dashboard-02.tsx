@@ -314,6 +314,7 @@ const Dashboard02 = () => {
           </div>
           <div className="flex items-center gap-2">
             <Select
+              items={RANGES}
               value={range}
               onValueChange={(v) => {
                 if (isRange(v)) setRange(v);

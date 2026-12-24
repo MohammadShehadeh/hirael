@@ -641,6 +641,12 @@ const WeeklyOrdersPanel = ({ range, orders }: WeeklyOrdersPanelProps) => {
   );
 };
 
+// Base UI reads the trigger's label from `items`; without it the trigger shows the raw value.
+const WEEK_RANGES = [
+  { value: 'this', label: 'This week' },
+  { value: 'last', label: 'Last week' },
+] as const;
+
 const WeekInReview = () => {
   const [range, setRange] = React.useState<WeekRange>('this');
   const week = WEEK[range];
@@ -650,6 +656,7 @@ const WeekInReview = () => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-semibold tracking-[-0.02em]">Week in review</h3>
         <Select
+          items={WEEK_RANGES}
           value={range}
           onValueChange={(value) => {
             if (isWeekRange(value)) setRange(value);
@@ -659,8 +666,11 @@ const WeekInReview = () => {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="this">This week</SelectItem>
-            <SelectItem value="last">Last week</SelectItem>
+            {WEEK_RANGES.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>

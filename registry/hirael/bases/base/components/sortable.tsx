@@ -5,6 +5,7 @@ import {
   DndContext,
   KeyboardSensor,
   PointerSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -30,15 +31,32 @@ type Orientation = 'vertical' | 'horizontal';
 
 const INTERACTIVE = 'button, a, input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
+const isHandle = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('[data-drag-handle]') !== null;
+
 // Presses on controls inside an item (an edit button, a link) stay clicks; only the handle or the item itself drags.
 const startsDrag = (target: EventTarget | null) =>
-  target instanceof Element && (!target.closest(INTERACTIVE) || target.closest('[data-drag-handle]') !== null);
+  target instanceof Element && (!target.closest(INTERACTIVE) || isHandle(target));
 
 class ItemPointerSensor extends PointerSensor {
   static activators = [
     {
       eventName: 'onPointerDown' as const,
-      handler: ({ nativeEvent }: React.PointerEvent) => nativeEvent.button === 0 && startsDrag(nativeEvent.target),
+      handler: ({ nativeEvent }: React.PointerEvent) =>
+        nativeEvent.button === 0 &&
+        startsDrag(nativeEvent.target) &&
+        (nativeEvent.pointerType !== 'touch' || isHandle(nativeEvent.target)),
+    },
+  ];
+}
+
+// A finger on the item itself may be scrolling the page, so it has to hold still first. A handle drags at once.
+class ItemTouchSensor extends TouchSensor {
+  static activators = [
+    {
+      eventName: 'onTouchStart' as const,
+      handler: ({ nativeEvent }: React.TouchEvent) =>
+        nativeEvent.touches.length === 1 && startsDrag(nativeEvent.target) && !isHandle(nativeEvent.target),
     },
   ];
 }
@@ -55,10 +73,11 @@ class ItemKeyboardSensor extends KeyboardSensor {
   ];
 }
 
-/** Pointer and keyboard sensors that leave controls inside a draggable item clickable. Shared with Kanban. */
+/** Pointer, touch and keyboard sensors that leave controls inside a draggable item clickable. Shared with Kanban. */
 const useSortableSensors = () =>
   useSensors(
     useSensor(ItemPointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(ItemTouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     useSensor(ItemKeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -186,7 +205,7 @@ const SortableItem = ({ value, disabled = false, className, style, ...props }: S
         {...(hasHandle ? {} : { ...attributes, ...listeners })}
         className={cn(
           'group/sortable-item relative flex items-center gap-2 rounded-md border border-border bg-background text-sm transition-[box-shadow,background-color] outline-none select-none',
-          !hasHandle && !disabled && 'cursor-grab touch-none',
+          !hasHandle && !disabled && 'cursor-grab touch-manipulation',
           !hasHandle &&
             'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
           isDragging && 'z-10 cursor-grabbing border-ring bg-card shadow-lg',

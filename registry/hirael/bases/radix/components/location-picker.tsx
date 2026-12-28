@@ -171,16 +171,34 @@ const LocationPicker = ({
   );
 };
 
-const PIN_CLASS = 'size-5 cursor-grab rounded-full border-[3px] border-background bg-primary shadow-md';
+const PIN_CLASS = 'size-5 cursor-grab touch-none rounded-full border-[3px] border-background bg-primary shadow-md';
+
+export interface MapGestureHints {
+  windows: string;
+  mac: string;
+  touch: string;
+}
+
+const DEFAULT_GESTURE_HINTS: MapGestureHints = {
+  windows: 'Use Ctrl + scroll to zoom the map',
+  mac: 'Use ⌘ + scroll to zoom the map',
+  touch: 'Use two fingers to move the map',
+};
+
+const hintLocale = ({ windows, mac, touch }: MapGestureHints) => ({
+  'CooperativeGesturesHandler.WindowsHelpText': windows,
+  'CooperativeGesturesHandler.MacHelpText': mac,
+  'CooperativeGesturesHandler.MobileHelpText': touch,
+});
 
 /** Builds the map once; later values move the marker and later themes swap the style, without a rebuild. */
-const usePickerMap = (styles: MapStyles) => {
+const usePickerMap = (styles: MapStyles, gestureHints: MapGestureHints) => {
   const { value, setValue, zoom, mapRef } = useLocationPicker();
   const containerRef = React.useRef<HTMLDivElement>(null);
   const markerRef = React.useRef<MapLibreMarker | null>(null);
   const styleUrl = useDarkTheme() ? styles.dark : styles.light;
   const [isLoaded, setIsLoaded] = React.useState(false);
-  const initialRef = React.useRef({ value, zoom, styleUrl, setValue });
+  const initialRef = React.useRef({ value, zoom, styleUrl, gestureHints, setValue });
 
   React.useLayoutEffect(() => {
     initialRef.current.setValue = setValue;
@@ -191,13 +209,16 @@ const usePickerMap = (styles: MapStyles) => {
     let map: MapLibreMap | null = null;
     void loadMapLibre().then(({ Map, Marker }) => {
       if (isCancelled || !containerRef.current) return;
-      const { value: start, zoom: startZoom, styleUrl: startStyle } = initialRef.current;
+      const { value: start, zoom: startZoom, styleUrl: startStyle, gestureHints: hints } = initialRef.current;
       map = new Map({
         container: containerRef.current,
         style: startStyle,
         center: [start.lng, start.lat],
         zoom: startZoom,
         attributionControl: { compact: true },
+        // One finger and a plain wheel scroll the page past the map instead of getting stuck in it.
+        cooperativeGestures: true,
+        locale: hintLocale(hints),
       });
       // A styled element instead of the default SVG pin, whose colour attribute can't read a theme variable.
       const pin = document.createElement('div');
@@ -234,16 +255,19 @@ export interface LocationPickerMapProps extends React.ComponentProps<'div'> {
   styles?: MapStyles;
   /** Accessible name of the map. */
   label?: string;
+  /** Shown over the map when someone scrolls it or drags it with one finger. */
+  gestureHints?: MapGestureHints;
 }
 
 const LocationPickerMap = ({
   styles = DEFAULT_MAP_STYLES,
   label = 'Map. Click or drag the pin to choose a location.',
+  gestureHints = DEFAULT_GESTURE_HINTS,
   className,
   children,
   ...props
 }: LocationPickerMapProps) => {
-  const { containerRef, isLoaded } = usePickerMap(styles);
+  const { containerRef, isLoaded } = usePickerMap(styles, gestureHints);
 
   return (
     <div
@@ -347,6 +371,36 @@ const PlaceResults = ({ id, places, highlighted, noResultsMessage, onHighlight, 
   </ul>
 );
 
+/** The search text and the places to list for it. */
+const usePlaceField = () => {
+  const [text, setText] = React.useState('');
+  // Apart from the text, so filling in the picked place's name doesn't search for it.
+  const [query, setQuery] = React.useState('');
+  const [isOpen, setIsOpen] = React.useState(false);
+  const { state, reset } = usePlaceSearch(query);
+
+  const handleTextChange = (next: string) => {
+    setText(next);
+    setQuery(next);
+    setIsOpen(true);
+  };
+
+  const fillIn = (name: string) => {
+    setText(name);
+    setQuery('');
+    reset();
+  };
+
+  return {
+    text,
+    places: isOpen && query.trim().length >= MIN_QUERY_LENGTH ? listedPlaces(state) : null,
+    isLoading: state.status === 'loading',
+    setIsOpen,
+    handleTextChange,
+    fillIn,
+  };
+};
+
 export interface LocationPickerSearchProps extends Omit<React.ComponentProps<'input'>, 'onSelect'> {
   noResultsMessage?: string;
   /** Fires with the place picked from the results. */
@@ -401,19 +455,12 @@ const LocationPickerSearch = ({
   ...props
 }: LocationPickerSearchProps) => {
   const { flyTo } = useLocationPicker();
-  const [text, setText] = React.useState('');
-  // Apart from the text, so filling in the picked place's name doesn't search for it.
-  const [query, setQuery] = React.useState('');
-  const [isOpen, setIsOpen] = React.useState(false);
-  const { state, reset } = usePlaceSearch(query);
+  const { text, places, isLoading, setIsOpen, handleTextChange, fillIn } = usePlaceField();
   const listId = React.useId();
-  const places = isOpen && query.trim().length >= MIN_QUERY_LENGTH ? listedPlaces(state) : null;
 
   const handlePlaceSelect = (place: Place) => {
     flyTo(place);
-    setText(place.name);
-    setQuery('');
-    reset();
+    fillIn(place.name);
     onPlaceSelect?.(place);
   };
 
@@ -426,7 +473,7 @@ const LocationPickerSearch = ({
   return (
     <div data-slot="location-picker-search" className={cn('relative', className)}>
       <InputGroup>
-        <InputGroupAddon>{state.status === 'loading' ? <Spinner /> : <Search />}</InputGroupAddon>
+        <InputGroupAddon>{isLoading ? <Spinner /> : <Search />}</InputGroupAddon>
         <InputGroupInput
           role="combobox"
           aria-expanded={places !== null}
@@ -444,9 +491,7 @@ const LocationPickerSearch = ({
             setIsOpen(false);
           }}
           onChange={(event) => {
-            setText(event.target.value);
-            setQuery(event.target.value);
-            setIsOpen(true);
+            handleTextChange(event.target.value);
             setHighlighted(0);
           }}
           onKeyDown={handleKeyDown}

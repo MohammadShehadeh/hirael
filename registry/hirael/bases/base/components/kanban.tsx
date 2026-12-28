@@ -340,7 +340,7 @@ const KanbanCard = ({ id, disabled: disabledProp = false, className, style, chil
         className={cn(
           CARD_CLASS,
           'transition-[box-shadow,border-color] motion-reduce:transition-none',
-          interactive && 'cursor-grab touch-none',
+          interactive && 'cursor-grab touch-manipulation',
           interactive &&
             'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
           disabled && 'opacity-50',

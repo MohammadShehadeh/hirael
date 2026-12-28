@@ -50,6 +50,29 @@ describe.each(Object.entries(registry))(
       expect(onValueChange).toHaveBeenLastCalledWith(['a', 'b', 'c']);
     });
 
+    it('should keep pasted tags that fail in the field to be corrected', async () => {
+      const { user, field, onValueChange } = setup({ validate: (tag) => tag.includes('@') || 'Needs an @' });
+      await user.click(field);
+      await user.paste('a@x, oops, c@x, nope');
+      expect(onValueChange).toHaveBeenLastCalledWith(['a@x', 'c@x']);
+      expect(field).toHaveValue('oops, nope');
+      expect(screen.getByRole('alert')).toHaveTextContent('Needs an @');
+
+      await user.clear(field);
+      await user.paste('b@x, d@x');
+      expect(onValueChange).toHaveBeenLastCalledWith(['a@x', 'c@x', 'b@x', 'd@x']);
+      expect(field).toHaveValue('');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('should keep pasted tags over the limit in the field', async () => {
+      const { user, field, onValueChange } = setup({ maxTags: 2 });
+      await user.click(field);
+      await user.paste('a, b, c, d');
+      expect(onValueChange).toHaveBeenLastCalledWith(['a', 'b']);
+      expect(field).toHaveValue('c, d');
+    });
+
     it('should remove the last tag on Backspace with an empty draft', async () => {
       const { user, field, onValueChange } = setup({ defaultValue: ['a', 'b'] });
       await user.type(field, '{Backspace}');

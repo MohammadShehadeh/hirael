@@ -50,6 +50,39 @@ describe.each(Object.entries(registry))('NumberRange (%s)', (_, { NumberRange, N
   });
 
   it.each([
+    ['min', '80', [60, 60]],
+    ['max', '10', [20, 20]],
+  ] as const)('should stop the %s at the other bound when %s is typed past it', async (bound, text, expected) => {
+    const onValueChange = vi.fn();
+    render(
+      <NumberRange defaultValue={[20, 60]} onValueChange={onValueChange}>
+        <NumberRangeInput bound={bound} aria-label="Bound" />
+      </NumberRange>,
+    );
+    const user = userEvent.setup();
+    const field = screen.getByRole('textbox', { name: 'Bound' });
+    await user.clear(field);
+    await user.type(field, `${text}{Enter}`);
+    expect(onValueChange).toHaveBeenLastCalledWith(expected);
+  });
+
+  it('should drop typed text on Escape', async () => {
+    const onValueChange = vi.fn();
+    render(
+      <NumberRange defaultValue={[20, 60]} onValueChange={onValueChange}>
+        <NumberRangeInput bound="min" aria-label="Minimum" />
+      </NumberRange>,
+    );
+    const user = userEvent.setup();
+    const field = screen.getByRole('textbox', { name: 'Minimum' });
+    await user.clear(field);
+    await user.type(field, '45{Escape}');
+    expect(field).toHaveValue('20');
+    await user.tab();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
     [0.1, 0.2, false, '0.3', [0.3, 1]],
     [0.07, 0, true, '0.7', [0.7, 1]],
     [0.1, 0.25, false, '0.35', [0.35, 1]],

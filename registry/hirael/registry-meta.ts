@@ -5577,10 +5577,10 @@ export const REGISTRY: RegistryEntryMeta[] = [
     name: 'date-time-picker',
     title: 'Date Time Picker',
     description:
-      'One field for a day and a time: a calendar beside hour and minute columns, with an AM/PM column on a 12-hour clock. Picking a day keeps the time, minutes snap to a step, and the value is a single Date.',
+      'One field for a day and a time: a calendar beside a list of times. Pick a time in one click or type it, as 930, 9:30 or 2pm. Works on a 12 or 24-hour clock, can block times such as past ones, and the value is a single Date.',
     category: 'pickers',
     files: [{ path: 'components/date-time-picker.tsx' }],
-    registryDependencies: ['button', 'calendar', 'popover', 'use-controllable-state'],
+    registryDependencies: ['button', 'calendar', 'input', 'popover', 'use-controllable-state'],
     dependencies: ['lucide-react'],
   },
   {

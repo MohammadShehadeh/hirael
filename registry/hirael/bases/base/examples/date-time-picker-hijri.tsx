@@ -18,10 +18,6 @@ const DateTimePickerHijri = () => {
   const t = useT();
   const arabic = useDemoLocale() === 'ar';
   const [value, setValue] = React.useState<Date | undefined>(() => new Date(2026, 2, 20, 7, 30));
-  const labels = {
-    hour: t({ en: 'Hour', ar: 'الساعة' }),
-    minute: t({ en: 'Minute', ar: 'الدقيقة' }),
-  };
 
   return (
     <Field className="max-w-xs gap-2">
@@ -36,7 +32,11 @@ const DateTimePickerHijri = () => {
           id="dtp-hijri"
           placeholder={t({ en: 'Pick a date and time', ar: 'اختر التاريخ والوقت' })}
         />
-        <DateTimePickerContent timeLabels={labels} locale={arabic ? arSA : enUS} numerals={arabic ? 'arab' : 'latn'} />
+        <DateTimePickerContent
+          timeLabel={t({ en: 'Time', ar: 'الوقت' })}
+          locale={arabic ? arSA : enUS}
+          numerals={arabic ? 'arab' : 'latn'}
+        />
       </DateTimePicker>
       <FieldDescription>
         {t({ en: 'Stored as', ar: 'القيمة المحفوظة' })} {value ? gregorian.format(value) : '-'}

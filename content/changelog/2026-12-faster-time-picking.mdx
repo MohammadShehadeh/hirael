@@ -1,0 +1,24 @@
+---
+title: A faster way to pick a time
+version: 8.12.0
+date: 2026-12-28
+description: 'Date Time Picker lets you type a time or pick it in one click.'
+updated:
+  - date-time-picker
+---
+
+Changed:
+
+- **Date Time Picker**: one list of times replaces the hour, minute and AM/PM
+  columns, so a time takes one click. You can also type it, as `930`, `9:30` or
+  `2pm`, and the list shows how it was read before you press Enter.
+- **Date Time Picker**: the new `isTimeDisabled` blocks times, such as ones in
+  the past.
+- **Date Time Picker**: `minuteStep` is now 30 by default, and any minute can
+  still be typed. `timeLabel` replaces `timeLabels`, since AM and PM now come
+  from the `locale`.
+
+Fixed:
+
+- **Date Time Picker**: the calendar has the same background as the rest of the
+  popover, and months with six weeks no longer overflow it.

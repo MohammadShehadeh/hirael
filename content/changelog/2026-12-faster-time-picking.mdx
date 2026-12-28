@@ -2,9 +2,10 @@
 title: A faster way to pick a time
 version: 8.12.0
 date: 2026-12-28
-description: 'Date Time Picker lets you type a time or pick it in one click.'
+description: 'Date Time Picker and Time Picker let you type a time or pick it in one click.'
 updated:
   - date-time-picker
+  - time-picker
 ---
 
 Changed:
@@ -17,6 +18,10 @@ Changed:
 - **Date Time Picker**: `minuteStep` is now 30 by default, and any minute can
   still be typed. `timeLabel` replaces `timeLabels`, since AM and PM now come
   from the `locale`.
+- **Time Picker** works the same way, and gets `isTimeDisabled` and `locale`.
+  With `showSeconds`, type the seconds, as in `9:30:15`. `minuteStep` is now 30
+  by default. `locale` replaces `meridiemLabels`, `timeLabel` and `clearLabel`
+  replace `labels`, and `secondStep` is gone.
 
 Fixed:
 

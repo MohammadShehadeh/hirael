@@ -934,7 +934,8 @@ export const REGISTRY: RegistryEntryMeta[] = [
   {
     name: 'month-picker',
     title: 'Month Picker',
-    description: '4×3 month grid with year stepper, keyboard nav, min/max bounds, single or range mode.',
+    description:
+      '4×3 month grid with a year stepper and a list to jump to any year. Keyboard nav, min/max bounds, an optional clear button, single or range mode.',
     category: 'pickers',
     files: [{ path: 'components/month-picker.tsx' }],
     registryDependencies: ['button', 'popover', 'use-controllable-state'],
@@ -1917,20 +1918,20 @@ export const REGISTRY: RegistryEntryMeta[] = [
     name: 'date-picker',
     title: 'Date Picker',
     description:
-      'Single-date picker: a trigger that formats the date, opening shadcn Calendar in a popover. Takes react-day-picker matchers for bounds and disabled days.',
+      'Single-date picker: pick a day from shadcn Calendar or type it, as 6/14, Jun 14 or 2026-06-14. Takes react-day-picker matchers for bounds and disabled days, and can show a clear button.',
     category: 'pickers',
     files: [{ path: 'components/date-picker.tsx' }],
-    registryDependencies: ['calendar', 'popover', 'button', 'use-controllable-state'],
-    dependencies: ['lucide-react'],
+    registryDependencies: ['button', 'calendar', 'input', 'popover', 'use-controllable-state'],
+    dependencies: ['lucide-react', 'react-day-picker'],
   },
   {
     name: 'date-range-picker',
     title: 'Date Range Picker',
     description:
-      'Range picker on shadcn Calendar: preset column, one or two months, and react-day-picker matchers for bounds and disabled days.',
+      'Range picker on shadcn Calendar: type the first and last day or click them, with presets, one or two months, and react-day-picker matchers for bounds and disabled days.',
     category: 'pickers',
     files: [{ path: 'components/date-range-picker.tsx' }],
-    registryDependencies: ['button', 'calendar', 'popover', 'use-controllable-state'],
+    registryDependencies: ['button', 'calendar', 'date-picker', 'popover', 'use-controllable-state'],
     dependencies: ['lucide-react', 'react-day-picker'],
   },
   {

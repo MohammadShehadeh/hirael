@@ -1,11 +1,19 @@
 ---
-title: A faster way to pick a time
+title: Faster date and time picking
 version: 8.12.0
 date: 2026-12-28
-description: 'Date Time Picker and Time Picker let you type a time or pick it in one click.'
+description: 'Type a date or a time, or pick it in fewer clicks, across the date and time pickers.'
 updated:
   - date-time-picker
   - time-picker
+  - date-picker
+  - date-range-picker
+  - month-picker
+  - year-picker
+  - time-slot-picker
+  - filter-builder
+  - data-table
+  - cron-editor
 ---
 
 Changed:
@@ -22,8 +30,23 @@ Changed:
   With `showSeconds`, type the seconds, as in `9:30:15`. `minuteStep` is now 30
   by default. `locale` replaces `meridiemLabels`, `timeLabel` and `clearLabel`
   replace `labels`, and `secondStep` is gone.
+- **Date Picker** and **Date Range Picker**: type a date above the calendar, as
+  `6/14`, `Jun 14` or `2026-06-14`. The calendar follows as you type.
+- **Date Range Picker** closes once both days are picked, marks the preset in
+  use, and shows one month on phones.
+- **Month Picker**: click the year to jump to any other.
+- **Date**, **Date Range**, **Month** and **Year Picker**: `clearable` adds a
+  clear button. In Month and Year Picker, `onValueChange` can now receive
+  `null`, so TypeScript may ask you to handle it.
+- **Cron Editor**: the minute, hour and day buttons are larger.
 
 Fixed:
 
 - **Date Time Picker**: the calendar has the same background as the rest of the
   popover, and months with six weeks no longer overflow it.
+- **Date Range Picker**, **Filter Builder** and **Data Table**: with a full range
+  picked, the next click starts a new range instead of moving its end.
+- **Date Picker**, **Time Slot Picker**, **Filter Builder** and **Data Table**:
+  clicking the selected day again no longer clears it.
+- **Date Picker** and **Date Range Picker**: the calendar's background now
+  matches the popover.

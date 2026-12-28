@@ -205,6 +205,7 @@ export const DataTableDateFilter = <TData extends RowData>({
             autoFocus
             captionLayout="dropdown"
             mode="range"
+            resetOnSelect
             selected={getIsDateRange(selectedDates) ? selectedDates : { from: undefined, to: undefined }}
             onSelect={onSelect}
           />
@@ -212,6 +213,7 @@ export const DataTableDateFilter = <TData extends RowData>({
           <Calendar
             captionLayout="dropdown"
             mode="single"
+            required
             selected={!getIsDateRange(selectedDates) ? selectedDates[0] : undefined}
             onSelect={onSelect}
           />

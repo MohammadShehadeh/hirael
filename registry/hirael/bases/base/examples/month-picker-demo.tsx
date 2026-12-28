@@ -15,22 +15,27 @@ import {
 const MonthPickerDemo = () => {
   const t = useT();
   const locale = useDemoLocale() === 'ar' ? 'ar' : 'en-US';
-  const [month, setMonth] = React.useState<MonthValue | undefined>({
+  const [month, setMonth] = React.useState<MonthValue | null>({
     year: 2026,
     month: 4,
   });
-  const [range, setRange] = React.useState<MonthRange | undefined>({
+  const [range, setRange] = React.useState<MonthRange | null>({
     from: { year: 2026, month: 0 },
     to: { year: 2026, month: 5 },
   });
+
+  const labels = {
+    yearsLabel: t({ en: 'Choose a year', ar: 'اختر سنة' }),
+    clearLabel: t({ en: 'Clear', ar: 'مسح' }),
+  };
 
   return (
     <FieldGroup className="grid max-w-md grid-cols-1 gap-8 sm:grid-cols-2">
       <Field className="gap-2">
         <FieldLabel htmlFor="mp-launch">{t({ en: 'Launch month', ar: 'شهر الإطلاق' })}</FieldLabel>
-        <MonthPicker value={month} onValueChange={setMonth} minYear={2020} maxYear={2030} locale={locale}>
+        <MonthPicker value={month} onValueChange={setMonth} clearable minYear={1970} maxYear={2035} locale={locale}>
           <MonthPickerTrigger id="mp-launch" placeholder={t({ en: 'Pick a month', ar: 'اختر شهرًا' })} />
-          <MonthPickerContent />
+          <MonthPickerContent {...labels} />
         </MonthPicker>
         <p className="text-xs text-muted-foreground uppercase">{month ? `${month.month + 1}/${month.year}` : '-'}</p>
       </Field>
@@ -46,7 +51,7 @@ const MonthPickerDemo = () => {
           locale={locale}
         >
           <MonthPickerTrigger id="mp-quarter" placeholder={t({ en: 'Pick a range', ar: 'اختر نطاقًا' })} />
-          <MonthPickerContent />
+          <MonthPickerContent {...labels} />
         </MonthPicker>
         <p className="text-xs text-muted-foreground uppercase">
           {range

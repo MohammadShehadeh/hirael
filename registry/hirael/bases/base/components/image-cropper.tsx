@@ -155,6 +155,8 @@ const ImageCropper = ({
             minZoom={MIN_ZOOM}
             maxZoom={maxZoom}
             zoomWithScroll={!disabled}
+            // A plain wheel scrolls the page; browsers report a trackpad pinch as Ctrl + wheel.
+            onWheelRequest={(event) => event.ctrlKey || event.metaKey}
             mediaProps={{ alt }}
             onCropChange={setCrop}
             onZoomChange={setZoom}

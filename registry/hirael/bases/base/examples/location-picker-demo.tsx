@@ -27,6 +27,18 @@ const LocationPickerDemo = () => {
           en: 'Map. Click or drag the pin to choose a location.',
           ar: 'خريطة. انقر أو اسحب الدبوس لاختيار موقع.',
         })}
+        gestureHints={t({
+          en: {
+            windows: 'Use Ctrl + scroll to zoom the map',
+            mac: 'Use ⌘ + scroll to zoom the map',
+            touch: 'Use two fingers to move the map',
+          },
+          ar: {
+            windows: 'استخدم Ctrl مع التمرير لتكبير الخريطة',
+            mac: 'استخدم ⌘ مع التمرير لتكبير الخريطة',
+            touch: 'استخدم إصبعين لتحريك الخريطة',
+          },
+        })}
       />
       <div className="flex items-center justify-between gap-3">
         <LocationPickerLocate errorMessage={t({ en: 'Couldn’t get your location', ar: 'تعذّر تحديد موقعك' })}>

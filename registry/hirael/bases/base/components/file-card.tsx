@@ -161,7 +161,7 @@ const FileCard = ({
           {children}
         </div>
         {actions && (
-          <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity group-focus-within/file:opacity-100 group-hover/file:opacity-100">
+          <div className="absolute end-2 top-2 flex gap-1 opacity-0 transition-opacity group-focus-within/file:opacity-100 group-hover/file:opacity-100 [@media(hover:none)]:opacity-100">
             {actions}
           </div>
         )}

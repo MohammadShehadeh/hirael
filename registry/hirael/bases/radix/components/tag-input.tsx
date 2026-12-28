@@ -18,7 +18,8 @@ interface Ctx {
   error: string | null;
   setError: (next: string | null) => void;
   errorId: string;
-  add: (candidates: string[]) => boolean;
+  /** Adds what it can and returns the tags that didn't pass, so they stay in the field. */
+  add: (candidates: string[]) => string[];
   remove: (index: number) => void;
   disabled?: boolean;
   readOnly?: boolean;
@@ -54,6 +55,7 @@ export interface TagInputProps extends Omit<React.ComponentProps<'div'>, 'defaul
   limitMessage?: (max: number) => string;
   validate?: TagValidator;
   commitKeys?: string[];
+  /** Splits pasted text, and the text in the field when it is committed. */
   splitOn?: RegExp;
   children?: React.ReactNode;
 }
@@ -84,34 +86,31 @@ const TagInput = ({
   const errorId = React.useId();
   const inputRef = React.useRef<HTMLInputElement | null>(null);
 
-  const add = (candidates: string[]): boolean => {
-    if (disabled || readOnly) return false;
+  const add = (candidates: string[]): string[] => {
+    if (disabled || readOnly) return candidates;
     const next = [...value];
-    let added = false;
-    let duplicate = false;
+    const rejected: string[] = [];
     let failure: string | null = null;
     for (const tag of candidates.map((c) => c.trim()).filter(Boolean)) {
+      // A duplicate is already there, so it counts as handled.
+      if (next.some((t) => t.toLowerCase() === tag.toLowerCase())) continue;
       if (maxTags !== undefined && next.length >= maxTags) {
         failure = limitMessage(maxTags);
-        break;
-      }
-      if (next.some((t) => t.toLowerCase() === tag.toLowerCase())) {
-        duplicate = true;
+        rejected.push(tag);
         continue;
       }
       const result = validate?.(tag, next) ?? true;
       if (result !== true) {
         failure = result;
+        rejected.push(tag);
         continue;
       }
       next.push(tag);
-      added = true;
     }
-    if (added) setValue(next);
-    if (added || failure) setError(failure);
+    if (next.length > value.length) setValue(next);
+    setError(failure);
 
-    // A duplicate is already there, so it counts as handled and the draft clears.
-    return added || (duplicate && !failure);
+    return rejected;
   };
 
   const remove = (index: number) => {
@@ -197,9 +196,9 @@ const TagInputTag = ({ index, removeLabel = defaultRemoveLabel, className, ...pr
           tabIndex={-1}
           aria-label={removeLabel(tag)}
           onClick={() => ctx.remove(index)}
-          className="inline-flex size-3.5 items-center justify-center rounded-[2px] text-secondary-foreground/70 transition-colors hover:bg-secondary-foreground/20 hover:text-secondary-foreground"
+          className="relative inline-flex size-4 items-center justify-center rounded-sm text-secondary-foreground/70 transition-colors after:absolute after:-inset-1.5 hover:bg-secondary-foreground/20 hover:text-secondary-foreground"
         >
-          <X className="size-2.5" />
+          <X className="size-3" />
         </button>
       )}
     </Badge>
@@ -234,7 +233,7 @@ const TagInputField = ({
   const composedRef = composeRefs(inputRef, ref);
 
   const commitDraft = () => {
-    if (ctx.draft.trim() && ctx.add([ctx.draft])) ctx.setDraft('');
+    if (ctx.draft.trim()) ctx.setDraft(ctx.add(ctx.draft.split(ctx.splitOn)).join(', '));
   };
 
   const handleKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -257,7 +256,8 @@ const TagInputField = ({
     const text = e.clipboardData.getData('text');
     if (e.defaultPrevented || !ctx.splitOn.test(text)) return;
     e.preventDefault();
-    ctx.add(text.split(ctx.splitOn));
+    const rejected = ctx.add(text.split(ctx.splitOn));
+    if (rejected.length > 0) ctx.setDraft([ctx.draft.trim(), ...rejected].filter(Boolean).join(', '));
   };
 
   return (

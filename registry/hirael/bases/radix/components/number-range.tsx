@@ -168,7 +168,11 @@ const NumberRangeInput = ({ bound, className, onBlur, onKeyDown, ...props }: Num
   const current = ctx.value[bound === 'min' ? 0 : 1];
   const [draft, setDraft] = React.useState<string | null>(null);
 
-  const setBound = (n: number) => ctx.setValue(bound === 'min' ? [n, ctx.value[1]] : [ctx.value[0], n]);
+  // Stops at the other bound; swapping the two would change a number the person didn't touch.
+  const setBound = (n: number) => {
+    const [low, high] = ctx.value;
+    ctx.setValue(bound === 'min' ? [Math.min(n, high), high] : [low, Math.max(n, low)]);
+  };
 
   const commit = (raw: string) => {
     // An emptied field keeps the previous value, whatever a custom parser makes of ''.
@@ -193,14 +197,16 @@ const NumberRangeInput = ({ bound, className, onBlur, onKeyDown, ...props }: Num
         onBlur={(e) => {
           onBlur?.(e);
           setDraft(null);
-          if (e.defaultPrevented) return;
-          commit(e.target.value);
+          if (e.defaultPrevented || draft === null) return;
+          commit(draft);
         }}
         onKeyDown={(e) => {
           onKeyDown?.(e);
           if (e.defaultPrevented) return;
           if (e.key === 'Enter') {
             e.currentTarget.blur();
+          } else if (e.key === 'Escape') {
+            setDraft(null);
           } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
             e.preventDefault();
             const delta = (e.key === 'ArrowUp' ? 1 : -1) * ctx.step * (e.shiftKey ? 10 : 1);

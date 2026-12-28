@@ -215,7 +215,7 @@ const InlineEditPreview = ({ render, className, ref, ...props }: InlineEditPrevi
   const content = (
     <>
       {value === '' ? <span className="text-muted-foreground">{placeholder}</span> : value}
-      <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/preview:opacity-100 group-focus-visible/preview:opacity-100" />
+      <Pencil className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover/preview:opacity-100 group-focus-visible/preview:opacity-100 [@media(hover:none)]:opacity-100" />
     </>
   );
 

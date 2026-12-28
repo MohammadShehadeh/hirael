@@ -22,6 +22,13 @@ updated:
   - data-grid
   - lazy-select
   - location-picker
+  - kanban
+  - sortable
+  - file-card
+  - image-cropper
+  - tag-input
+  - multi-select
+  - inline-edit
 ---
 
 Changed:
@@ -47,6 +54,14 @@ Changed:
   clear button. In Month and Year Picker, `onValueChange` can now receive
   `null`, so TypeScript may ask you to handle it.
 - **Cron Editor**: the minute, hour and day buttons are larger.
+- **Location Picker**: one finger or a plain mouse wheel scrolls the page past the
+  map. Move it with two fingers, or zoom with Ctrl or ⌘ and the wheel.
+  `gestureHints` sets the text that says so.
+- **Image Cropper**: a plain mouse wheel scrolls the page. Hold Ctrl or ⌘, or
+  pinch, to zoom.
+- **Number Range**: a minimum typed above the maximum stops at the maximum
+  instead of swapping the two. Escape drops what you typed.
+- **Tag Input** and **Multi Select**: the remove buttons on chips are larger.
 
 Fixed:
 
@@ -72,3 +87,9 @@ Fixed:
   message with a retry button.
 - **Location Picker**: the results stay closed after you pick a place, and close
   when you click elsewhere.
+- **Kanban** and **Sortable**: swiping over an item without a drag handle scrolls
+  the page. Press and hold it to drag.
+- **File Card** and **Inline Edit**: the tile buttons and the pencil show on touch
+  screens.
+- **Tag Input**: pasted tags that fail validation or go over the limit stay in the
+  field, so you can correct them.

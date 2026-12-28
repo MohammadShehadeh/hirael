@@ -204,9 +204,9 @@ const MultiSelectTrigger = ({
                       event.stopPropagation();
                       ctx.remove(opt.value);
                     }}
-                    className="ms-0.5 inline-flex size-3.5 items-center justify-center rounded-sm text-primary-foreground/70 hover:bg-primary-foreground/20 hover:text-primary-foreground"
+                    className="relative ms-0.5 inline-flex size-4 items-center justify-center rounded-sm text-primary-foreground/70 after:absolute after:-inset-1.5 hover:bg-primary-foreground/20 hover:text-primary-foreground"
                   >
-                    <X className="size-2.5" />
+                    <X className="size-3" />
                   </button>
                 )}
               </Badge>

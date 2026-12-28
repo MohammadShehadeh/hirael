@@ -131,7 +131,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
       'Two-thumb slider paired with synced number inputs. Min/max/step, currency or unit formatting, keyboard-first.',
     category: 'inputs',
     files: [{ path: 'components/number-range.tsx' }],
-    registryDependencies: ['slider', 'input-group', 'use-controllable-state'],
+    registryDependencies: ['slider', 'input-group', 'use-controllable-state', 'normalize-digits'],
     dependencies: [],
   },
   {
@@ -159,7 +159,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
       'Segmented duration field over days, hours, minutes and seconds. Digits auto-advance, arrows step, and the value stays a plain number of seconds.',
     category: 'inputs',
     files: [{ path: 'components/duration-input.tsx' }],
-    registryDependencies: ['input-group', 'use-controllable-state'],
+    registryDependencies: ['input-group', 'use-controllable-state', 'normalize-digits'],
     dependencies: ['lucide-react'],
   },
   {
@@ -229,7 +229,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     description: 'Locale-aware grouping with currency-symbol prefix and configurable decimal precision.',
     category: 'inputs',
     files: [{ path: 'components/currency-input.tsx' }],
-    registryDependencies: ['input-group', 'use-controllable-state'],
+    registryDependencies: ['input-group', 'use-controllable-state', 'normalize-digits'],
     dependencies: [],
   },
   {
@@ -238,7 +238,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
     description: 'Phone number field with a country dial-code picker and E.164 output from libphonenumber-js.',
     category: 'inputs',
     files: [{ path: 'components/phone-input.tsx' }],
-    registryDependencies: ['input-group', 'popover', 'command', 'country-select'],
+    registryDependencies: ['input-group', 'popover', 'command', 'country-select', 'normalize-digits'],
     dependencies: ['libphonenumber-js', 'lucide-react'],
   },
   {
@@ -3531,7 +3531,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
       'Spreadsheet-style grid you edit in place: arrow keys move between cells, typing or Enter starts an edit, Tab and Enter commit and move on, Escape cancels. Text, number, select and checkbox columns, shift to select a range, Delete to clear it, copy and paste with spreadsheets, a running sum of the selection, and Add row.',
     category: 'data',
     files: [{ path: 'components/data-grid.tsx' }],
-    registryDependencies: ['button', 'checkbox', 'native-select', 'use-controllable-state'],
+    registryDependencies: ['button', 'checkbox', 'native-select', 'use-controllable-state', 'normalize-digits'],
     dependencies: ['lucide-react'],
   },
   {
@@ -4608,7 +4608,7 @@ export const REGISTRY: RegistryEntryMeta[] = [
       'Card number, expiry, and CVC in one row with brand detection, per-brand grouping, Luhn and expiry validation, and auto-advance between fields.',
     category: 'inputs',
     files: [{ path: 'components/credit-card-input.tsx' }],
-    registryDependencies: ['input', 'compose-refs'],
+    registryDependencies: ['input', 'compose-refs', 'normalize-digits'],
     dependencies: ['card-validator', 'lucide-react'],
   },
   {
@@ -5765,6 +5765,16 @@ export interface DistributionOnlyEntry {
 }
 
 export const DISTRIBUTION_ONLY: DistributionOnlyEntry[] = [
+  {
+    name: 'normalize-digits',
+    title: 'normalizeDigits',
+    description: 'Writes Arabic and Persian digits as 0-9, so number fields can be filled from any keyboard.',
+    type: 'registry:lib',
+    categories: ['primitives'],
+    files: [{ path: 'lib/normalize-digits.ts' }],
+    registryDependencies: [],
+    dependencies: [],
+  },
   {
     name: 'reveal-observer',
     title: 'Reveal Observer',

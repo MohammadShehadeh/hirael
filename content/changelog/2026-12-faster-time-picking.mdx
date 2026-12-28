@@ -14,6 +14,14 @@ updated:
   - filter-builder
   - data-table
   - cron-editor
+  - currency-input
+  - phone-input
+  - number-range
+  - credit-card-input
+  - duration-input
+  - data-grid
+  - lazy-select
+  - location-picker
 ---
 
 Changed:
@@ -50,3 +58,17 @@ Fixed:
   clicking the selected day again no longer clears it.
 - **Date Picker** and **Date Range Picker**: the calendar's background now
   matches the popover.
+- **Currency Input** reads `12.50` and `12,50` as twelve and a half in every
+  locale. Before, the mark the locale doesn't use was dropped, which made it 1250. `1,234` is still one thousand two hundred thirty-four.
+- **Currency Input**: focusing a filled field selects the amount, so typing
+  replaces it.
+- **Currency**, **Phone**, **Number Range**, **Credit Card** and **Duration
+  Input**, and **Data Grid**: Arabic and Persian digits work.
+- **Data Grid**: text a number cell can't hold, such as `12a`, no longer erases
+  the old value. Clicking another field while editing no longer pulls focus back
+  to the grid.
+- **Lazy Select**: picking the selected option again keeps it. A failed page is
+  no longer requested over and over; pass `error` and `onRetry` to show a
+  message with a retry button.
+- **Location Picker**: the results stay closed after you pick a place, and close
+  when you click elsewhere.

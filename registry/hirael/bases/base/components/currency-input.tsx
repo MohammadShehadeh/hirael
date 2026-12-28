@@ -9,6 +9,7 @@ import {
   InputGroupText,
 } from '@/registry/hirael/bases/base/ui/input-group';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
+import { normalizeDigits } from '@/registry/hirael/lib/normalize-digits';
 
 const resolveCurrencySymbol = (currency: string, locale: string): string => {
   try {
@@ -46,20 +47,60 @@ const resolveDecimalSeparator = (locale: string): string => {
   }
 };
 
-const sanitizeInput = (raw: string, decimals: number, decimalSeparator: string): string => {
-  const kept = [...raw].filter((ch) => (ch >= '0' && ch <= '9') || ch === '-' || ch === decimalSeparator).join('');
-  const [whole, ...fraction] = kept.replace(/-/g, '').split(decimalSeparator);
-  const sign = kept.startsWith('-') ? '-' : '';
+/** Whether every mark before `end` is followed by three digits, the way thousands are grouped. */
+const isGroupedBefore = (text: string, end: number) =>
+  text
+    .slice(0, end)
+    .split(/[^\d]/)
+    .slice(1)
+    .every((group) => group.length === 3);
 
-  return decimals > 0 && fraction.length > 0
-    ? `${sign}${whole}${decimalSeparator}${fraction.join('').slice(0, decimals)}`
-    : `${sign}${whole}`;
+/**
+ * Where the decimal mark sits, or -1. People type the mark their keyboard has, so `12.50` counts as a decimal
+ * in German too, while `1.234` stays one thousand two hundred thirty-four.
+ */
+const findDecimalMark = (text: string, decimalSeparator: string): number => {
+  const marks = text.replace(/\d/g, '');
+  const local = text.indexOf(decimalSeparator);
+  if (marks === '') return -1;
+
+  const lastMark = marks[marks.length - 1];
+  const first = text.indexOf(lastMark);
+  const hasTwoKinds = [...marks].some((mark) => mark !== lastMark);
+  if (hasTwoKinds) return local === -1 || isGroupedBefore(text, first) ? first : local;
+  if (lastMark === decimalSeparator) return local;
+  if (marks.length > 1) return -1;
+
+  const isGrouping = /^[1-9]\d{0,2}$/.test(text.slice(0, first)) && text.length - first > 3;
+
+  return isGrouping ? -1 : first;
+};
+
+const sanitizeInput = (raw: string, decimals: number, decimalSeparator: string): string => {
+  // The Arabic decimal mark is never a grouping mark, so it can stand for the locale's own.
+  const text = normalizeDigits(raw).replace('٫', decimalSeparator);
+  const kept = [...text].filter((ch) => /[\d.,-]/.test(ch) || ch === decimalSeparator).join('');
+  const sign = kept.startsWith('-') ? '-' : '';
+  const amount = kept.replace(/-/g, '');
+  const mark = findDecimalMark(amount, decimalSeparator);
+  if (mark === -1) return `${sign}${amount}`;
+  if (decimals === 0) return `${sign}${amount.slice(0, mark)}`;
+
+  return `${sign}${amount.slice(0, mark + 1)}${amount
+    .slice(mark + 1)
+    .replace(/\D/g, '')
+    .slice(0, decimals)}`;
 };
 
 const parseToNumber = (view: string, decimalSeparator: string): number | null => {
-  const n = Number(view.replace(decimalSeparator, '.'));
+  const text = view.replace('-', '');
+  if (!/\d/.test(text)) return null;
 
-  return view && Number.isFinite(n) ? n : null;
+  const mark = findDecimalMark(text, decimalSeparator);
+  const whole = (mark === -1 ? text : text.slice(0, mark)).replace(/\D/g, '');
+  const amount = Number(mark === -1 ? whole : `${whole}.${text.slice(mark + 1)}`);
+
+  return view.startsWith('-') ? -amount : amount;
 };
 
 // The focused field holds plain digits; the grouped, localized form only shows at rest.
@@ -227,7 +268,13 @@ const CurrencyInputField = ({
       onFocus={(e) => {
         onFocus?.(e);
         ctx.setFocused(true);
-        if (ctx.value !== null) ctx.setView(formatEditable(ctx.value, ctx.decimals, ctx.decimalSeparator));
+        if (ctx.value === null) return;
+
+        const input = e.currentTarget;
+        ctx.setView(formatEditable(ctx.value, ctx.decimals, ctx.decimalSeparator));
+        // Rewriting the text drops the selection Tab made, so typing would append digits instead of replacing them.
+        // Runs after React writes the text. A first click selects the amount too; the next one places the caret.
+        queueMicrotask(() => input.select());
       }}
       onBlur={(e) => {
         onBlur?.(e);

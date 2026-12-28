@@ -11,6 +11,7 @@ import {
 } from '@/registry/hirael/bases/base/ui/input-group';
 import { Slider } from '@/registry/hirael/bases/base/ui/slider';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
+import { normalizeDigits } from '@/registry/hirael/lib/normalize-digits';
 
 export type NumberRangeValue = [number, number];
 
@@ -65,7 +66,11 @@ const addStep = (n: number, delta: number, step: number): number => {
 
 const defaultFormat: NumberFormatter = (n) => String(n);
 const defaultParse: NumberParser = (s) => {
-  const cleaned = s.replace(/[^\d.-]/g, '');
+  const cleaned = normalizeDigits(s)
+    .replace('٫', '.')
+    // A lone comma before one or two digits is a decimal comma; any other groups thousands.
+    .replace(/^([^.,]*),(\d{1,2})$/, '$1.$2')
+    .replace(/[^\d.-]/g, '');
 
   // NaN for empty/invalid so a cleared field keeps its old value instead of committing 0.
   return cleaned === '' ? Number.NaN : Number(cleaned);

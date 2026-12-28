@@ -304,7 +304,7 @@ const usePlaceSearch = (query: string) => {
     };
   }, [query, geocode]);
 
-  return { state, close: () => setState({ status: 'idle' }) };
+  return { state, reset: () => setState({ status: 'idle' }) };
 };
 
 interface PlaceResultsProps {
@@ -395,26 +395,32 @@ const LocationPickerSearch = ({
   placeholder = 'Search for a place',
   noResultsMessage = 'No places found',
   onPlaceSelect,
+  onFocus,
+  onBlur,
   className,
   ...props
 }: LocationPickerSearchProps) => {
   const { flyTo } = useLocationPicker();
+  const [text, setText] = React.useState('');
+  // Apart from the text, so filling in the picked place's name doesn't search for it.
   const [query, setQuery] = React.useState('');
-  const { state, close } = usePlaceSearch(query);
+  const [isOpen, setIsOpen] = React.useState(false);
+  const { state, reset } = usePlaceSearch(query);
   const listId = React.useId();
-  const places = query.trim().length >= MIN_QUERY_LENGTH ? listedPlaces(state) : null;
+  const places = isOpen && query.trim().length >= MIN_QUERY_LENGTH ? listedPlaces(state) : null;
 
   const handlePlaceSelect = (place: Place) => {
     flyTo(place);
-    setQuery(place.name);
-    close();
+    setText(place.name);
+    setQuery('');
+    reset();
     onPlaceSelect?.(place);
   };
 
   const { highlighted, setHighlighted, handleKeyDown } = useResultKeys({
     places,
     onPick: handlePlaceSelect,
-    onClose: close,
+    onClose: () => setIsOpen(false),
   });
 
   return (
@@ -428,9 +434,19 @@ const LocationPickerSearch = ({
           aria-autocomplete="list"
           aria-activedescendant={places?.length ? `${listId}-${highlighted}` : undefined}
           placeholder={placeholder}
-          value={query}
+          value={text}
+          onFocus={(event) => {
+            onFocus?.(event);
+            setIsOpen(true);
+          }}
+          onBlur={(event) => {
+            onBlur?.(event);
+            setIsOpen(false);
+          }}
           onChange={(event) => {
+            setText(event.target.value);
             setQuery(event.target.value);
+            setIsOpen(true);
             setHighlighted(0);
           }}
           onKeyDown={handleKeyDown}

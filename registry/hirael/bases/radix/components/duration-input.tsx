@@ -6,6 +6,7 @@ import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { InputGroup } from '@/registry/hirael/bases/radix/ui/input-group';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
+import { normalizeDigits } from '@/registry/hirael/lib/normalize-digits';
 
 export type DurationUnit = 'd' | 'h' | 'm' | 's';
 
@@ -146,7 +147,7 @@ const DurationInputSegment = ({
   };
 
   const handleChange = (el: HTMLInputElement) => {
-    const text = el.value
+    const text = normalizeDigits(el.value)
       .replace(/\D/g, '')
       .slice(-width)
       .replace(/^0+(?=\d)/, '');

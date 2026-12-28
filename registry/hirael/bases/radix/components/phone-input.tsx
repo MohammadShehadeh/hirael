@@ -25,6 +25,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from '@/registry/hirael/bases/radix/ui/input-group';
+import { normalizeDigits } from '@/registry/hirael/lib/normalize-digits';
 
 export { COUNTRIES };
 export type { Country };
@@ -220,7 +221,7 @@ const PhoneInputField = ({
   const ctx = usePhoneInput();
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const { value } = event.target;
+    const value = normalizeDigits(event.target.value);
     // A pasted or autofilled "+44 20 7946 0958" names its own country; read as national digits it dials the wrong number.
     if (value.trimStart().startsWith('+') && parsePhoneNumberFromString(value)) {
       ctx.update(parseE164(value, ctx.country));

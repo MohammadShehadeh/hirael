@@ -7,6 +7,7 @@ import { CreditCard } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/registry/hirael/bases/base/ui/input';
 import { composeRefs } from '@/registry/hirael/lib/compose-refs';
+import { normalizeDigits } from '@/registry/hirael/lib/normalize-digits';
 
 export type CardBrand =
   | 'visa'
@@ -61,7 +62,7 @@ const UNKNOWN_BRAND: CardBrandSpec = {
 };
 
 const digitsOnly = (input: string): string => {
-  return input.replace(/\D/g, '');
+  return normalizeDigits(input).replace(/\D/g, '');
 };
 
 /** Read the brand, and how it prints and validates, from the leading digits. Non-digits are ignored. */

@@ -27,6 +27,8 @@ describe.each(Object.entries(registry))('DataGrid values (%s)', (_, { parseCellV
     expect(parseCellValue({ key: 'n', header: 'N', type: 'number' }, '$1,250.5')).toBe(1250.5);
     expect(parseCellValue({ key: 'n', header: 'N', type: 'number' }, 'abc')).toBeNull();
     expect(parseCellValue({ key: 's', header: 'S', type: 'select', options: ['A'] }, 'B')).toBeNull();
+    expect(parseCellValue({ key: 'n', header: 'N', type: 'number' }, '12,5')).toBe(12.5);
+    expect(parseCellValue({ key: 'n', header: 'N', type: 'number' }, '١٢٫٥')).toBe(12.5);
     expect(parseCellValue({ key: 'c', header: 'C', type: 'checkbox' }, 'yes')).toBe(true);
   });
   it('should copy a range as tab separated rows', () => {
@@ -60,6 +62,51 @@ describe.each(Object.entries(registry))('DataGrid editing (%s)', (_, { DataGrid,
     await user.keyboard('Pencils{Escape}');
     expect(onRowsChange).not.toHaveBeenCalled();
     expect(screen.getByText('Pens')).toBeInTheDocument();
+  });
+  it('should keep the editor open on text a number cell cannot hold', async () => {
+    const user = userEvent.setup();
+    const onRowsChange = vi.fn();
+    render(
+      <DataGrid columns={COLUMNS} defaultRows={ROWS} onRowsChange={onRowsChange}>
+        <DataGridTable />
+      </DataGrid>,
+    );
+    await user.click(screen.getByText('4'));
+    await user.keyboard('12a{Enter}');
+    const editor = screen.getByRole('textbox', { name: 'Qty' });
+    expect(editor).toHaveValue('12a');
+    expect(editor).toHaveAttribute('aria-invalid', 'true');
+
+    await user.keyboard('{Backspace}{Enter}');
+    expect(onRowsChange).toHaveBeenLastCalledWith([{ ...ROWS[0], qty: 12 }, ROWS[1]]);
+  });
+  it('should leave focus where the user clicked and drop unreadable text', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <DataGrid columns={COLUMNS} defaultRows={ROWS}>
+          <DataGridTable />
+        </DataGrid>
+        <input aria-label="Notes" />
+      </>,
+    );
+    await user.click(screen.getByText('4'));
+    await user.keyboard('12a');
+    await user.click(screen.getByRole('textbox', { name: 'Notes' }));
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveFocus();
+    expect(screen.getByText('4')).toBeInTheDocument();
+  });
+  it('should skip pasted cells a column cannot hold', async () => {
+    const user = userEvent.setup();
+    const onRowsChange = vi.fn();
+    render(
+      <DataGrid columns={COLUMNS} defaultRows={ROWS} onRowsChange={onRowsChange}>
+        <DataGridTable />
+      </DataGrid>,
+    );
+    await user.click(screen.getByText('4'));
+    await user.paste('n/a\n25');
+    expect(onRowsChange).toHaveBeenLastCalledWith([ROWS[0], { ...ROWS[1], qty: 25 }]);
   });
   it('should clear the selected cells', async () => {
     const user = userEvent.setup();

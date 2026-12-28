@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
+import { normalizeDigits } from '@/registry/hirael/lib/normalize-digits';
 import { Button } from '@/registry/hirael/bases/radix/ui/button';
 import { Checkbox } from '@/registry/hirael/bases/radix/ui/checkbox';
 import { NativeSelect, NativeSelectOption } from '@/registry/hirael/bases/radix/ui/native-select';
@@ -66,7 +67,13 @@ export const parseCellValue = (column: DataGridColumn, text: string): DataGridVa
   const trimmed = text.trim();
   if (column.type === 'number') {
     if (trimmed === '') return null;
-    const number = Number(trimmed.replace(/[,\s$€£]/g, ''));
+    const plain = normalizeDigits(trimmed)
+      .replace('٫', '.')
+      .replace(/[\s$€£]/g, '')
+      // A lone comma before one or two digits is a decimal comma; any other groups thousands.
+      .replace(/^([^.,]*),(\d{1,2})$/, '$1.$2')
+      .replace(/,/g, '');
+    const number = Number(plain);
 
     return Number.isFinite(number) ? number : null;
   }
@@ -75,6 +82,10 @@ export const parseCellValue = (column: DataGridColumn, text: string): DataGridVa
 
   return text;
 };
+
+/** Whether the text says something the column can't hold, as opposed to being empty. */
+const isUnreadable = (column: DataGridColumn, text: string) =>
+  text.trim() !== '' && parseCellValue(column, text) === null;
 
 const displayValue = (column: DataGridColumn, value: DataGridValue) => {
   if (value === null || value === undefined) return '';
@@ -120,11 +131,13 @@ const pasteUpdates = (text: string, origin: CellPosition, columns: DataGridColum
         return {
           row: origin.row + rowOffset,
           col,
-          value: columns[col] ? parseCellValue(columns[col], cellText) : null,
+          text: cellText,
         };
       }),
     )
-    .filter((update) => update.row < rowCount && update.col < columns.length);
+    // Text a column can't hold leaves the cell as it was.
+    .filter(({ row, col, text: cellText }) => row < rowCount && columns[col] && !isUnreadable(columns[col], cellText))
+    .map(({ row, col, text: cellText }) => ({ row, col, value: parseCellValue(columns[col], cellText) }));
   const end = {
     row: Math.min(origin.row + lines.length - 1, rowCount - 1),
     col: Math.min(origin.col + (lines[0]?.split('\t').length ?? 1) - 1, columns.length - 1),
@@ -277,9 +290,12 @@ const useGridActions = () => {
     if (!editing || editDoneRef.current) return;
 
     editDoneRef.current = true;
-    writeCells([{ ...editing, value: parseCellValue(columns[editing.col], draft) }]);
+    const column = columns[editing.col];
+    if (!isUnreadable(column, draft)) writeCells([{ ...editing, value: parseCellValue(column, draft) }]);
     setEditing(null);
-    if (move) select({ row: editing.row + (move.row ?? 0), col: editing.col + (move.col ?? 0) });
+    // Without a move the editor lost focus to something else, which keeps it.
+    if (!move) return;
+    select({ row: editing.row + (move.row ?? 0), col: editing.col + (move.col ?? 0) });
     focusGrid();
   };
 
@@ -301,6 +317,7 @@ interface CellEditorProps {
 
 const CellEditor = ({ column, actions }: CellEditorProps) => {
   const { draft, setDraft } = useDataGrid();
+  const [isRejected, setIsRejected] = React.useState(false);
 
   if (column.type === 'select') {
     return (
@@ -331,6 +348,8 @@ const CellEditor = ({ column, actions }: CellEditorProps) => {
     if (event.key !== 'Enter' && event.key !== 'Tab') return;
 
     event.preventDefault();
+    if (isUnreadable(column, draft)) return setIsRejected(true);
+
     const step = event.shiftKey ? -1 : 1;
     actions.commitEdit(event.key === 'Enter' ? { row: step } : { col: step });
   };
@@ -340,12 +359,16 @@ const CellEditor = ({ column, actions }: CellEditorProps) => {
       autoFocus
       aria-label={column.header}
       inputMode={column.type === 'number' ? 'decimal' : undefined}
+      aria-invalid={isRejected || undefined}
       value={draft}
-      onChange={(event) => setDraft(event.target.value)}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        setIsRejected(false);
+      }}
       onBlur={() => actions.commitEdit()}
       onKeyDown={handleKeyDown}
       className={cn(
-        'absolute inset-0 size-full bg-background px-2 outline-2 -outline-offset-2 outline-primary',
+        'absolute inset-0 size-full bg-background px-2 outline-2 -outline-offset-2 outline-primary aria-invalid:outline-destructive',
         column.type === 'number' && 'text-end tabular-nums',
       )}
     />
@@ -389,7 +412,8 @@ const DataGridCell = ({ column, value, cell, isSelected, isActive, isEditing, ac
         column.type === 'number' && 'text-end tabular-nums',
         column.readOnly && 'text-muted-foreground',
         isSelected && 'bg-primary/8',
-        isActive && 'outline-2 -outline-offset-2 outline-primary',
+        // The editor draws its own outline, which turns red on text the column can't hold.
+        isActive && !isEditing && 'outline-2 -outline-offset-2 outline-primary',
       )}
     >
       {isEditing && <CellEditor column={column} actions={actions} />}

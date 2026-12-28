@@ -5,8 +5,8 @@ import { Clock, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/registry/hirael/bases/base/ui/button';
+import { Input } from '@/registry/hirael/bases/base/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/registry/hirael/bases/base/ui/popover';
-import { Tabs, TabsList, TabsTrigger } from '@/registry/hirael/bases/base/ui/tabs';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
 
 export interface TimeValue {
@@ -17,24 +17,375 @@ export interface TimeValue {
 
 export type TimeFormat = '12h' | '24h';
 
-export interface MeridiemLabels {
-  am: string;
-  pm: string;
+const HALF_DAY = 12 * 60 * 60;
+const FULL_DAY = 24 * 60 * 60;
+
+const secondsOf = ({ hour, minute, second = 0 }: TimeValue) => (hour * 60 + minute) * 60 + second;
+
+const timeAt = (seconds: number, showSeconds: boolean): TimeValue => {
+  const time = { hour: Math.floor(seconds / 3600), minute: Math.floor(seconds / 60) % 60 };
+
+  return showSeconds ? { ...time, second: seconds % 60 } : time;
+};
+
+interface TimeDisplay {
+  /** 12-hour clock with AM and PM, or 24-hour. */
+  format: TimeFormat;
+  /** BCP 47 tag for the times. Defaults to `en-US` so server and client render the same text. */
+  locale: string;
+  showSeconds: boolean;
 }
 
-const DEFAULT_MERIDIEM_LABELS: MeridiemLabels = { am: 'AM', pm: 'PM' };
+const createFormatter = ({ format, locale, showSeconds }: TimeDisplay) =>
+  new Intl.DateTimeFormat(locale, {
+    hour: format === '12h' ? 'numeric' : '2-digit',
+    minute: '2-digit',
+    second: showSeconds ? '2-digit' : undefined,
+    hourCycle: format === '12h' ? 'h12' : 'h23',
+  });
 
-interface TimePickerContextValue {
+const formatSeconds = (formatter: Intl.DateTimeFormat, seconds: number) =>
+  formatter.format(new Date(2000, 0, 1, 0, 0, seconds));
+
+/** Every time of day, plus the selected one when it falls between steps. */
+const timesWith = (selected: number | undefined, minuteStep: number) => {
+  const step = Math.max(1, minuteStep) * 60;
+  const times = Array.from({ length: Math.ceil(FULL_DAY / step) }, (_, i) => i * step);
+  if (selected === undefined || times.includes(selected)) return times;
+
+  return [...times, selected].toSorted((a, b) => a - b);
+};
+
+/** Lowercase, with Arabic and Persian digits as 0-9. */
+const normalizeText = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[٠-٩۰-۹]/g, (digit) => String(digit.charCodeAt(0) & 0xf))
+    .trim();
+
+/** The locale's own words for AM and PM. */
+const dayPeriods = (locale: string) => {
+  const formatter = createFormatter({ format: '12h', locale, showSeconds: false });
+
+  return [9, 21].map((hour) => {
+    const part = formatter.formatToParts(new Date(2000, 0, 1, hour)).find(({ type }) => type === 'dayPeriod');
+
+    return normalizeText(part?.value ?? '');
+  });
+};
+
+const findHalf = (text: string, periods: string[]) => {
+  const local = periods.findIndex((period) => period !== '' && text.includes(period));
+  if (local !== -1) return local;
+
+  const latin = /[ap]/.exec(text)?.[0];
+  if (!latin) return undefined;
+
+  return latin === 'p' ? 1 : 0;
+};
+
+const TIME_PATTERN = /^(\d{1,2}?)(?:\s*[:.h]\s*(\d{0,2})(?:\s*[:.]\s*(\d{0,2}))?|\s*(\d{2})(\d{2})?)?$/;
+
+/** Reads `930`, `9:30`, `9.30pm`, `2p` or `14` as seconds since midnight, and `9:30:15` when seconds are shown. */
+const parseTime = (input: string, { format, locale, showSeconds }: TimeDisplay) => {
+  const text = normalizeText(input);
+  const periods = dayPeriods(locale);
+  const half = findHalf(text, periods);
+  const digits = periods
+    .reduce((rest, period) => rest.replace(period, ''), text)
+    .replace(/[ap]\.?(m\.?)?/, '')
+    .trim();
+  const match = TIME_PATTERN.exec(digits);
+  if (!match) return undefined;
+
+  const typedSeconds = match[3] ?? match[5];
+  if (typedSeconds !== undefined && !showSeconds) return undefined;
+
+  const hour = Number(match[1]);
+  const minute = Number((match[2] ?? match[4] ?? '').padEnd(2, '0'));
+  const second = Number((typedSeconds ?? '').padEnd(2, '0'));
+  if (hour > 23 || minute > 59 || second > 59) return undefined;
+  if (hour > 12 || (half === undefined && (format === '24h' || hour === 0))) return secondsOf({ hour, minute, second });
+
+  // With no AM or PM typed, take the waking hour: 7 to 11 is morning, 12 to 6 is afternoon.
+  const resolvedHalf = half ?? (hour >= 7 && hour < 12 ? 0 : 1);
+
+  return secondsOf({ hour: hour % 12, minute, second }) + resolvedHalf * HALF_DAY;
+};
+
+interface TimeOption {
+  seconds: number;
+  label: string;
+  isDisabled: boolean;
+}
+
+interface TimeRowProps {
+  option: TimeOption;
+  isSelected: boolean;
+  isTabbable: boolean;
+  onPick: (seconds: number) => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
+}
+
+const TimeRow = ({ option, isSelected, isTabbable, onPick, onKeyDown }: TimeRowProps) => (
+  <button
+    type="button"
+    role="option"
+    aria-selected={isSelected}
+    disabled={option.isDisabled}
+    data-value={option.seconds}
+    data-slot="time-picker-option"
+    tabIndex={isTabbable ? 0 : -1}
+    onClick={() => onPick(option.seconds)}
+    onKeyDown={onKeyDown}
+    className={cn(
+      'h-9 shrink-0 rounded-md px-3 text-start text-sm tabular-nums transition-colors outline-none sm:h-7 sm:px-2',
+      'hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
+      'disabled:pointer-events-none disabled:opacity-50',
+      isSelected && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground',
+    )}
+  >
+    <span dir="auto">{option.label}</span>
+  </button>
+);
+
+interface TimeListProps {
+  label: string;
+  options: TimeOption[];
+  selected: number | undefined;
+  /** Scrolled into view while nothing is selected. */
+  fallback: number;
+  onSelect: (seconds: number) => void;
+  onPick: (seconds: number) => void;
+}
+
+const TimeList = ({ label, options, selected, fallback, onSelect, onPick }: TimeListProps) => {
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const enabled = options.filter((option) => !option.isDisabled);
+  const target = selected ?? fallback;
+  const anchor = (enabled.find((option) => option.seconds >= target) ?? enabled.at(-1))?.seconds;
+
+  // Scroll only this list; scrollIntoView would also move the page.
+  React.useEffect(() => {
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>(`[data-value="${anchor}"]`);
+    if (!list || !row) return;
+
+    list.scrollTop = row.offsetTop - list.clientHeight / 2 + row.offsetHeight / 2;
+  }, [anchor]);
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, seconds: number) => {
+    const index = enabled.findIndex((option) => option.seconds === seconds);
+    const last = enabled.length - 1;
+    const nextByKey: Partial<Record<string, number>> = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: last };
+    const next = nextByKey[event.key];
+    if (next === undefined) return;
+
+    event.preventDefault();
+    const option = enabled[Math.min(last, Math.max(0, next))];
+    onSelect(option.seconds);
+    listRef.current?.querySelector<HTMLButtonElement>(`[data-value="${option.seconds}"]`)?.focus();
+  };
+
+  return (
+    <div
+      ref={listRef}
+      role="listbox"
+      aria-label={label}
+      data-slot="time-picker-list"
+      className="relative flex min-h-0 flex-1 [scrollbar-width:thin] flex-col gap-0.5 overflow-y-auto overscroll-contain p-2 sm:p-1.5"
+    >
+      {options.map((option) => (
+        <TimeRow
+          key={option.seconds}
+          option={option}
+          isSelected={option.seconds === selected}
+          isTabbable={option.seconds === anchor}
+          onPick={onPick}
+          onKeyDown={(event) => handleKeyDown(event, option.seconds)}
+        />
+      ))}
+    </div>
+  );
+};
+
+const nextOption = (options: TimeOption[], from: number, key: 'ArrowDown' | 'ArrowUp') =>
+  key === 'ArrowDown'
+    ? options.find((option) => option.seconds > from)
+    : options.findLast((option) => option.seconds < from);
+
+/** Text being typed. `isRejected` once Enter was pressed on something that can't be used. */
+interface TimeDraft {
+  text: string;
+  isRejected: boolean;
+}
+
+// Left alone, a click drops the selection and typing adds to the old time instead of replacing it.
+const selectText = (event: React.MouseEvent<HTMLInputElement>) => {
+  event.preventDefault();
+  event.currentTarget.focus();
+  event.currentTarget.select();
+};
+
+interface TimeInputProps extends Pick<React.ComponentProps<typeof Input>, 'placeholder' | 'inputMode'> {
+  label: string;
+  options: TimeOption[];
+  /** The typed time, or the current one while nothing is being typed. */
+  selected: number | undefined;
+  fallback: number;
+  /** The current value, shown while nothing is being typed. */
+  text: string;
+  draft: TimeDraft | null;
+  /** The draft reads as a time, or there is no draft. */
+  isReadable: boolean;
+  onDraftChange: (draft: TimeDraft | null) => void;
+  onSelect: (seconds: number) => void;
+  onPick: (seconds: number) => void;
+}
+
+const TimeInput = ({
+  label,
+  options,
+  selected,
+  fallback,
+  text,
+  draft,
+  isReadable,
+  onDraftChange,
+  onSelect,
+  onPick,
+  ...props
+}: TimeInputProps) => {
+  const enabled = options.filter((option) => !option.isDisabled);
+  const current = enabled.find((option) => option.seconds === selected);
+  // Text that isn't a time must not fall back to the current value on Enter.
+  const isUsable = isReadable && current !== undefined;
+
+  const handleBlur = () => {
+    if (draft && isUsable) onSelect(current.seconds);
+    onDraftChange(null);
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.nativeEvent.isComposing) return;
+
+    // Dropped before the popover closes, or the blur would commit it.
+    if (event.key === 'Escape') onDraftChange(null);
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      if (isUsable) onPick(current.seconds);
+      else if (draft) onDraftChange({ ...draft, isRejected: true });
+    }
+
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = nextOption(enabled, selected ?? fallback, event.key);
+      if (next) onSelect(next.seconds);
+    }
+  };
+
+  return (
+    <Input
+      {...props}
+      autoComplete="off"
+      aria-label={label}
+      aria-invalid={draft?.isRejected || undefined}
+      data-slot="time-picker-input"
+      className="h-9 tabular-nums sm:h-8 sm:px-2"
+      value={draft?.text ?? text}
+      onFocus={(event) => event.currentTarget.select()}
+      onMouseDown={draft ? undefined : selectText}
+      onChange={(event) => onDraftChange({ text: event.target.value, isRejected: false })}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+    />
+  );
+};
+
+export interface TimePickerPanelProps extends Partial<TimeDisplay> {
   value: TimeValue | null;
-  setValue: (v: TimeValue) => void;
-  clearValue: () => void;
+  /** Fires on every change, including arrow keys. */
+  onValueChange: (value: TimeValue) => void;
+  /** Fires after `onValueChange` when a time is clicked or confirmed with Enter. */
+  onConfirm?: () => void;
+  /** Minutes between times in the list. Any minute can still be typed. */
+  minuteStep?: number;
+  /** Where the list starts before any time is set. */
+  defaultTime?: TimeValue;
+  /** Return `true` for a time that can't be picked. */
+  isTimeDisabled?: (time: TimeValue) => boolean;
+  /** Name of the field and list for screen readers. */
+  label?: string;
+  className?: string;
+}
+
+const DEFAULT_TIME: TimeValue = { hour: 9, minute: 0 };
+
+/** A field to type a time into, above a list of every time in the day. Fills its parent's height. */
+const TimePickerPanel = ({
+  value,
+  onValueChange,
+  onConfirm,
+  format = '24h',
+  locale = 'en-US',
+  showSeconds = false,
+  minuteStep = 30,
+  defaultTime = DEFAULT_TIME,
+  isTimeDisabled,
+  label = 'Time',
+  className,
+}: TimePickerPanelProps) => {
+  // `null` while the field isn't being edited and mirrors the value.
+  const [draft, setDraft] = React.useState<TimeDraft | null>(null);
+
+  const display: TimeDisplay = { format, locale, showSeconds };
+  const formatter = createFormatter(display);
+  const typed = draft ? parseTime(draft.text, display) : undefined;
+  const current = value ? secondsOf(timeAt(secondsOf(value), showSeconds)) : undefined;
+  const selected = typed ?? current;
+  const fallback = secondsOf(defaultTime);
+  const options = timesWith(selected, minuteStep).map((seconds) => ({
+    seconds,
+    label: formatSeconds(formatter, seconds),
+    isDisabled: isTimeDisabled?.(timeAt(seconds, showSeconds)) ?? false,
+  }));
+
+  const handleSelect = (seconds: number) => {
+    setDraft(null);
+    onValueChange(timeAt(seconds, showSeconds));
+  };
+
+  const handlePick = (seconds: number) => {
+    handleSelect(seconds);
+    onConfirm?.();
+  };
+
+  const shared = { label, options, selected, fallback, onSelect: handleSelect, onPick: handlePick };
+
+  return (
+    <div data-slot="time-picker-panel" className={cn('flex h-full min-h-0 flex-col', className)}>
+      <div className="border-b border-border p-2 sm:p-1.5">
+        <TimeInput
+          {...shared}
+          text={current === undefined ? '' : formatSeconds(formatter, current)}
+          placeholder={formatSeconds(formatter, fallback)}
+          inputMode={format === '24h' ? 'numeric' : 'text'}
+          draft={draft}
+          isReadable={!draft || typed !== undefined}
+          onDraftChange={setDraft}
+        />
+      </div>
+      <TimeList {...shared} />
+    </div>
+  );
+};
+
+interface TimePickerContextValue extends TimeDisplay {
+  value: TimeValue | null;
+  setValue: (value: TimeValue | null) => void;
   clearable: boolean;
-  format: TimeFormat;
-  meridiemLabels: MeridiemLabels;
-  showSeconds: boolean;
   minuteStep: number;
-  secondStep: number;
-  open: boolean;
   setOpen: (open: boolean) => void;
   disabled?: boolean;
 }
@@ -50,28 +401,14 @@ const useTimePicker = () => {
   return ctx;
 };
 
-const pad2 = (n: number) => n.toString().padStart(2, '0');
-
-const to12Hour = (hour: number) => ((hour + 11) % 12) + 1;
-
-const stepValues = (step: number) => {
-  const size = Math.max(1, step);
-
-  return Array.from({ length: Math.ceil(60 / size) }, (_, i) => i * size);
-};
-
-export interface TimePickerProps {
+export interface TimePickerProps extends Partial<TimeDisplay> {
   value?: TimeValue | null;
   defaultValue?: TimeValue;
   /** Reports every change, including `null` when the value is cleared. */
   onValueChange?: (v: TimeValue | null) => void;
   clearable?: boolean;
-  format?: TimeFormat;
-  /** Labels for the 12-hour clock halves, in the trigger and the AM/PM switch. */
-  meridiemLabels?: MeridiemLabels;
-  showSeconds?: boolean;
+  /** Minutes between times in the list. Any minute can still be typed. */
   minuteStep?: number;
-  secondStep?: number;
   disabled?: boolean;
   open?: boolean;
   defaultOpen?: boolean;
@@ -85,10 +422,9 @@ const TimePicker = ({
   onValueChange,
   clearable = false,
   format = '24h',
-  meridiemLabels = DEFAULT_MERIDIEM_LABELS,
+  locale = 'en-US',
   showSeconds = false,
-  minuteStep = 1,
-  secondStep = 1,
+  minuteStep = 30,
   disabled,
   open: openProp,
   defaultOpen = false,
@@ -107,19 +443,14 @@ const TimePicker = ({
     onChange: onValueChange,
   });
 
-  const clearValue = () => setValue(null);
-
   const ctx: TimePickerContextValue = {
     value,
     setValue,
-    clearValue,
     clearable,
     format,
-    meridiemLabels,
+    locale,
     showSeconds,
     minuteStep,
-    secondStep,
-    open,
     setOpen,
     disabled,
   };
@@ -133,15 +464,6 @@ const TimePicker = ({
   );
 };
 
-const formatTimeValue = (v: TimeValue, format: TimeFormat, showSeconds: boolean, labels: MeridiemLabels) => {
-  const tail = showSeconds ? `:${pad2(v.second ?? 0)}` : '';
-  if (format === '24h') {
-    return `${pad2(v.hour)}:${pad2(v.minute)}${tail}`;
-  }
-
-  return `${pad2(to12Hour(v.hour))}:${pad2(v.minute)}${tail} ${v.hour >= 12 ? labels.pm : labels.am}`;
-};
-
 interface TimePickerTriggerProps extends Omit<React.ComponentProps<'button'>, 'children'> {
   placeholder?: string;
   children?: React.ReactNode;
@@ -149,7 +471,7 @@ interface TimePickerTriggerProps extends Omit<React.ComponentProps<'button'>, 'c
 
 const TimePickerTrigger = ({ placeholder = 'Pick a time', className, children, ...props }: TimePickerTriggerProps) => {
   const ctx = useTimePicker();
-  const label = ctx.value ? formatTimeValue(ctx.value, ctx.format, ctx.showSeconds, ctx.meridiemLabels) : null;
+  const label = ctx.value ? formatSeconds(createFormatter(ctx), secondsOf(ctx.value)) : null;
 
   return (
     <PopoverTrigger
@@ -173,183 +495,58 @@ const TimePickerTrigger = ({ placeholder = 'Pick a time', className, children, .
   );
 };
 
-interface ScrollColumnProps {
-  values: number[];
-  selected?: number;
-  onSelect: (n: number) => void;
-  ariaLabel: string;
+interface TimePickerContentProps
+  extends
+    Omit<React.ComponentProps<typeof PopoverContent>, 'children'>,
+    Pick<TimePickerPanelProps, 'defaultTime' | 'isTimeDisabled'> {
+  /** Name of the time field and list for screen readers. */
+  timeLabel?: string;
+  /** Text of the clear button. */
+  clearLabel?: string;
 }
 
-const ScrollColumn = ({ values, selected, onSelect, ariaLabel }: ScrollColumnProps) => {
-  const listRef = React.useRef<HTMLDivElement>(null);
-
-  const displayValues =
-    selected === undefined || values.includes(selected) ? values : [...values, selected].toSorted((a, b) => a - b);
-
-  const tabbableValue = selected ?? displayValues[0];
-
-  // Scroll only this column; scrollIntoView would also scroll the page and any scrollable ancestor.
-  React.useEffect(() => {
-    const list = listRef.current;
-    if (selected === undefined || !list) return;
-    const el = list.querySelector<HTMLButtonElement>(`[data-val="${selected}"]`);
-    if (!el) return;
-    list.scrollTo({ top: el.offsetTop - (list.clientHeight - el.offsetHeight) / 2, behavior: 'instant' });
-  }, [selected]);
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = displayValues.length - 1;
-    const nextIndexByKey: Partial<Record<string, number>> = {
-      ArrowDown: Math.min(last, index + 1),
-      ArrowUp: Math.max(0, index - 1),
-      Home: 0,
-      End: last,
-    };
-    const nextIndex = nextIndexByKey[e.key];
-    if (nextIndex === undefined) return;
-    e.preventDefault();
-    const n = displayValues[nextIndex];
-    onSelect(n);
-    listRef.current?.querySelector<HTMLButtonElement>(`[data-val="${n}"]`)?.focus();
-  };
+const TimePickerContent = ({
+  defaultTime,
+  isTimeDisabled,
+  timeLabel,
+  clearLabel = 'Clear',
+  className,
+  ...props
+}: TimePickerContentProps) => {
+  const { value, setValue, clearable, setOpen, format, locale, showSeconds, minuteStep } = useTimePicker();
 
   return (
-    <div
-      ref={listRef}
-      role="listbox"
-      aria-label={ariaLabel}
-      data-slot="time-picker-column"
-      className="relative h-40 w-14 snap-y snap-mandatory [scrollbar-width:none] overflow-y-auto scroll-smooth rounded-sm border border-input bg-card [&::-webkit-scrollbar]:hidden"
+    <PopoverContent
+      align="start"
+      data-slot="time-picker-content"
+      className={cn('flex h-64 w-36 flex-col gap-0 p-0', className)}
+      {...props}
     >
-      <div className="flex flex-col items-stretch py-16">
-        {displayValues.map((n, index) => {
-          const active = n === selected;
-
-          return (
-            <button
-              key={n}
-              type="button"
-              role="option"
-              aria-selected={active}
-              data-val={n}
-              data-slot="time-picker-option"
-              tabIndex={n === tabbableValue ? 0 : -1}
-              onClick={() => onSelect(n)}
-              onKeyDown={(e) => handleKeyDown(e, index)}
-              className={cn(
-                'h-8 snap-center text-center text-sm tabular-nums transition-colors outline-none',
-                'hover:bg-accent focus-visible:bg-accent',
-                active ? 'font-semibold text-foreground' : 'text-muted-foreground',
-              )}
-            >
-              {pad2(n)}
-            </button>
-          );
-        })}
-      </div>
-      <div
-        aria-hidden
-        data-slot="time-picker-column-highlight"
-        className="pointer-events-none absolute inset-x-0 top-1/2 h-8 -translate-y-1/2 border-y border-primary/40 bg-primary/5"
+      <TimePickerPanel
+        value={value}
+        onValueChange={setValue}
+        onConfirm={() => setOpen(false)}
+        format={format}
+        locale={locale}
+        showSeconds={showSeconds}
+        minuteStep={minuteStep}
+        defaultTime={defaultTime}
+        isTimeDisabled={isTimeDisabled}
+        label={timeLabel}
+        className="flex-1"
       />
-    </div>
-  );
-};
-
-const DEFAULT_LABELS = { hour: 'Hour', minute: 'Minute', second: 'Second', clear: 'Clear' };
-
-interface TimePickerContentProps extends React.ComponentProps<typeof PopoverContent> {
-  /** Override the column names and the clear button text. */
-  labels?: Partial<typeof DEFAULT_LABELS>;
-}
-
-const MERIDIEM_VALUES = ['AM', 'PM'] as const;
-
-type Meridiem = (typeof MERIDIEM_VALUES)[number];
-
-const isMeridiem = (value: unknown): value is Meridiem => MERIDIEM_VALUES.some((option) => option === value);
-
-const TimePickerContent = ({ labels, className, ...props }: TimePickerContentProps) => {
-  const text = { ...DEFAULT_LABELS, ...labels };
-  const ctx = useTimePicker();
-  const isAM = (ctx.value?.hour ?? 0) < 12;
-  const twelve = ctx.format === '12h';
-  const baseValue: TimeValue = ctx.value ?? { hour: 0, minute: 0, second: ctx.showSeconds ? 0 : undefined };
-
-  const hourValues = Array.from({ length: twelve ? 12 : 24 }, (_, i) => (twelve ? i + 1 : i));
-  const minuteValues = stepValues(ctx.minuteStep);
-  const secondValues = stepValues(ctx.secondStep);
-
-  const hour = ctx.value?.hour;
-  const displayHour = hour !== undefined && twelve ? to12Hour(hour) : hour;
-
-  const handleSetHour = (h: number) => {
-    const hour = twelve ? (h % 12) + (isAM ? 0 : 12) : h;
-    ctx.setValue({ ...baseValue, hour });
-  };
-
-  const setMeridiem = (next: Meridiem) => {
-    if ((next === 'AM') === isAM) return;
-    ctx.setValue({ ...baseValue, hour: (baseValue.hour % 12) + (next === 'AM' ? 0 : 12) });
-  };
-
-  return (
-    <PopoverContent align="start" data-slot="time-picker-content" className={cn('w-auto p-3', className)} {...props}>
-      <div data-slot="time-picker-columns" className="flex items-stretch gap-2">
-        <ScrollColumn values={hourValues} selected={displayHour} onSelect={handleSetHour} ariaLabel={text.hour} />
-        <span aria-hidden className="flex items-center text-sm text-muted-foreground">
-          :
-        </span>
-        <ScrollColumn
-          values={minuteValues}
-          selected={ctx.value?.minute}
-          onSelect={(minute) => ctx.setValue({ ...baseValue, minute })}
-          ariaLabel={text.minute}
-        />
-        {ctx.showSeconds && (
-          <>
-            <span aria-hidden className="flex items-center text-sm text-muted-foreground">
-              :
-            </span>
-            <ScrollColumn
-              values={secondValues}
-              selected={ctx.value ? (ctx.value.second ?? 0) : undefined}
-              onSelect={(second) => ctx.setValue({ ...baseValue, second })}
-              ariaLabel={text.second}
-            />
-          </>
-        )}
-      </div>
-      {twelve && (
-        <Tabs
-          value={isAM ? 'AM' : 'PM'}
-          onValueChange={(v) => {
-            if (isMeridiem(v)) setMeridiem(v);
-          }}
-          className="mt-3"
-        >
-          <TabsList className="w-full">
-            <TabsTrigger value="AM" className="text-xs uppercase">
-              {ctx.meridiemLabels.am}
-            </TabsTrigger>
-            <TabsTrigger value="PM" className="text-xs uppercase">
-              {ctx.meridiemLabels.pm}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-      )}
-      {ctx.clearable && ctx.value && (
-        <div data-slot="time-picker-content-footer" className="mt-3 flex justify-end">
+      {clearable && value && (
+        <div data-slot="time-picker-content-footer" className="border-t border-border p-1.5">
           <Button
             type="button"
             variant="ghost"
-            size="xs"
+            size="sm"
             data-slot="time-picker-clear"
-            onClick={ctx.clearValue}
-            className="text-xs font-normal uppercase"
+            onClick={() => setValue(null)}
+            className="w-full"
           >
-            <X className="size-3" />
-            {text.clear}
+            <X />
+            {clearLabel}
           </Button>
         </div>
       )}
@@ -357,4 +554,4 @@ const TimePickerContent = ({ labels, className, ...props }: TimePickerContentPro
   );
 };
 
-export { TimePicker, TimePickerTrigger, TimePickerContent };
+export { TimePicker, TimePickerTrigger, TimePickerContent, TimePickerPanel };

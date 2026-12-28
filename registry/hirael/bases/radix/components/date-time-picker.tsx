@@ -7,9 +7,8 @@ import { cn } from '@/lib/utils';
 import { Button } from '@/registry/hirael/bases/radix/ui/button';
 import { Calendar } from '@/registry/hirael/bases/radix/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/registry/hirael/bases/radix/ui/popover';
+import { TimePickerPanel, type TimeFormat, type TimeValue } from '@/registry/hirael/bases/radix/components/time-picker';
 import { useControllableState } from '@/registry/hirael/hooks/use-controllable-state';
-
-export type DateTimeFormat = '12h' | '24h';
 
 /** A non-Gregorian calendar, such as `hijriCalendar` from `hijri-calendar`. */
 export interface CalendarSystem {
@@ -24,7 +23,7 @@ interface DateTimePickerContextValue {
   setValue: (value: Date | undefined) => void;
   open: boolean;
   setOpen: (open: boolean) => void;
-  format: DateTimeFormat;
+  format: TimeFormat;
   minuteStep: number;
   locale: string;
   calendar?: CalendarSystem;
@@ -45,16 +44,16 @@ const useDateTimePicker = () => {
 export interface DateTimePickerProps {
   value?: Date;
   defaultValue?: Date;
-  /** Fires when the day, hour, minute or half of day changes. */
+  /** Fires when the day or the time changes. */
   onValueChange?: (value: Date | undefined) => void;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** 12-hour clock with an AM/PM column, or 24-hour. */
-  format?: DateTimeFormat;
-  /** Minutes between options in the minute column. */
+  /** 12-hour clock with AM and PM, or 24-hour. */
+  format?: TimeFormat;
+  /** Minutes between times in the list. Any minute can still be typed. */
   minuteStep?: number;
-  /** BCP 47 tag for the trigger label. Defaults to `en-US` so server and client render the same text. */
+  /** BCP 47 tag for the trigger label and the times. Defaults to `en-US` so server and client render the same text. */
   locale?: string;
   /** Shows another calendar, such as `hijriCalendar` from `hijri-calendar`. Values stay `Date`s. */
   calendar?: CalendarSystem;
@@ -70,7 +69,7 @@ const DateTimePicker = ({
   defaultOpen = false,
   onOpenChange,
   format = '24h',
-  minuteStep = 5,
+  minuteStep = 30,
   locale = 'en-US',
   calendar,
   disabled,
@@ -143,85 +142,24 @@ const DateTimePickerTrigger = ({
   );
 };
 
-const pad2 = (n: number) => n.toString().padStart(2, '0');
+const MINUTES_PER_DAY = 24 * 60;
 
-interface TimeOption {
-  value: number;
-  label: string;
-}
+const timeOf = (date: Date): TimeValue => ({ hour: date.getHours(), minute: date.getMinutes() });
 
-interface TimeColumnProps {
-  label: string;
-  options: TimeOption[];
-  selected: number | undefined;
-  onSelect: (value: number) => void;
-}
+const dateAt = (day: Date, { hour, minute }: TimeValue) => {
+  const date = new Date(day);
+  date.setHours(hour, minute, 0, 0);
 
-const TimeColumn = ({ label, options, selected, onSelect }: TimeColumnProps) => {
-  const listRef = React.useRef<HTMLDivElement>(null);
-  const tabbable = selected ?? options[0]?.value;
-
-  // Scroll only this column; scrollIntoView would also move the page.
-  React.useEffect(() => {
-    const list = listRef.current;
-    const el = list?.querySelector<HTMLElement>(`[data-value="${selected}"]`);
-    if (!list || !el) return;
-    list.scrollTo({ top: el.offsetTop - list.clientHeight / 2 + el.offsetHeight / 2, behavior: 'instant' });
-  }, [selected]);
-
-  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = options.length - 1;
-    const nextByKey: Partial<Record<string, number>> = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: last };
-    const next = nextByKey[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    const option = options[Math.min(last, Math.max(0, next))];
-    onSelect(option.value);
-    listRef.current?.querySelector<HTMLButtonElement>(`[data-value="${option.value}"]`)?.focus();
-  };
-
-  return (
-    <div
-      ref={listRef}
-      role="listbox"
-      aria-label={label}
-      data-slot="date-time-picker-column"
-      className="flex w-14 [scrollbar-width:thin] flex-col gap-0.5 overflow-y-auto overscroll-contain p-1"
-    >
-      {options.map((option, index) => {
-        const active = option.value === selected;
-
-        return (
-          <button
-            key={option.value}
-            type="button"
-            role="option"
-            aria-selected={active}
-            data-value={option.value}
-            data-slot="date-time-picker-option"
-            tabIndex={option.value === tabbable ? 0 : -1}
-            onClick={() => onSelect(option.value)}
-            onKeyDown={(event) => handleKeyDown(event, index)}
-            className={cn(
-              'h-8 shrink-0 rounded-md text-sm tabular-nums transition-colors outline-none',
-              'hover:bg-accent hover:text-accent-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50',
-              active && 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground',
-            )}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
+  return date;
 };
 
-const DEFAULT_LABELS = { hour: 'Hour', minute: 'Minute', meridiem: 'AM or PM', am: 'AM', pm: 'PM' };
+/** The next free time after `wanted` on its day, or else the first free one. */
+const closestFreeTime = (wanted: Date, minuteStep: number, isTimeDisabled: (date: Date) => boolean) => {
+  const free = Array.from({ length: Math.ceil(MINUTES_PER_DAY / minuteStep) }, (_, i) =>
+    dateAt(wanted, { hour: 0, minute: i * minuteStep }),
+  ).filter((date) => !isTimeDisabled(date));
 
-const meridiemIndexOf = (value: Date | undefined) => {
-  if (!value) return undefined;
-
-  return value.getHours() >= 12 ? 1 : 0;
+  return free.find((date) => date > wanted) ?? free.at(0);
 };
 
 export interface DateTimePickerContentProps extends Omit<
@@ -229,95 +167,68 @@ export interface DateTimePickerContentProps extends Omit<
   'mode' | 'selected' | 'onSelect' | 'required'
 > {
   align?: React.ComponentProps<typeof PopoverContent>['align'];
-  /** Column names for screen readers and the AM/PM text. */
-  timeLabels?: Partial<typeof DEFAULT_LABELS>;
+  /** Name of the time field and list for screen readers. */
+  timeLabel?: string;
   /** Time used when a day is picked before any time, as `[hour, minute]`. */
   defaultTime?: [number, number];
+  /** Return `true` for a moment that can't be picked, such as one in the past. */
+  isTimeDisabled?: (date: Date) => boolean;
 }
 
-interface TimePatch {
-  day?: Date;
-  hour?: number;
-  minute?: number;
-}
-
-/** A calendar and hour, minute (and AM/PM) columns side by side. Takes the calendar's props. */
+/** A calendar beside a time field and a list of times. Takes the calendar's props. */
 const DateTimePickerContent = ({
   align = 'start',
-  timeLabels,
+  timeLabel = 'Time',
   defaultTime = [9, 0],
+  isTimeDisabled,
+  className,
   ...calendarProps
 }: DateTimePickerContentProps) => {
-  const ctx = useDateTimePicker();
-  const text = { ...DEFAULT_LABELS, ...timeLabels };
-  const twelve = ctx.format === '12h';
-  const value = ctx.value;
-  const hour = value?.getHours();
-  const pm = (hour ?? 0) >= 12;
+  const { value, setValue, setOpen, format, minuteStep, locale, calendar } = useDateTimePicker();
+  const day = value ?? new Date();
+  const fallback: TimeValue = { hour: defaultTime[0], minute: defaultTime[1] };
 
-  const update = (patch: TimePatch) => {
-    const base = new Date(patch.day ?? value ?? new Date());
-    if (!value && !patch.day) base.setHours(defaultTime[0], defaultTime[1], 0, 0);
-    if (patch.day) {
-      base.setHours(value?.getHours() ?? defaultTime[0], value?.getMinutes() ?? defaultTime[1], 0, 0);
-    }
-    if (patch.hour !== undefined) base.setHours(patch.hour);
-    if (patch.minute !== undefined) base.setMinutes(patch.minute);
-    ctx.setValue(base);
+  const handleSelectDay = (nextDay: Date | undefined) => {
+    // The calendar reports `undefined` when the selected day is clicked again.
+    if (!nextDay) return;
+
+    const wanted = dateAt(nextDay, value ? timeOf(value) : fallback);
+    const free = isTimeDisabled?.(wanted) ? closestFreeTime(wanted, minuteStep, isTimeDisabled) : wanted;
+    if (free) setValue(free);
   };
-
-  const hourOptions = Array.from({ length: twelve ? 12 : 24 }, (_, i) => {
-    const display = twelve ? i + 1 : i;
-
-    return { value: display, label: pad2(display) };
-  });
-  const minuteOptions = Array.from({ length: Math.ceil(60 / ctx.minuteStep) }, (_, i) => ({
-    value: i * ctx.minuteStep,
-    label: pad2(i * ctx.minuteStep),
-  }));
-  const displayHour = hour !== undefined && twelve ? ((hour + 11) % 12) + 1 : hour;
-  const minute = value?.getMinutes();
-  // A minute off the step grid (from a typed or server value) still shows as selected.
-  if (minute !== undefined && !minuteOptions.some((option) => option.value === minute)) {
-    minuteOptions.push({ value: minute, label: pad2(minute) });
-    minuteOptions.sort((a, b) => a.value - b.value);
-  }
-
-  const handleSetHour = (display: number) => update({ hour: twelve ? (display % 12) + (pm ? 12 : 0) : display });
 
   return (
     <PopoverContent align={align} data-slot="date-time-picker-content" className="w-auto p-0">
-      <div className="flex flex-col sm:h-[19rem] sm:flex-row">
+      <div className="flex flex-col sm:flex-row">
         <Calendar
           mode="single"
           selected={value}
           defaultMonth={value}
-          onSelect={(day) => day && update({ day })}
-          {...ctx.calendar?.props}
+          onSelect={handleSelectDay}
+          {...calendar?.props}
           {...calendarProps}
+          className={cn('bg-transparent', className)}
         />
         <div
           data-slot="date-time-picker-time"
-          className="flex h-48 border-t border-border sm:h-auto sm:border-s sm:border-t-0"
+          className="relative h-56 border-t border-border sm:h-auto sm:w-28 sm:border-s sm:border-t-0"
         >
-          <TimeColumn label={text.hour} options={hourOptions} selected={displayHour} onSelect={handleSetHour} />
-          <TimeColumn
-            label={text.minute}
-            options={minuteOptions}
-            selected={minute}
-            onSelect={(next) => update({ minute: next })}
+          {/* Out of flow beside the calendar, so the calendar alone sets the height. */}
+          <TimePickerPanel
+            value={value ? timeOf(value) : null}
+            onValueChange={(time) => setValue(dateAt(day, time))}
+            onConfirm={() => {
+              // Without a day yet the time lands on today, so stay open to let the day be changed.
+              if (value) setOpen(false);
+            }}
+            format={format}
+            locale={locale}
+            minuteStep={minuteStep}
+            defaultTime={fallback}
+            isTimeDisabled={isTimeDisabled && ((time) => isTimeDisabled(dateAt(day, time)))}
+            label={timeLabel}
+            className="absolute inset-0"
           />
-          {twelve && (
-            <TimeColumn
-              label={text.meridiem}
-              options={[
-                { value: 0, label: text.am },
-                { value: 1, label: text.pm },
-              ]}
-              selected={meridiemIndexOf(value)}
-              onSelect={(half) => update({ hour: ((hour ?? defaultTime[0]) % 12) + half * 12 })}
-            />
-          )}
         </div>
       </div>
     </PopoverContent>

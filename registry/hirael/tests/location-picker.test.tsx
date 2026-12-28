@@ -38,6 +38,41 @@ describe.each(Object.entries(registry))(
       expect(screen.getByText('31.96000, 35.93000')).toBeInTheDocument();
     });
 
+    it('should stay closed after a pick and not search for the picked name', async () => {
+      const user = userEvent.setup();
+      const geocode = vi.fn(async () => PLACES);
+      render(
+        <LocationPicker geocode={geocode}>
+          <LocationPickerSearch />
+        </LocationPicker>,
+      );
+      const search = screen.getByRole('combobox');
+      await user.type(search, 'Amman');
+      await user.click(await screen.findByRole('option', { name: /Citadel/ }));
+      const searches = geocode.mock.calls.length;
+
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      expect(search).toHaveValue('Citadel');
+      expect(geocode).toHaveBeenCalledTimes(searches);
+      expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    });
+
+    it('should hide the results when focus leaves and show them when it returns', async () => {
+      const user = userEvent.setup();
+      render(
+        <LocationPicker geocode={async () => PLACES}>
+          <LocationPickerSearch />
+        </LocationPicker>,
+      );
+      await user.type(screen.getByRole('combobox'), 'Amman');
+      await screen.findByRole('option', { name: /Citadel/ });
+
+      await user.click(document.body);
+      expect(screen.queryByRole('option')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('combobox'));
+      expect(screen.getByRole('option', { name: /Citadel/ })).toBeInTheDocument();
+    });
+
     it('should say when nothing matches', async () => {
       const user = userEvent.setup();
       render(

@@ -35,6 +35,8 @@ interface Ctx {
   loadingMore?: boolean;
   hasMore?: boolean;
   onLoadMore?: () => void;
+  error?: boolean;
+  onRetry?: () => void;
   disabled?: boolean;
   clearable: boolean;
   listboxId: string;
@@ -68,7 +70,11 @@ export interface LazySelectProps {
   loadingMore?: boolean;
   /** Whether another page is available to lazy-load. */
   hasMore?: boolean;
+  /** The last request failed. Shows a message, and a retry button when `onRetry` is set. */
+  error?: boolean;
+  onRetry?: () => void;
   disabled?: boolean;
+  /** Shows a clear button in the trigger. */
   clearable?: boolean;
   name?: string;
   children?: React.ReactNode;
@@ -89,6 +95,8 @@ const LazySelect = ({
   loading,
   loadingMore,
   hasMore,
+  error,
+  onRetry,
   disabled,
   clearable = true,
   name,
@@ -146,6 +154,8 @@ const LazySelect = ({
     loadingMore,
     hasMore,
     onLoadMore,
+    error,
+    onRetry,
     disabled,
     clearable,
     listboxId,
@@ -234,6 +244,8 @@ interface LazySelectContentProps extends React.ComponentProps<typeof PopoverCont
   loadingMessage?: string;
   loadingMoreMessage?: string;
   endMessage?: string;
+  errorMessage?: string;
+  retryLabel?: string;
 }
 
 interface LazySelectItemProps extends Omit<
@@ -254,7 +266,6 @@ const LazySelectItem = ({ option, children, className, ...props }: LazySelectIte
       disabled={option.disabled}
       onSelect={() => {
         if (!selected) ctx.setValue(option.value, option);
-        else if (ctx.clearable) ctx.setValue(undefined);
         ctx.setOpen(false);
       }}
       data-slot="lazy-select-item"
@@ -267,6 +278,30 @@ const LazySelectItem = ({ option, children, className, ...props }: LazySelectIte
   );
 };
 
+interface LazySelectErrorProps {
+  message: string;
+  retryLabel: string;
+}
+
+const LazySelectError = ({ message, retryLabel }: LazySelectErrorProps) => {
+  const { onRetry } = useLazySelect();
+
+  return (
+    <div
+      role="alert"
+      data-slot="lazy-select-error"
+      className="flex flex-col items-center gap-2 py-4 text-center text-xs text-muted-foreground"
+    >
+      {message}
+      {onRetry && (
+        <Button type="button" variant="outline" size="xs" onClick={onRetry}>
+          {retryLabel}
+        </Button>
+      )}
+    </div>
+  );
+};
+
 const LazySelectContent = ({
   className,
   searchPlaceholder = 'Search…',
@@ -274,6 +309,8 @@ const LazySelectContent = ({
   loadingMessage = 'Loading…',
   loadingMoreMessage = 'Loading more…',
   endMessage,
+  errorMessage = 'Could not load.',
+  retryLabel = 'Try again',
   children,
   ...props
 }: LazySelectContentProps) => {
@@ -319,11 +356,12 @@ const LazySelectContent = ({
             </div>
           ) : (
             <>
-              <CommandEmpty>{emptyMessage}</CommandEmpty>
+              {!ctx.error && <CommandEmpty>{emptyMessage}</CommandEmpty>}
               <div className="p-1">
                 {children ?? ctx.options.map((opt) => <LazySelectItem key={opt.value} option={opt} />)}
               </div>
-              {ctx.hasMore ? (
+              {ctx.error && <LazySelectError message={errorMessage} retryLabel={retryLabel} />}
+              {ctx.hasMore && !ctx.error ? (
                 <div
                   ref={sentinelRef}
                   data-slot="lazy-select-loader"
@@ -334,6 +372,7 @@ const LazySelectContent = ({
                 </div>
               ) : (
                 endMessage &&
+                !ctx.error &&
                 ctx.options.length > 0 && (
                   <div className="py-3 text-center text-xs text-muted-foreground uppercase">{endMessage}</div>
                 )
@@ -373,6 +412,7 @@ export const useLazySelectOptions = <T,>(
   const [loadingMore, setLoadingMore] = React.useState(false);
   const [hasMore, setHasMore] = React.useState(false);
   const [error, setError] = React.useState<unknown>(null);
+  const [attempt, setAttempt] = React.useState(0);
 
   const reqId = React.useRef(0);
   const pageRef = React.useRef(0);
@@ -432,7 +472,7 @@ export const useLazySelectOptions = <T,>(
     const t = setTimeout(() => void loadFirstPage(id, query), debounce);
 
     return () => clearTimeout(t);
-  }, [query, enabled, debounce]);
+  }, [query, enabled, debounce, attempt]);
 
   const loadMore = async () => {
     if (!enabled || loadingRef.current || loadingMoreRef.current || !hasMoreRef.current) {
@@ -442,6 +482,7 @@ export const useLazySelectOptions = <T,>(
     const nextPage = pageRef.current + 1;
     loadingMoreRef.current = true;
     setLoadingMore(true);
+    setError(null);
     try {
       const res = await loaderRef.current({ query: queryRef.current, page: nextPage });
       if (id === reqId.current) {
@@ -450,10 +491,27 @@ export const useLazySelectOptions = <T,>(
         setHasMoreBoth(res.hasMore);
       }
     } catch (e) {
-      if (id === reqId.current) setError(e);
+      if (id === reqId.current) {
+        setError(e);
+        // The end of the list is still on screen, so leaving this on would ask again at once, forever.
+        setHasMoreBoth(false);
+      }
     }
     loadingMoreRef.current = false;
     setLoadingMore(false);
+  };
+
+  /** Repeats the request that failed: the first page, or the one after those already loaded. */
+  const retry = () => {
+    if (options.length > 0) {
+      setHasMoreBoth(true);
+      void loadMore();
+
+      return;
+    }
+    setLoadingBoth(true);
+    setError(null);
+    setAttempt((current) => current + 1);
   };
 
   return {
@@ -465,6 +523,7 @@ export const useLazySelectOptions = <T,>(
     hasMore,
     error,
     loadMore,
+    retry,
   };
 };
 

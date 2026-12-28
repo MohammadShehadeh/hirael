@@ -58,9 +58,13 @@ const LazySelectDemo = () => {
 
   const mapUser = (u: User) => ({ value: u.id, label: u.name });
 
-  const { setQuery, options, loading, loadingMore, hasMore, loadMore } = useLazySelectOptions(fetchUsers, mapUser, {
-    enabled: open,
-  });
+  const { setQuery, options, loading, loadingMore, hasMore, loadMore, error, retry } = useLazySelectOptions(
+    fetchUsers,
+    mapUser,
+    {
+      enabled: open,
+    },
+  );
 
   return (
     <Field className="max-w-md gap-2">
@@ -81,6 +85,8 @@ const LazySelectDemo = () => {
         hasMore={hasMore}
         onSearchChange={setQuery}
         onLoadMore={loadMore}
+        error={error !== null}
+        onRetry={retry}
       >
         <LazySelectTrigger id="lazy-assignee" placeholder={t({ en: 'Select a teammate…', ar: 'اختر زميلًا…' })} />
         <LazySelectContent
@@ -100,6 +106,8 @@ const LazySelectDemo = () => {
             en: 'Loading more…',
             ar: 'جارٍ تحميل المزيد…',
           })}
+          errorMessage={t({ en: 'Could not load teammates.', ar: 'تعذّر تحميل الزملاء.' })}
+          retryLabel={t({ en: 'Try again', ar: 'إعادة المحاولة' })}
           endMessage={t({ en: 'End of list', ar: 'نهاية القائمة' })}
         />
       </LazySelect>

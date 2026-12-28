@@ -104,11 +104,13 @@ const TimeSlotPickerCalendar = ({ disabled, ...props }: TimeSlotPickerCalendarPr
   return (
     <Calendar
       mode="single"
+      // Clicking the open day again keeps its times on screen.
+      required
       selected={day}
       defaultMonth={day}
       onSelect={(next) => {
         setDay(next);
-        if (value && next && !sameDay(value, next)) setValue(undefined);
+        if (value && !sameDay(value, next)) setValue(undefined);
       }}
       disabled={disabled ? [noSlots, ...(Array.isArray(disabled) ? disabled : [disabled])] : noSlots}
       {...props}

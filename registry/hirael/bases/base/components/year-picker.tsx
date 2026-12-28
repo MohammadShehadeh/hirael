@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/registry/hirael/bases/base/ui/button';
@@ -16,6 +16,8 @@ export type YearPickerMode = 'single' | 'range';
 
 interface YearPickerSharedContext {
   setValue: (year: number) => void;
+  clear: () => void;
+  clearable: boolean;
   minYear: number;
   maxYear: number;
   decadeStart: number;
@@ -47,6 +49,8 @@ const viewStartFor = (year: number) => year - (year % 10) - 1;
 interface YearPickerSharedProps {
   minYear?: number;
   maxYear?: number;
+  /** Shows a clear button in the popover once something is picked. Clearing reports `null`. */
+  clearable?: boolean;
   disabled?: boolean;
   open?: boolean;
   defaultOpen?: boolean;
@@ -60,13 +64,13 @@ export type YearPickerProps =
       mode?: 'single';
       value?: number | null;
       defaultValue?: number | null;
-      onValueChange?: (year: number) => void;
+      onValueChange?: (year: number | null) => void;
     })
   | (YearPickerSharedProps & {
       mode: 'range';
       value?: YearRange | null;
       defaultValue?: YearRange | null;
-      onValueChange?: (range: YearRange) => void;
+      onValueChange?: (range: YearRange | null) => void;
     });
 
 const nextYearRange = (current: YearRange | undefined, year: number): YearRange => {
@@ -80,6 +84,7 @@ const YearPicker = (props: YearPickerProps) => {
   const {
     minYear = 1900,
     maxYear = 2100,
+    clearable = false,
     disabled,
     open: openProp,
     defaultOpen = false,
@@ -95,7 +100,7 @@ const YearPicker = (props: YearPickerProps) => {
   } = props as {
     value?: number | YearRange | null;
     defaultValue?: number | YearRange | null;
-    onValueChange?: (v: number | YearRange) => void;
+    onValueChange?: (v: number | YearRange | null) => void;
   };
 
   const [open, setOpen] = useControllableState({
@@ -131,10 +136,17 @@ const YearPicker = (props: YearPickerProps) => {
     if (typeof next === 'number' || next.to !== undefined) setOpen(false);
   };
 
+  const clear = () => {
+    if (valueProp === undefined) setInternal(undefined);
+    onValueChange?.(null);
+  };
+
   const ctx = {
     mode,
     value,
     setValue,
+    clear,
+    clearable,
     minYear,
     maxYear,
     decadeStart,
@@ -197,6 +209,8 @@ interface YearPickerContentProps extends React.ComponentProps<typeof PopoverCont
   nextLabel?: string;
   /** Accessible name of the year grid. */
   gridLabel?: string;
+  /** Text of the clear button. */
+  clearLabel?: string;
 }
 
 type PageStep = -1 | 1;
@@ -205,6 +219,7 @@ const YearPickerContent = ({
   previousLabel = 'Previous years',
   nextLabel = 'Next years',
   gridLabel = 'Years',
+  clearLabel = 'Clear',
   className,
   ...props
 }: YearPickerContentProps) => {
@@ -338,6 +353,19 @@ const YearPickerContent = ({
           </div>
         ))}
       </div>
+      {ctx.clearable && ctx.value !== undefined && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          data-slot="year-picker-clear"
+          onClick={ctx.clear}
+          className="mt-2 w-full"
+        >
+          <X />
+          {clearLabel}
+        </Button>
+      )}
     </PopoverContent>
   );
 };

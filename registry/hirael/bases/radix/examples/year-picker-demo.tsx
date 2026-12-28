@@ -14,8 +14,8 @@ import {
 const YearPickerDemo = () => {
   const t = useT();
 
-  const [year, setYear] = React.useState<number | undefined>(2026);
-  const [range, setRange] = React.useState<YearRange | undefined>({
+  const [year, setYear] = React.useState<number | null>(2026);
+  const [range, setRange] = React.useState<YearRange | null>({
     from: 2021,
     to: 2026,
   });
@@ -24,9 +24,9 @@ const YearPickerDemo = () => {
     <FieldGroup className="grid max-w-md grid-cols-1 gap-8 sm:grid-cols-2">
       <Field className="gap-2">
         <FieldLabel htmlFor="yp-founded">{t({ en: 'Founded', ar: 'تأسست' })}</FieldLabel>
-        <YearPicker value={year} onValueChange={setYear} minYear={1970} maxYear={2035}>
+        <YearPicker value={year} onValueChange={setYear} clearable minYear={1970} maxYear={2035}>
           <YearPickerTrigger id="yp-founded" placeholder={t({ en: 'Year', ar: 'السنة' })} />
-          <YearPickerContent />
+          <YearPickerContent clearLabel={t({ en: 'Clear', ar: 'مسح' })} />
         </YearPicker>
         <p className="text-xs text-muted-foreground uppercase">value = {year ?? '-'}</p>
       </Field>

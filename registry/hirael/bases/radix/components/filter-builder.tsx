@@ -548,6 +548,7 @@ const DateValueEditor = ({ filter, onChange, onDone }: DateValueEditorProps) => 
   return filter.operator === 'between' ? (
     <Calendar
       mode="range"
+      resetOnSelect
       selected={{ from, to }}
       defaultMonth={from}
       onSelect={(range) => onChange([range?.from ? toISODate(range.from) : '', range?.to ? toISODate(range.to) : ''])}
@@ -555,11 +556,12 @@ const DateValueEditor = ({ filter, onChange, onDone }: DateValueEditorProps) => 
   ) : (
     <Calendar
       mode="single"
+      required
       selected={from}
       defaultMonth={from}
       onSelect={(date) => {
-        onChange(date ? [toISODate(date)] : []);
-        if (date) onDone();
+        onChange([toISODate(date)]);
+        onDone();
       }}
     />
   );

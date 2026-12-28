@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/registry/hirael/bases/radix/ui/button';
@@ -23,6 +23,8 @@ const DEFAULT_LOCALE = 'en-US';
 
 interface MonthPickerSharedContext {
   setValue: (v: MonthValue) => void;
+  clear: () => void;
+  clearable: boolean;
   min: MonthValue;
   max: MonthValue;
   locale: string;
@@ -71,6 +73,8 @@ interface MonthPickerSharedProps {
   maxYear?: number;
   /** BCP 47 tag for labels. Defaults to `en-US` so server and client render the same text. */
   locale?: string;
+  /** Shows a clear button in the popover once something is picked. Clearing reports `null`. */
+  clearable?: boolean;
   disabled?: boolean;
   open?: boolean;
   defaultOpen?: boolean;
@@ -84,13 +88,13 @@ export type MonthPickerProps =
       mode?: 'single';
       value?: MonthValue | null;
       defaultValue?: MonthValue | null;
-      onValueChange?: (v: MonthValue) => void;
+      onValueChange?: (v: MonthValue | null) => void;
     })
   | (MonthPickerSharedProps & {
       mode: 'range';
       value?: MonthRange | null;
       defaultValue?: MonthRange | null;
-      onValueChange?: (range: MonthRange) => void;
+      onValueChange?: (range: MonthRange | null) => void;
     });
 
 const nextMonthRange = (current: MonthRange | undefined, month: MonthValue): MonthRange => {
@@ -107,6 +111,7 @@ const MonthPicker = (props: MonthPickerProps) => {
     minYear = 1900,
     maxYear = 2100,
     locale = DEFAULT_LOCALE,
+    clearable = false,
     disabled,
     open: openProp,
     defaultOpen = false,
@@ -122,7 +127,7 @@ const MonthPicker = (props: MonthPickerProps) => {
   } = props as {
     value?: MonthValue | MonthRange | null;
     defaultValue?: MonthValue | MonthRange | null;
-    onValueChange?: (v: MonthValue | MonthRange) => void;
+    onValueChange?: (v: MonthValue | MonthRange | null) => void;
   };
 
   const [open, setOpen] = useControllableState({
@@ -165,10 +170,17 @@ const MonthPicker = (props: MonthPickerProps) => {
     if (mode === 'single' || 'to' in next) setOpen(false);
   };
 
+  const clear = () => {
+    if (valueProp === undefined) setInternal(undefined);
+    onValueChange?.(null);
+  };
+
   const ctx = {
     mode,
     value,
     setValue,
+    clear,
+    clearable,
     min,
     max,
     locale,
@@ -235,154 +247,357 @@ const isInRange = (v: MonthValue, range: MonthRange | undefined) => {
 const isEndpoint = (v: MonthValue, range: MonthRange | undefined) =>
   !!range && (monthEq(v, range.from) || monthEq(v, range.to));
 
-interface MonthPickerContentProps extends React.ComponentProps<typeof PopoverContent> {
-  previousLabel?: string;
-  nextLabel?: string;
-  /** Accessible name of the month grid. */
-  gridLabel?: (year: number) => string;
-}
-
 const defaultGridLabel = (year: number) => `Months in ${year}`;
 
 type PageStep = -1 | 1;
+
+interface CellState {
+  isSelected: boolean;
+  isInRange: boolean;
+  isCurrent: boolean;
+}
+
+const cellClass = ({ isSelected, isInRange, isCurrent }: CellState) =>
+  cn(
+    'relative h-9 rounded-sm text-xs tabular-nums transition-colors outline-none',
+    'hover:bg-accent hover:text-accent-foreground',
+    'focus-visible:ring-2 focus-visible:ring-ring',
+    'disabled:opacity-30 disabled:hover:bg-transparent',
+    isInRange && 'bg-primary/15 text-foreground',
+    isSelected && 'bg-primary text-primary-foreground hover:bg-primary',
+    !isSelected && isCurrent && 'ring-1 ring-primary/60 ring-inset',
+  );
+
+const isInBounds = (v: MonthValue, min: MonthValue, max: MonthValue) =>
+  compareMonth(v, min) >= 0 && compareMonth(v, max) <= 0;
+
+/** The month Tab lands on: the selected one, else this month, else the first that can be picked. */
+const tabbableMonthOf = ({ mode, value, displayYear, min, max }: MonthPickerContextValue) => {
+  const selected = mode === 'single' ? value : value?.from;
+  const isShown = (v: MonthValue | undefined) => v?.year === displayYear && isInBounds(v, min, max);
+  const preferred = [selected, currentMonth()].find(isShown);
+  if (preferred) return preferred.month;
+
+  const first = Array.from({ length: 12 }, (_, month) => month).find((month) =>
+    isInBounds({ year: displayYear, month }, min, max),
+  );
+
+  return first ?? 0;
+};
+
+interface MonthCellProps {
+  label: string;
+  month: number;
+  isTabbable: boolean;
+  onKeyDown: (e: React.KeyboardEvent) => void;
+}
+
+const MonthCell = ({ label, month, isTabbable, onKeyDown }: MonthCellProps) => {
+  const ctx = useMonthPicker();
+  const v: MonthValue = { year: ctx.displayYear, month };
+  const isSelected = ctx.mode === 'single' ? monthEq(ctx.value, v) : isEndpoint(v, ctx.value);
+  const inRange = ctx.mode === 'range' && isInRange(v, ctx.value);
+  const isCurrent = monthEq(currentMonth(), v);
+  const yearMonthFmt = new Intl.DateTimeFormat(ctx.locale, { month: 'long', year: 'numeric' });
+
+  return (
+    <button
+      type="button"
+      role="gridcell"
+      data-month-key={v.year * 12 + month}
+      data-slot="month-picker-cell"
+      disabled={!isInBounds(v, ctx.min, ctx.max)}
+      aria-selected={isSelected || inRange}
+      aria-current={isCurrent ? 'date' : undefined}
+      aria-label={yearMonthFmt.format(new Date(v.year, month, 1))}
+      onClick={() => ctx.setValue(v)}
+      onKeyDown={onKeyDown}
+      tabIndex={isTabbable ? 0 : -1}
+      className={cellClass({ isSelected, isInRange: inRange, isCurrent })}
+    >
+      {label}
+    </button>
+  );
+};
+
+/** How many cells an arrow key moves the focus in a four-column grid. */
+const arrowDelta = (e: React.KeyboardEvent) => {
+  const forward = getComputedStyle(e.currentTarget).direction === 'rtl' ? -1 : 1;
+  const deltaByKey: Partial<Record<string, number>> = {
+    ArrowLeft: -forward,
+    ArrowRight: forward,
+    ArrowUp: -4,
+    ArrowDown: 4,
+  };
+
+  return deltaByKey[e.key];
+};
+
+/** How many months a key moves the focus, or `undefined` for any other key. */
+const monthDelta = (e: React.KeyboardEvent, month: number) => {
+  const deltaByKey: Partial<Record<string, number>> = {
+    Home: -(month % 4),
+    End: 3 - (month % 4),
+    PageUp: -12,
+    PageDown: 12,
+  };
+
+  return arrowDelta(e) ?? deltaByKey[e.key];
+};
+
+interface MonthGridProps {
+  label: string;
+  /** Focus the grid as it appears, after a year was picked. */
+  shouldFocus: boolean;
+}
+
+const MonthGrid = ({ label, shouldFocus }: MonthGridProps) => {
+  const ctx = useMonthPicker();
+  const gridRef = React.useRef<HTMLDivElement>(null);
+  const labels = shortMonthLabels(ctx.locale);
+  const tabbable = tabbableMonthOf(ctx);
+
+  const focusCell = (key: number) =>
+    gridRef.current?.querySelector<HTMLButtonElement>(`[data-month-key="${key}"]`)?.focus();
+
+  React.useEffect(() => {
+    if (shouldFocus) gridRef.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus();
+  }, [shouldFocus]);
+
+  const handleKeyDown = (e: React.KeyboardEvent, month: number) => {
+    const delta = monthDelta(e, month);
+    if (delta === undefined) return;
+
+    e.preventDefault();
+    const key = ctx.displayYear * 12 + month + delta;
+    const next = { year: Math.floor(key / 12), month: ((key % 12) + 12) % 12 };
+    // Past the first/last allowed month: stay put rather than wrap within the same year.
+    if (!isInBounds(next, ctx.min, ctx.max)) return;
+    if (next.year === ctx.displayYear) {
+      focusCell(key);
+
+      return;
+    }
+    ctx.setDisplayYear(next.year);
+    requestAnimationFrame(() => focusCell(key));
+  };
+
+  return (
+    <div ref={gridRef} role="grid" aria-label={label} data-slot="month-picker-grid" className="grid gap-1">
+      {[0, 4, 8].map((start) => (
+        <div key={start} role="row" className="grid grid-cols-4 gap-1">
+          {labels.slice(start, start + 4).map((monthLabel, col) => (
+            <MonthCell
+              key={monthLabel}
+              label={monthLabel}
+              month={start + col}
+              isTabbable={start + col === tabbable}
+              onKeyDown={(e) => handleKeyDown(e, start + col)}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+interface YearListProps {
+  label: string;
+  onPick: (year: number) => void;
+}
+
+/** Every allowed year in one scrolling list, so a distant one is a scroll and a click away. */
+const YearList = ({ label, onPick }: YearListProps) => {
+  const { min, max, displayYear } = useMonthPicker();
+  const listRef = React.useRef<HTMLDivElement>(null);
+  const years = Array.from({ length: max.year - min.year + 1 }, (_, i) => min.year + i);
+
+  const focusYear = (year: number) => listRef.current?.querySelector<HTMLElement>(`[data-year="${year}"]`)?.focus();
+
+  // Scroll only this list; scrollIntoView would also move the page.
+  React.useEffect(() => {
+    const list = listRef.current;
+    const cell = list?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!list || !cell) return;
+
+    list.scrollTop = cell.offsetTop - list.clientHeight / 2 + cell.offsetHeight / 2;
+    cell.focus({ preventScroll: true });
+  }, []);
+
+  const handleKeyDown = (e: React.KeyboardEvent, year: number) => {
+    if (e.key === 'Home') focusYear(min.year);
+    if (e.key === 'End') focusYear(max.year);
+    const delta = arrowDelta(e);
+    // A year past either end has no button, so the focus stays put.
+    if (delta !== undefined) focusYear(year + delta);
+    if (delta !== undefined || e.key === 'Home' || e.key === 'End') e.preventDefault();
+  };
+
+  return (
+    <div
+      ref={listRef}
+      role="listbox"
+      aria-label={label}
+      data-slot="month-picker-years"
+      className="relative grid h-40 [scrollbar-width:thin] grid-cols-4 content-start gap-1 overflow-y-auto overscroll-contain p-0.5"
+    >
+      {years.map((year) => (
+        <button
+          key={year}
+          type="button"
+          role="option"
+          aria-selected={year === displayYear}
+          data-year={year}
+          data-slot="month-picker-year"
+          tabIndex={year === displayYear ? 0 : -1}
+          onClick={() => onPick(year)}
+          onKeyDown={(e) => handleKeyDown(e, year)}
+          className={cellClass({
+            isSelected: year === displayYear,
+            isInRange: false,
+            isCurrent: year === currentMonth().year,
+          })}
+        >
+          {year}
+        </button>
+      ))}
+    </div>
+  );
+};
+
+interface YearStepButtonProps {
+  step: PageStep;
+  label: string;
+  isHidden: boolean;
+}
+
+const YearStepButton = ({ step, label, isHidden }: YearStepButtonProps) => {
+  const { displayYear, setDisplayYear, min, max } = useMonthPicker();
+  const next = displayYear + step;
+  const Icon = step < 0 ? ChevronLeft : ChevronRight;
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      disabled={next < min.year || next > max.year}
+      onClick={() => setDisplayYear(next)}
+      className={cn('size-7', isHidden && 'invisible')}
+    >
+      <Icon className="size-3.5 rtl:rotate-180" />
+    </Button>
+  );
+};
+
+interface YearCaptionProps {
+  label: string;
+  isOpen: boolean;
+  onToggle: () => void;
+}
+
+/** The year shown, which opens the list of years. */
+const YearCaption = ({ label, isOpen, onToggle }: YearCaptionProps) => {
+  const { displayYear } = useMonthPicker();
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      data-slot="month-picker-caption"
+      aria-expanded={isOpen}
+      aria-label={`${label}, ${displayYear}`}
+      onClick={onToggle}
+      className="h-7 gap-1 px-2 tabular-nums"
+    >
+      {displayYear}
+      <ChevronDown className={cn('size-3.5 text-muted-foreground transition-transform', isOpen && 'rotate-180')} />
+    </Button>
+  );
+};
+
+interface ClearButtonProps {
+  label: string;
+  onClear: () => void;
+}
+
+const ClearButton = ({ label, onClear }: ClearButtonProps) => (
+  <Button
+    type="button"
+    variant="ghost"
+    size="sm"
+    data-slot="month-picker-clear"
+    onClick={onClear}
+    className="mt-2 w-full"
+  >
+    <X />
+    {label}
+  </Button>
+);
+
+interface MonthPickerLabels {
+  previousLabel: string;
+  nextLabel: string;
+  gridLabel: (year: number) => string;
+  yearsLabel: string;
+  clearLabel: string;
+}
+
+type MonthPickerView = 'months' | 'years';
+
+// Its own component so the popover always opens on the months.
+const MonthPickerBody = ({ previousLabel, nextLabel, gridLabel, yearsLabel, clearLabel }: MonthPickerLabels) => {
+  const ctx = useMonthPicker();
+  const [view, setView] = React.useState<MonthPickerView>('months');
+  const [hasPickedYear, setHasPickedYear] = React.useState(false);
+  const isYears = view === 'years';
+
+  const handlePickYear = (year: number) => {
+    ctx.setDisplayYear(year);
+    setHasPickedYear(true);
+    setView('months');
+  };
+
+  return (
+    <>
+      <div data-slot="month-picker-header" className="mb-2 flex items-center justify-between">
+        <YearStepButton step={-1} label={previousLabel} isHidden={isYears} />
+        <YearCaption label={yearsLabel} isOpen={isYears} onToggle={() => setView(isYears ? 'months' : 'years')} />
+        <YearStepButton step={1} label={nextLabel} isHidden={isYears} />
+      </div>
+      {isYears ? (
+        <YearList label={yearsLabel} onPick={handlePickYear} />
+      ) : (
+        <MonthGrid label={gridLabel(ctx.displayYear)} shouldFocus={hasPickedYear} />
+      )}
+      {ctx.clearable && ctx.value !== undefined && <ClearButton label={clearLabel} onClear={ctx.clear} />}
+    </>
+  );
+};
+
+interface MonthPickerContentProps
+  extends Omit<React.ComponentProps<typeof PopoverContent>, 'children'>, Partial<MonthPickerLabels> {}
 
 const MonthPickerContent = ({
   previousLabel = 'Previous year',
   nextLabel = 'Next year',
   gridLabel = defaultGridLabel,
+  yearsLabel = 'Choose a year',
+  clearLabel = 'Clear',
   className,
   ...props
-}: MonthPickerContentProps) => {
-  const ctx = useMonthPicker();
-  const today = currentMonth();
-
-  const labelsShort = shortMonthLabels(ctx.locale);
-  const yearMonthFmt = new Intl.DateTimeFormat(ctx.locale, { month: 'long', year: 'numeric' });
-
-  const canPrev = ctx.displayYear - 1 >= ctx.min.year;
-  const canNext = ctx.displayYear + 1 <= ctx.max.year;
-  const inBounds = (v: MonthValue) => compareMonth(v, ctx.min) >= 0 && compareMonth(v, ctx.max) <= 0;
-
-  const selectedMonth = ctx.mode === 'single' ? ctx.value : ctx.value?.from;
-  const firstInBounds = Array.from({ length: 12 }, (_, month) => month).find((month) =>
-    inBounds({ year: ctx.displayYear, month }),
-  );
-  const visibleTodayMonth = today.year === ctx.displayYear && inBounds(today) ? today.month : undefined;
-  const tabbableMonth =
-    selectedMonth && selectedMonth.year === ctx.displayYear && inBounds(selectedMonth)
-      ? selectedMonth.month
-      : (visibleTodayMonth ?? firstInBounds ?? 0);
-
-  const gridRef = React.useRef<HTMLDivElement>(null);
-  const focusCell = (year: number, month: number) => {
-    const el = gridRef.current?.querySelector<HTMLButtonElement>(`[data-month-key="${year * 12 + month}"]`);
-    el?.focus();
-  };
-
-  const handleKey = (e: React.KeyboardEvent, year: number, month: number) => {
-    const forward = getComputedStyle(e.currentTarget).direction === 'rtl' ? -1 : 1;
-    const deltaByKey: Partial<Record<string, number>> = {
-      ArrowLeft: -forward,
-      ArrowRight: forward,
-      ArrowUp: -4,
-      ArrowDown: 4,
-      Home: -(month % 4),
-      End: 3 - (month % 4),
-      PageUp: -12,
-      PageDown: 12,
-    };
-    const delta = deltaByKey[e.key];
-    if (delta === undefined) return;
-    e.preventDefault();
-    const key = year * 12 + month + delta;
-    const nextYear = Math.floor(key / 12);
-    const nextMonth = key - nextYear * 12;
-    // Past the first/last allowed month: stay put rather than wrap within the same year.
-    if (!inBounds({ year: nextYear, month: nextMonth })) return;
-    if (nextYear !== ctx.displayYear) {
-      ctx.setDisplayYear(nextYear);
-      requestAnimationFrame(() => focusCell(nextYear, nextMonth));
-    } else {
-      focusCell(nextYear, nextMonth);
-    }
-  };
-
-  const navButton = (step: PageStep) => (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon"
-      aria-label={step < 0 ? previousLabel : nextLabel}
-      disabled={step < 0 ? !canPrev : !canNext}
-      onClick={() => ctx.setDisplayYear(ctx.displayYear + step)}
-      className="size-7"
-    >
-      {step < 0 ? (
-        <ChevronLeft className="size-3.5 rtl:rotate-180" />
-      ) : (
-        <ChevronRight className="size-3.5 rtl:rotate-180" />
-      )}
-    </Button>
-  );
-
-  return (
-    <PopoverContent align="start" data-slot="month-picker-content" className={cn('w-64 p-3', className)} {...props}>
-      <div data-slot="month-picker-header" className="mb-2 flex items-center justify-between">
-        {navButton(-1)}
-        <span data-slot="month-picker-caption" className="text-xs text-muted-foreground uppercase tabular-nums">
-          {ctx.displayYear}
-        </span>
-        {navButton(1)}
-      </div>
-      <div
-        ref={gridRef}
-        role="grid"
-        aria-label={gridLabel(ctx.displayYear)}
-        data-slot="month-picker-grid"
-        className="grid gap-1"
-      >
-        {Array.from({ length: 3 }, (_, row) => (
-          <div key={row} role="row" className="grid grid-cols-4 gap-1">
-            {labelsShort.slice(row * 4, row * 4 + 4).map((label, col) => {
-              const month = row * 4 + col;
-              const v: MonthValue = { year: ctx.displayYear, month };
-              const selected = ctx.mode === 'single' ? monthEq(ctx.value, v) : isEndpoint(v, ctx.value);
-              const inRange = ctx.mode === 'range' ? isInRange(v, ctx.value) : false;
-              const isToday = monthEq(today, v);
-
-              return (
-                <button
-                  key={month}
-                  type="button"
-                  role="gridcell"
-                  data-month-key={month + ctx.displayYear * 12}
-                  data-slot="month-picker-cell"
-                  disabled={!inBounds(v)}
-                  aria-selected={selected || inRange}
-                  aria-current={isToday ? 'date' : undefined}
-                  aria-label={yearMonthFmt.format(new Date(ctx.displayYear, month, 1))}
-                  onClick={() => ctx.setValue(v)}
-                  onKeyDown={(e) => handleKey(e, ctx.displayYear, month)}
-                  tabIndex={month === tabbableMonth ? 0 : -1}
-                  className={cn(
-                    'relative h-9 rounded-sm text-xs tabular-nums transition-colors outline-none',
-                    'hover:bg-accent hover:text-accent-foreground',
-                    'focus-visible:ring-2 focus-visible:ring-ring',
-                    'disabled:opacity-30 disabled:hover:bg-transparent',
-                    inRange && 'bg-primary/15 text-foreground',
-                    selected && 'bg-primary text-primary-foreground hover:bg-primary',
-                    !selected && isToday && 'ring-1 ring-primary/60 ring-inset',
-                  )}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-    </PopoverContent>
-  );
-};
+}: MonthPickerContentProps) => (
+  <PopoverContent align="start" data-slot="month-picker-content" className={cn('block w-64 p-3', className)} {...props}>
+    <MonthPickerBody
+      previousLabel={previousLabel}
+      nextLabel={nextLabel}
+      gridLabel={gridLabel}
+      yearsLabel={yearsLabel}
+      clearLabel={clearLabel}
+    />
+  </PopoverContent>
+);
 
 export { MonthPicker, MonthPickerTrigger, MonthPickerContent };

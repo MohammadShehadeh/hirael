@@ -17,12 +17,14 @@ describe.each([
   ['base', baseDate, baseRange, baseDateTime],
 ] as const)('hijriCalendar (%s)', (_, date, range, dateTime) => {
   beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 2, 25, 12));
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 
   it('should label the trigger and the grid with the Hijri date', async () => {

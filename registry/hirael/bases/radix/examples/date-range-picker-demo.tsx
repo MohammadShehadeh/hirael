@@ -53,13 +53,19 @@ const DateRangePickerDemo = () => {
     },
   ];
 
+  const labels = {
+    startLabel: t({ en: 'Start date', ar: 'تاريخ البداية' }),
+    endLabel: t({ en: 'End date', ar: 'تاريخ النهاية' }),
+    clearLabel: t({ en: 'Clear', ar: 'مسح' }),
+  };
+
   return (
     <FieldGroup className="max-w-md gap-8">
       <Field className="gap-2">
         <FieldLabel htmlFor="drp-basic">{t({ en: 'Basic', ar: 'أساسي' })}</FieldLabel>
-        <DateRangePicker value={basic} onValueChange={setBasic} locale={locale}>
+        <DateRangePicker value={basic} onValueChange={setBasic} clearable locale={locale}>
           <DateRangePickerTrigger id="drp-basic" />
-          <DateRangePickerContent locale={calendarLocale} />
+          <DateRangePickerContent {...labels} locale={calendarLocale} />
         </DateRangePicker>
         <p className="text-xs text-muted-foreground uppercase">{print(basic)}</p>
       </Field>
@@ -75,6 +81,7 @@ const DateRangePickerDemo = () => {
             })}
           />
           <DateRangePickerContent
+            {...labels}
             presets={presets}
             numberOfMonths={1}
             disabled={{ after: new Date() }}
